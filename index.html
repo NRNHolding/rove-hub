@@ -313,7 +313,21 @@
   .mprod-w{font-size:10.5px}
   .mprod-rng{font-size:11px;font-weight:700;color:var(--brand-dark);text-align:right;white-space:nowrap}
   .mprod-ed{padding:10px 12px 12px;background:var(--bg);border-bottom:1px solid var(--line);cursor:default}
-  @media(max-width:700px){.mprod-r{grid-template-columns:38px 1fr 100px 14px}.mprod-w,.mprod-uk{display:none}}
+  @media(max-width:700px){.mprod-r{grid-template-columns:38px 1fr 14px;row-gap:1px}.mprod-w,.mprod-uk{display:none}
+    .mprod-r>:first-child{grid-row:1/span 2}.mprod-nm{grid-column:2;grid-row:1;min-width:0}
+    .mprod-rng{grid-column:2;grid-row:2;text-align:left}.mprod-r>.mgrp-pan{grid-column:3;grid-row:1/span 2}}
+  /* patch243: tabel Master di HP tak dijepit — isian selebar isinya, tabel digeser ke samping */
+  @media(max-width:520px){.xscroll>table.rtable{table-layout:auto!important;width:max-content;min-width:100%}
+    .xscroll>table.rtable input.pin:not([type=checkbox]):not([type=radio]):not([type=file]),.xscroll>table.rtable select.pin,.xscroll>table.rtable textarea{min-width:118px}
+    .xscroll>table.rtable input.pin.n{min-width:84px}.xscroll>table.rtable th{white-space:nowrap}}
+  .hpk{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:10px;padding:9px 10px;margin-bottom:9px}
+  .hpk-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.hpk-top b{font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hpk-l{font-size:9px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin:7px 0 2px}
+  .hpk .pin{width:100%}.hpk-g2{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}.hpk-g3{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:0 6px}
+  .hpk details summary{font-size:11px;color:var(--brand);cursor:pointer;margin-top:8px;font-weight:700}
+  .hpk-chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:4px 9px;border-radius:16px;margin:4px 4px 0 0;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+  .hpk-chip.on{border-color:var(--brand);background:var(--accent,#efe7d8);color:var(--brand);font-weight:800}
+  .hpk-chip input{width:auto;margin:0;accent-color:var(--brand)}
   .kit-lok{margin-left:auto;text-align:right;font-size:11px}.kit-lok b{font-size:12.5px}
   .kit-g{margin-bottom:7px}.kit-gk{font-size:9px;font-weight:800;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
   .kit-t{display:inline-flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:2px 7px;font-size:10.5px;background:var(--panel);margin:0 4px 4px 0}
@@ -1129,7 +1143,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261127-172755';
+const VERSI='20261130-095815';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -5629,7 +5643,7 @@ function renderBuy(){
     '</div>'+
     '<div style="border-top:1px dashed var(--line);padding-top:8px;margin-bottom:9px">'+
       '<div style="font-size:10px;font-weight:800;color:var(--muted);margin-bottom:5px">PERBANDINGAN VENDOR'+(pil?' — dipilih: '+esc(pil.vendor):'')+'</div>'+
-      (b.quotes&&b.quotes.length?'<div class="xscroll"><table class="ptable" style="min-width:440px"><thead><tr><th style="width:34px">Pilih</th><th>Vendor</th><th style="width:120px">Harga</th><th style="width:90px">Lead time</th><th>Catatan</th><th style="width:22px"></th></tr></thead><tbody>'+
+      (b.quotes&&b.quotes.length?'<div class="xscroll"><table class="ptable" style="min-width:560px"><thead><tr><th style="width:34px">Pilih</th><th>Vendor</th><th style="width:120px">Harga</th><th style="width:90px">Lead time</th><th>Catatan</th><th style="width:22px"></th></tr></thead><tbody>'+
         b.quotes.map(function(q,i){return '<tr'+(q.pilih?' style="background:var(--ok-bg)"':'')+'>'+
           '<td style="text-align:center"><input type="radio" name="q'+b.id+'" '+(q.pilih?'checked':'')+' onchange="buyQSet(\''+b.id+'\','+i+',\'pilih\',1)" style="width:auto;accent-color:var(--brand)"></td>'+
           '<td><input class="pin" value="'+esc(q.vendor)+'" onchange="buyQSet(\''+b.id+'\','+i+',\'vendor\',this.value)"></td>'+
@@ -8832,7 +8846,36 @@ function jabatanToggle(i,role,on){
   if(u.username===ST.userName){ST._roles=L.slice();ST.user=L[0];
     sesiSet('rovehub_roles',JSON.stringify(L));sesiSet('rovehub_user',L[0]);}
   render();}
-function jabatanSel(i,u){
+/* patch243: Users / Akun & Hak akses di HP — kartu per akun / per jabatan (dulu tabel 8–13 kolom terjepit) */
+function usersHP(){var M=ST.master;
+  return '<div class="rcard"><h3>Users / Akun ('+M.users.length+')</h3>'+
+    '<div style="font-size:10.5px;color:var(--muted);margin-bottom:9px">Akses ditentukan <b>jabatan</b>; satu orang boleh lebih dari satu jabatan.</div>'+
+    M.users.map(function(u,i){
+      return '<div class="hpk" data-f="userHP"><div class="hpk-top"><b>'+esc(u.username||'(akun baru)')+'</b>'+
+        '<span style="display:flex;gap:8px;align-items:center;font-size:11px"><label><input type="checkbox" '+(u.aktif?'checked':'')+' onchange="mEdit(\'users\','+i+',\'aktif\',this.checked)" style="accent-color:var(--brand)"> aktif</label>'+
+        '<button class="xrow" onclick="mDel(\'users\','+i+')">✕</button></span></div>'+
+        '<div class="hpk-g2"><div><div class="hpk-l">Username</div><input class="pin" value="'+esc(u.username)+'" onchange="mEdit(\'users\','+i+',\'username\',this.value)" placeholder="username"></div>'+
+        '<div><div class="hpk-l">Password</div><input class="pin" type="password" value="" onchange="setUserPw('+i+',this.value)" placeholder="'+(u.pwHash?'•••• (isi utk ganti)':'set password')+'"></div></div>'+
+        '<div class="hpk-l">Nama lengkap (untuk dokumen)</div><input class="pin" value="'+esc(u.namaLengkap||'')+'" onchange="mEdit(\'users\','+i+',\'namaLengkap\',this.value)" placeholder="untuk dokumen">'+
+        '<div class="hpk-l">Jabatan (boleh lebih dari satu)</div>'+jabatanSel(i,u,true)+
+        '<details><summary>Tanda tangan &amp; urutan TTD PO</summary><div class="dz" data-dz-label="Tanda tangan '+esc(u.username||'')+'" style="margin-top:6px">'+
+          (u.ttd?('<img src="'+u.ttd+'" alt="" style="height:30px;vertical-align:middle;background:#fff;border:1px solid var(--line);border-radius:4px;margin-right:4px"><button class="xrow" title="hapus tanda tangan" onclick="mEdit(\'users\','+i+',\'ttd\',\'\')">✕</button>'):'')+
+          '<input type="file" accept="image/*" style="font-size:10px;max-width:100%" onchange="setUserTtd('+i+',this)"></div>'+
+          '<div class="hpk-l">Urutan TTD PO (1–4, kosong = tak ikut)</div><input class="pin n" type="number" min="0" max="9" style="width:80px" value="'+(u.poTtd||'')+'" onchange="mEdit(\'users\','+i+',\'poTtd\',this.value)"></details></div>';}).join('')+
+    '<button class="btn ghost sm" style="margin-top:4px" onclick="mAdd(\'users\')">＋ Tambah akun</button></div>';}
+function accBuka(r){ST._accBuka=ST._accBuka===r?'':r;render();}
+function accessHP(){var M=ST.master,B=ST._accBuka||'';
+  var chip=function(on,dis,js,lbl){return '<label class="hpk-chip'+(on?' on':'')+'"><input type="checkbox" '+(on?'checked':'')+(dis?' disabled':'')+' onchange="'+js+'">'+esc(lbl)+'</label>';};
+  return '<div class="rcard"><h3>Hak akses per jabatan</h3>'+
+    '<div style="font-size:10.5px;color:var(--muted);margin-bottom:9px">Ketuk jabatan, lalu centang menu yang boleh dibuka — langsung berlaku.</div>'+discordRoleBlok()+
+    ROLES.map(function(r){var A=(M.access&&M.access[r])||{},n=ACCESS_FEATURES.filter(function(f){return A[f[0]];}).length,buka=B===r;
+      return '<div class="hpk" data-f="accHP" style="border-left-width:1px"><div class="hpk-top" style="cursor:pointer" onclick="accBuka('+jsArg(r)+')"><b>'+esc(r)+'</b><span style="font-size:10.5px;color:var(--muted)">'+n+' menu '+(buka?'▾':'▸')+'</span></div>'+
+        (buka?('<div>'+ACCESS_FEATURES.map(function(f){return chip(!!A[f[0]],false,'accEdit(\''+r+'\',\''+f[0]+'\',this.checked)',f[1]);}).join('')+'</div>'+
+          '<div class="hpk-l" style="margin-top:9px">Bagian Master data</div><div>'+MSEC.map(function(sx){var on=(r==='Holding')||!!(M.msec&&M.msec[r]&&M.msec[r][sx[0]]);
+            return chip(on,r==='Holding','msecEdit(\''+r+'\',\''+sx[0]+'\',this.checked)',sx[1]);}).join('')+'</div>'):'')+'</div>';}).join('')+'</div>';}
+function jabatanSel(i,u,hp){
+  if(hp){var LH=jabatanList(u);return '<div>'+ROLES.map(function(r){var on=LH.indexOf(r)>=0;
+    return '<label class="hpk-chip'+(on?' on':'')+'"><input type="checkbox" '+(on?'checked':'')+' onchange="jabatanToggle('+i+',\''+r+'\',this.checked)">'+esc(r)+'</label>';}).join('')+'</div>';}
   var L=jabatanList(u);
   return '<div style="display:flex;flex-wrap:wrap;gap:4px">'+ROLES.map(function(r){
     var on=L.indexOf(r)>=0;
@@ -11313,7 +11356,7 @@ function renderMaster(){
        var dl=(typeof c[2]==='string'&&c[2].slice(0,9)==='datalist:')?c[2].slice(9):'';
        return '<td><input class="pin'+(mny?' n money':(num?' n':''))+'" '+(dl?('list="'+dl+'" '):'')+(mny?'inputmode="numeric" ':(num?'type="number" ':''))+'value="'+(mny?moneyInp(r[c[0]]):esc(r[c[0]]))+'" onchange="'+(mny?'mEditM':'mEdit')+'(\''+sec+'\','+i+',\''+c[0]+'\',this.value)" placeholder="'+esc(c[1])+'"></td>';}).join('')}<td style="font-size:9px;color:var(--muted)">${fmtStamp(r)}</td>${actCell(sec,i,r)}</tr>`;}).join('')}</tbody></table>`;
   const SEC={
-   users:`<div class="rcard" style="max-width:1060px"><h3>Users / Akun (${M.users.length})</h3>
+   users:isHP()?usersHP():`<div class="rcard" style="max-width:1060px"><h3>Users / Akun (${M.users.length})</h3>
      <div style="font-size:10.5px;color:var(--muted);margin-bottom:9px">Akun login. Akses ditentukan <b>jabatan</b>, bukan nama. <b>Satu orang boleh lebih dari satu jabatan</b> — akses, tugas, dan checklist jadi gabungan semuanya. (Prototype: password tersimpan lokal — ganti mekanisme aman saat backend.)</div>
      <div class="xscroll"><table class="rtable" style="table-layout:fixed"><thead><tr><th style="width:118px">Username</th><th style="width:126px">Password</th><th>Jabatan (boleh lebih dari satu)</th><th style="width:150px">Nama lengkap</th><th style="width:170px">Tanda tangan</th><th style="width:54px;text-align:center" title="urutan kotak &quot;Disetujui oleh&quot; di dokumen PO (1–4); kosong = tak ikut">TTD PO</th><th style="width:46px;text-align:center">Aktif</th><th style="width:38px"></th></tr></thead>
      <tbody>${M.users.map((u,i)=>`<tr><td><input class="pin" value="${esc(u.username)}" onchange="mEdit('users',${i},'username',this.value)" placeholder="username"></td>
@@ -11325,7 +11368,7 @@ function renderMaster(){
        <td style="text-align:center"><input type="checkbox" ${u.aktif?'checked':''} onchange="mEdit('users',${i},'aktif',this.checked)" style="accent-color:var(--brand)"></td>
        <td><button class="xrow" onclick="mDel('users',${i})">✕</button></td></tr>`).join('')}</tbody></table></div>
      <button class="btn ghost sm" style="margin-top:9px" onclick="mAdd('users')">＋ Tambah akun</button></div>`,
-   access:`<div class="rcard" style="max-width:1160px"><h3>Hak akses per jabatan</h3>
+   access:isHP()?accessHP():`<div class="rcard" style="max-width:1160px"><h3>Hak akses per jabatan</h3>
      <div style="font-size:10.5px;color:var(--muted);margin-bottom:9px">Centang menu yang boleh diakses tiap jabatan — langsung berlaku.</div>
      ${discordRoleBlok()}
      <div class="xscroll"><table class="rtable" style="table-layout:fixed"><thead><tr><th style="width:118px">Jabatan</th>${ACCESS_FEATURES.map(f=>`<th style="text-align:center;font-size:9px;white-space:normal;line-height:1.2;padding:6px 3px;overflow-wrap:anywhere">${f[1]}</th>`).join('')}</tr></thead>
@@ -11413,10 +11456,20 @@ function renderMaster(){
              kotak(c,i,r)+'</div>';}).join('')+
          '</div></td></tr>';
        return (n?sep:'')+atas+bawah;}).join('');
+     /* patch243: di HP satu customer = satu kartu (dulu 7 isian sejajar ±60 px, nama terpotong) */
+     var hpCust=isHP()?idx.map(function(i){var r=all[i],c=function(k){return cols.find(function(x){return x[0]===k;})||colsWed.find(function(x){return x[0]===k;});};
+       var f1=function(k){return '<div><div class="hpk-l">'+esc(c(k)[1])+'</div>'+kotak(c(k),i,r)+'</div>';};
+       var aksi=actCell('customers',i,r).replace(/^<td[^>]*>/,'').replace(/<\/td>$/,'');
+       return '<div class="hpk" data-f="custHP"'+(r._del?' style="opacity:.55;background:var(--warn-bg)"':'')+'><div class="hpk-top"><b>'+esc(r.nama||'(tanpa nama)')+'</b><span>'+aksi+'</span></div>'+
+         f1('nama')+'<div class="hpk-g3">'+f1('tipe')+f1('lokasi')+f1('termin')+'</div>'+f1('pic')+
+         '<div class="hpk-g2">'+f1('kontak')+f1('kota')+'</div>'+f1('email')+
+         (r.tipe==='Wedding'?'<div class="hpk-g2">'+f1('bride')+f1('groom')+'</div>':'')+
+         '<details><summary>Alamat kirim, alamat kantor, NPWP, catatan</summary>'+f1('alamat')+f1('alamatKantor')+f1('npwp')+f1('catatan')+'</details>'+
+         '<div style="font-size:9px;color:var(--muted);margin-top:6px">Diubah '+fmtStamp(r)+'</div></div>';}).join(''):'';
      return `<div class="rcard"><h3>Customers (${all.length})</h3>
      <div style="font-size:10.5px;color:var(--muted);margin-bottom:9px"><b>Terisi otomatis</b> tiap Sales membuat inquiry baru. <b>Alamat kirim</b> = tujuan paket; <b>Alamat client/kantor</b> = alamat penagihan/kantor. <b>Lokasi</b> memisahkan client HQ (Indonesia) dan AU (Australia).<br>Jenis <b>Wedding</b> punya kolom <b>Bride</b> &amp; <b>Groom</b> terpisah — kolom <b>Nama/akun</b> terisi otomatis “Bride &amp; Groom”.</div>
      <div style="margin-bottom:11px">${CT.map(tab).join('')}</div>
-     ${idx.length?`<div class="xscroll"><table class="rtable" style="table-layout:fixed"><thead><tr>${colsAtas.map(function(c){return '<th style="font-size:9px;white-space:normal;line-height:1.2;padding:6px 4px;overflow-wrap:anywhere">'+c[1]+'</th>';}).join('')}<th style="width:86px;font-size:9px;padding:6px 4px">Diubah</th><th style="width:38px"></th></tr></thead><tbody>${baris}</tbody></table></div>`
+     ${idx.length?(isHP()?hpCust:`<div class="xscroll"><table class="rtable" style="table-layout:fixed"><thead><tr>${colsAtas.map(function(c){return '<th style="font-size:9px;white-space:normal;line-height:1.2;padding:6px 4px;overflow-wrap:anywhere">'+c[1]+'</th>';}).join('')}<th style="width:86px;font-size:9px;padding:6px 4px">Diubah</th><th style="width:38px"></th></tr></thead><tbody>${baris}</tbody></table></div>`)
        :'<div style="color:var(--muted);font-size:11px;padding:6px 0">Belum ada customer pada jenis ini.</div>'}
      <button class="btn ghost sm" style="margin-top:9px" onclick="mAdd('customers')">＋ Tambah customer${(f!=='ALL')?(' '+f):''}</button>
      ${(f==='ALL')?'<span style="font-size:9.5px;color:var(--muted);margin-left:8px">ALL menampilkan semua jenis — customer baru dari sini masuk <b>Corporate</b>. Buka tab jenisnya dulu kalau mau langsung tepat.</span>':''}
@@ -24796,13 +24849,22 @@ function mImgCell(sec,i,r){
    ROVE HUB (Shared Drive) / Master Produk / …, dibuka lewat backend HUB (Code.gs 2.6).
    ST.master.fotoDrive = daftar ID berkas yang sudah di Shared Drive. */
 var FOTO_ANTRE=[],FOTO_JALAN=0,FOTO_JANJI={};
+/* patch243: foto yang sudah dimuat disimpan di perangkat (IndexedDB "rovehub-foto") — buka berikutnya langsung tampil */
+var FOTO_IDB=null;
+function fotoIdbBuka(){if(FOTO_IDB)return FOTO_IDB;FOTO_IDB=new Promise(function(ok){try{if(typeof indexedDB==='undefined'||!indexedDB)return ok(null);
+    var q=indexedDB.open('rovehub-foto',1);q.onupgradeneeded=function(){try{q.result.createObjectStore('f');}catch(e){}};
+    q.onsuccess=function(){ok(q.result);};q.onerror=function(){ok(null);};q.onblocked=function(){ok(null);};}catch(e){ok(null);}});return FOTO_IDB;}
+function fotoIdbAmbil(id){return fotoIdbBuka().then(function(db){if(!db)return null;return new Promise(function(ok){try{var r=db.transaction('f').objectStore('f').get(id);
+    r.onsuccess=function(){ok(typeof r.result==='string'?r.result:null);};r.onerror=function(){ok(null);};}catch(e){ok(null);}});});}
+function fotoIdbSimpan(id,u){if(!u||u.length>900000)return;fotoIdbBuka().then(function(db){if(!db)return;try{db.transaction('f','readwrite').objectStore('f').put(u,id);}catch(e){}});}
 function fotoAmbil(id){
   if(IMGCACHE[id])return Promise.resolve(IMGCACHE[id]);
   if(FOTO_JANJI[id])return FOTO_JANJI[id];
-  FOTO_JANJI[id]=new Promise(function(ok,gagal){FOTO_ANTRE.push({id:id,ok:ok,gagal:gagal});fotoJalan();});
+  var antre=function(){return new Promise(function(ok,gagal){FOTO_ANTRE.push({id:id,ok:function(v){fotoIdbSimpan(id,v);ok(v);},gagal:gagal});fotoJalan();});};
+  FOTO_JANJI[id]=(typeof indexedDB==='undefined'||!indexedDB)?antre():fotoIdbAmbil(id).then(function(u){if(u){IMGCACHE[id]=u;return u;}return antre();});
   return FOTO_JANJI[id];}
 function fotoJalan(){
-  while(FOTO_JALAN<4&&FOTO_ANTRE.length)(function(t){FOTO_JALAN++;
+  while(FOTO_JALAN<6&&FOTO_ANTRE.length)(function(t){FOTO_JALAN++;
     var dv=String(t.id).slice(0,6)==='drive:';
     backendTanya('foto.ambil',dv?{id:String(t.id).slice(6),besar:true}:{id:t.id}).then(function(j){
       if(j&&j.ok&&j.b64){var u='data:'+(j.mime||'image/jpeg')+';base64,'+j.b64;IMGCACHE[t.id]=u;t.ok(u);}
@@ -24998,7 +25060,9 @@ function imgGagal(el,sebab){
   el.style.border='1px dashed #bbb';el.alt='gambar gagal dimuat';
   el.title='Gambar tak bisa dimuat'+(sebab?(' — '+sebab):'')+'. Cek ☁ Uji sambungan Drive di Panel Holding.';}
 function loadImages(){var base=imgUrlBase();if(!base)return;
-  document.querySelectorAll('img.lazyimg[data-imgid]').forEach(function(el){
+  /* patch243: yang terlihat di layar dimuat lebih dulu */
+  var tinggi=(window.innerHeight||800),jarak=function(el){try{var r=el.getBoundingClientRect();return (r.bottom>=0&&r.top<=tinggi*1.3)?r.top-1e6:Math.abs(r.top);}catch(e){return 0;}};
+  Array.prototype.slice.call(document.querySelectorAll('img.lazyimg[data-imgid]')).map(function(el){return {el:el,j:jarak(el)};}).sort(function(a,b){return a.j-b.j;}).map(function(x){return x.el;}).forEach(function(el){
     var id=el.getAttribute('data-imgid');el.removeAttribute('data-imgid');if(!id)return;
     if(IMGCACHE[id]){el.src=IMGCACHE[id];return;}
     fotoAmbil(id).then(function(uri){el.src=uri;},function(e){imgGagal(el,(e&&e.message)||'jaringan');});
