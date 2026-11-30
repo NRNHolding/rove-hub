@@ -1143,7 +1143,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261130-095815';
+const VERSI='20261130-143945';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -12097,6 +12097,7 @@ ${muatDcSitusUji()?'':`     <div class="rcard" style="max-width:none;box-shadow:
 ${muatDcSitusUji()?'':`       <label style="font-size:12px;display:flex;align-items:flex-start;gap:8px;margin-bottom:4px"><input type="checkbox" id="cfgdipakai" ${hubDipakai()?'checked':''} style="width:auto;accent-color:var(--brand);margin-top:2px"> <span>HUB sudah dipakai order sungguhan<div style="font-size:10px;color:var(--muted);font-weight:400;line-height:1.55">Nyalakan sekali waktu HUB mulai mengurus order betulan. Sejak itu alat coba-coba — seperti tombol <b>mundur ke fase sebelumnya</b> — hilang, supaya order yang berjalan tak bisa dimundurkan sampai channel dan dokumennya tak cocok lagi.</div></span></label>`}
        <label style="font-size:12px;display:flex;align-items:flex-start;gap:8px;margin:8px 0 10px"><input type="checkbox" id="cfgdrive" ${(ST.cfg&&ST.cfg.drive)?'checked':''} style="width:auto;accent-color:var(--brand);margin-top:2px"> <span>Unggah berkas besar (&gt; 4 MB) ke Google Drive lewat backend <span title="Berkas ratusan MB (artwork, video) tak muat di HUB maupun Discord (batas 10 MB). Kalau dicentang, berkas besar dari kotak unggah mana pun dikirim ke folder Drive ROVE HUB / order, dibagikan ke siapa saja yang punya link, dan tautannya ikut tercantum di spesifikasi RFQ. Tanpa ini: unggah manual ke Drive lalu tempel tautannya lewat 🔗 di tiap kotak unggah." style="cursor:help;color:var(--muted)">ⓘ</span><div style="font-size:10px;color:var(--muted);font-weight:400;line-height:1.55">Berkas besar masuk folder Drive “ROVE HUB / order”, HUB menyimpan tautannya. <button class="btn ghost sm" onclick="driveUji()" style="margin-top:5px">☁ Uji sambungan Drive</button></div></span></label>
        ${fotoSumberBlok()}
+       ${aisBlok()}
        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:13px">
          <button class="btn ghost sm" onclick="cloudSave();var b=document.getElementById('cloudstat');if(b)b.textContent='mengirim…'">☁︎ Simpan ke cloud</button>
          <button class="btn ghost sm" onclick="cloudLoad()">⭳ Muat dari cloud</button>
@@ -12263,6 +12264,52 @@ function soAssign(){ // tetapkan nomor SO ke order yang belum punya
   belum.forEach(function(o,i){o.soNo=soNoBuild(base,i);o._m=Date.now();logHist(o,'No. SO ditetapkan: '+o.soNo);});
   ST.master.soNext=soNoBuild(base,belum.length);saveMaster();save();render();
   alert('✓ '+belum.length+' order dapat nomor.\nNomor berikutnya: '+ST.master.soNext);}
+/* ================= AIS DI GOOGLE SHEETS (patch244, Code.gs 3.3) =================
+   Fase sambung & pemindahan: HUB hanya MEMBACA AIS (nomor SO / PO / Shipping terakhir, vendor, COA).
+   Belum ada yang ditulis ke AIS. Holding menyambungkan file lewat Panel Holding → Integrasi. */
+function aisSiap(){return !!(ST.cfg&&ST.cfg.url&&kredGet()&&parseFloat(ST._rilis||'0')>=3.3);}
+function aisCek(diam){
+  if(!aisSiap()){if(!diam)alert('Butuh login & backend Code.gs 3.3.');return Promise.resolve(null);}
+  ST._aisCek=true;if(!diam)render();
+  return backendTanya('ais.status',{}).then(function(j){ST._ais=j||{ok:false};ST._aisCek=false;render();return j;},
+    function(e){ST._ais={ok:false,error:(e&&e.message)||'jaringan'};ST._aisCek=false;render();return null;});}
+function aisSambung(){
+  var el=document.getElementById('aisurl'),v=el?String(el.value||'').trim():'';
+  if(!v){alert('Tempel link Google Sheets AIS dulu.');return;}
+  ST._aisCek=true;render();
+  backendTanya('ais.atur',{id:v}).then(function(j){ST._ais=j||{ok:false};ST._aisCek=false;render();
+      if(!(j&&j.ok))alert('Belum tersambung: '+((j&&j.error)||'ditolak server'));},
+    function(e){ST._aisCek=false;render();alert('Gagal menyambung: '+((e&&e.message)||e));});}
+function aisBlok(){
+  var r=parseFloat(ST._rilis||'0'),a=ST._ais,isi;
+  var bingkai=function(x){return '<div data-f="aisBlok" style="border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin:10px 0 4px;background:var(--bg)">'+
+    '<b style="font-size:12.5px">📗 AIS (Google Sheets)</b> <span style="font-size:10.5px;color:var(--muted)">— rumah data akuntansi; HUB baru membaca, belum menulis</span>'+x+'</div>';};
+  if(r<3.3)return bingkai('<div style="font-size:11px;color:var(--muted);margin-top:5px">Butuh backend Code.gs 3.3 (sekarang '+esc(ST._rilis||'belum terbaca')+').</div>');
+  if(a===undefined&&!ST._aisCek&&aisSiap())setTimeout(function(){if(ST._ais===undefined&&!ST._aisCek)aisCek(true);},0);
+  if(ST._aisCek)isi='<span style="color:var(--muted)">memeriksa…</span>';
+  else if(a&&a.ok)isi='<div><span style="color:var(--ok);font-weight:800">● Terhubung</span> · '+esc(a.nama||'')+
+      (a.url?' <a class="btn ghost sm" href="'+esc(a.url)+'" target="_blank" rel="noopener">↗ Buka</a>':'')+' <button class="btn ghost sm" onclick="aisCek()">⟳ Cek</button></div>'+
+      '<table style="font-size:11px;margin-top:6px;border-collapse:collapse">'+
+      [['No. SO terakhir',a.so&&a.so.akhir],['No. PO terakhir',a.po&&a.po.akhir],['No. Shipping terakhir',a.shp&&a.shp.akhir],['Vendor · COA',(a.vendor||0)+' vendor · '+(a.coa||0)+' akun']]
+        .map(function(x){return '<tr><td style="padding:2px 14px 2px 0;color:var(--muted)">'+x[0]+'</td><td><b>'+esc(x[1]||'—')+'</b></td></tr>';}).join('')+'</table>';
+  else if(a&&a.terhubung)isi='<div style="color:var(--warn);font-weight:700">Tersambung, tapi gagal dibaca: '+esc(a.error||'')+'</div> <button class="btn ghost sm" onclick="aisCek()">⟳ Cek lagi</button>';
+  else isi='<div style="color:var(--muted)">Belum tersambung.'+(a&&a.error&&!/belum disambungkan/i.test(a.error)?(' '+esc(a.error)):'')+'</div>';
+  return bingkai((ST.user==='Holding'?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px"><input class="pin" id="aisurl" style="flex:1 1 260px;min-width:0" placeholder="https://docs.google.com/spreadsheets/d/…"><button class="btn sm" onclick="aisSambung()">Sambungkan</button></div>':'')+
+    '<div style="border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-top:8px;background:var(--panel);font-size:11px">'+isi+'</div>'+
+    (ST.user==='Holding'?'<div style="font-size:10px;color:var(--muted);margin-top:5px">Hanya Holding yang bisa menyambungkan / mengganti file. Akun pemasang backend harus punya akses ke file itu.</div>':''));}
+/* nomor berikutnya = yang terbesar dari: terakhir di AIS + 1, isian sekarang, nomor yang sudah dipakai order di HUB + 1 */
+function aisNomorBerikut(j){
+  var soAkhir=String((j&&j.so&&j.so.akhir)||''),soNext=soNoNext(),hubMax='';
+  (ST.orders||[]).forEach(function(o){if(o&&!o.deleted&&/^SO\d+$/.test(o.soNo||'')&&(!hubMax||+o.soNo.slice(2)>+hubMax.slice(2)))hubMax=o.soNo;});
+  var kand=[soAkhir&&/^SO\d+$/.test(soAkhir)?soNoBuild(soAkhir,1):'',/^SO\d+$/.test(soNext)?soNext:'',hubMax?soNoBuild(hubMax,1):''].filter(Boolean);
+  var so=kand.sort(function(a,b){return +b.slice(2)-(+a.slice(2));})[0]||'';
+  var poA=poNoAngka((j&&j.po&&j.po.akhir)||''),poN=poNoAngka(poNoNext()),po=Math.max(poA?poA+1:0,poN);
+  return {so:so,po:po?String(po):'',soAkhir:soAkhir,poAkhir:String((j&&j.po&&j.po.akhir)||'')};}
+function aisAmbilNomor(){
+  aisCek(true).then(function(j){
+    if(!(j&&j.ok)){alert('AIS belum terbaca'+((j&&j.error)?(': '+j.error):'')+'.\n\nSambungkan dulu di Panel Holding → Integrasi.');return;}
+    var n=aisNomorBerikut(j);if(n.so)ST.master.soNext=n.so;if(n.po)ST.master.poNext=n.po;saveMaster();render();
+    alert('Dari AIS:\nSO terakhir '+(n.soAkhir||'—')+' → No. SO berikutnya '+(n.so||'—')+'\nPO terakhir '+(n.poAkhir||'—')+' → No. PO berikutnya '+(n.po||'—'));});}
 function soTaken(no,exceptId){return ST.orders.some(function(x){return x.id!==exceptId&&!x.deleted&&x.soNo===no;});}
 function soSetManual(id){ // tetapkan / ubah No. SO satu order — dipakai saat transisi (nomor pertama)
   var o=ST.orders.find(function(x){return x.id===id;});if(!o)return;
@@ -12443,6 +12490,7 @@ function expPanel(){
       <b>Cegah nomor SO dobel.</b> HUB menetapkan No. SO sekali lalu <b>menyimpannya</b> di order — order bernomor otomatis tak ikut ekspor lagi.<br>
       No. SO berikutnya (lihat baris terakhir kolom D di sheet SO-H):
       <input class="pin" style="width:130px;display:inline-block;margin:0 6px" value="${esc(soNoNext())}" onchange="soNoSet(this.value)" placeholder="SO2072800">
+      ${parseFloat(ST._rilis||'0')>=3.3?'<button class="btn ghost sm" data-f="aisAmbilNomor" onclick="aisAmbilNomor()">⟳ Ambil dari AIS</button>':''}
       <button class="btn sm" onclick="soAssign()">🔢 Tetapkan ke ${belum} order baru</button>
       <div style="margin-top:6px">No. PO berikutnya (angka terakhir kolom No. PO di PO-H, dipakai dokumen PO HUB — mis. 1808 → ROVE/PO2026/IX/0001808):
         <input class="pin" style="width:110px;display:inline-block;margin:0 6px" value="${esc(poNoNext())}" onchange="poNoSet(this.value)" placeholder="1808"></div>
