@@ -1143,7 +1143,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261130-143945';
+const VERSI='20261201-101559';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -8081,7 +8081,7 @@ function opsiKlon(o,op){
   if(Array.isArray(op.biaya))oc.pricing.biaya=op.biaya;
   /* ongkir opsi: ditimpa tangan, atau otomatis dari berat opsi ini × tarif ekspedisi Opsi 1 */
   if(op.ship!=null)oc.pricing.ship=+op.ship||0;
-  else if((+o.shipTarif||0)>0&&o._shipKgAuto!==false){try{var e=shipEstimasi(oc);if(e.kg>0)oc.pricing.ship=Math.round(e.kg*(+o.shipTarif||0));}catch(x){}}
+  else if(ongkirAda(o)&&o._shipKgAuto!==false){try{var e=shipEstimasi(oc);if(e.kg>0)oc.pricing.ship=shipPaket(o)?paxelRincian(oc).total:Math.round(e.kg*(+o.shipTarif||0));}catch(x){}}
   return oc;}
 function opsiSemua(o){
   var out=[{id:'utama',nama:opsiNamaUtama(o),klon:opsiKlon(o,null),utama:true}];
@@ -8148,7 +8148,7 @@ function opsiTerapkan(o,opId){
       if(op.discKet!=null)o.pricing.discKet=op.discKet;
       if(Array.isArray(op.biaya))o.pricing.biaya=op.biaya;
       if(op.ship!=null){o.pricing.ship=+op.ship||0;o._shipKgAuto=false;}
-      else if((+o.shipTarif||0)>0&&o._shipKgAuto!==false){try{var es=shipEstimasi(o);if(es.kg>0){o.shipKg=es.kg;o.pricing.ship=Math.round(es.kg*(+o.shipTarif||0));}}catch(x){}}
+      else if(ongkirAda(o)&&o._shipKgAuto!==false){try{var es=shipEstimasi(o);if(es.kg>0){o.shipKg=es.kg;o.pricing.ship=ongkirAuto(o,es.kg);}}catch(x){}}
       o.qty=lineProduk(o).reduce(function(s,x){return s+(x.l.qty||0);},0)||o.qty;
       o.opsiUtamaNama=op.nama;
       logHist(o,'Client memilih '+op.nama+' — jadi harga & qty yang berlaku');}}
@@ -8199,8 +8199,8 @@ function ongkirOpsiBlok(o,s,baca){
   var e={kg:0};try{e=shipEstimasi(oc);}catch(x){}
   /* berat: estimasi dari ukuran produk opsi ini; kalau belum ada, berat Opsi 1 (yang diketik) */
   var kgE=(utama&&o.shipKg>0&&o._shipKgAuto===false)?0:(e.kg||0),kg=kgE>0?kgE:(+o.shipKg||0);
-  var auto=(s.op&&s.op.ship!=null)?Math.round(kg*(+o.shipTarif||0)):T.ship;
-  var ket=(o.shipEksp?(esc(o.shipEksp)+(o.shipLayanan?(' '+esc(o.shipLayanan)):'')+' · '):'')+(kg?(kg+' kg'+(kgE>0?'':' (berat Opsi 1)')+' × '+fmt0(+o.shipTarif||0)+'/kg = '+fmt0(auto)):'berat / tarif belum ada — atur di Ongkir Opsi 1');
+  var auto=(s.op&&s.op.ship!=null)?ongkirAuto(o,kg):T.ship;
+  var ket=(o.shipEksp?(esc(o.shipEksp)+(o.shipLayanan?(' '+esc(o.shipLayanan)):'')+' · '):'')+(shipPaket(o)?('per paket = '+fmt0(auto)):(kg?(kg+' kg'+(kgE>0?'':' (berat Opsi 1)')+' × '+fmt0(+o.shipTarif||0)+'/kg = '+fmt0(auto)):'berat / tarif belum ada — atur di Ongkir Opsi 1'));
   if(baca)return '<div style="margin-top:12px"><div class="sj">Ongkir</div><div style="font-size:11px">'+(T.ship>0?('<b>'+fmt0(T.ship)+'</b> <span class="kecil">'+ket+'</span>'):'<span style="color:var(--muted)">0 — opsional, di dokumen tertulis "quoted separately"</span>')+'</div></div>';
   var op=s.op;
   return '<div data-f="ongkir_'+esc(op.id)+'" style="margin-top:12px"><div class="sj">Ongkir</div>'+
@@ -8373,10 +8373,62 @@ function shipLainBlok(o){
    Master → Pengiriman: satu baris per ekspedisi × layanan × kota (tarif/kg,
    lama kirim). Semua baris ke kota tujuan ditawarkan di quotation kecuali
    yang dimatikan Sales; yang dipilih client saat Deal jadi ongkir order. */
+/* ================= ONGKIR PER PAKET — PAXEL (patch245) =================
+   JNE dll: tarif per kg × berat ditagih (tetap). Paxel: tarif per PAKET menurut ukuran kardus —
+   tiap kardus dari hitungKardus() masuk ukuran terkecil yang muat (boleh diputar) dan tak melebihi beratnya.
+   Baris master: {ekspedisi:'Paxel', kota, layanan, lama, tarif:0, hitung:'paket', paket:{S,M,L,BIG}}. */
+const PAKET_UKURAN_BAWAAN={S:{d:[20,20,8],kg:5,label:'Small'},M:{d:[30,22,12],kg:5,label:'Medium'},L:{d:[35,30,25],kg:5,label:'Large'},BIG:{d:[100,80,80],kg:25,label:'BIG'}};
+const PAKET_URUT=['S','M','L','BIG'];
+function paketUkuran(){var U=ST.master&&ST.master.paketUkuran,o={};PAKET_URUT.forEach(function(k){o[k]=(U&&U[k]&&Array.isArray(U[k].d))?U[k]:PAKET_UKURAN_BAWAAN[k];});return o;}
+function paketUkuranSet(k,i,v){var U=JSON.parse(JSON.stringify(paketUkuran()));v=parseFloat(String(v).replace(',','.'))||0;
+  if(i==='kg')U[k].kg=v;else U[k].d[+i]=v;ST.master.paketUkuran=U;saveMaster();render();}
+function shipPaketRow(r){return !!(r&&r.hitung==='paket');}
+function shipBarisOrder(o){return ((ST.master||{}).shipping||[]).find(function(s){return s.ekspedisi===o.shipEksp&&s.kota===o.shipKota;})||null;}
+function shipPaket(o){return !!(o&&o.shipEksp&&shipPaketRow(shipBarisOrder(o)));}
+function paketMuat(box,u){var a=[+box.L||0,+box.W||0,+box.H||0].sort(function(x,y){return y-x;}),b=(u.d||[]).slice().sort(function(x,y){return y-x;});
+  return a[0]>0&&a[0]<=b[0]&&a[1]<=b[1]&&a[2]<=b[2];}
+function paxelRincian(o,r){r=r||shipBarisOrder(o);var H=null;try{H=hitungKardus(o);}catch(e){}
+  var out={total:0,baris:[],big:0,paket:0,kurang:(H&&H.kurang)||[]};if(!H||!r)return out;var U=paketUkuran(),T=r.paket||{};
+  (H.paket||[]).forEach(function(p){var box=p.box||{},nb=+p.nb||0,w=nb?(+p.kg||0)/nb:0;
+    var k=PAKET_URUT.find(function(x){return paketMuat(box,U[x])&&w<=(+U[x].kg||0);});
+    var harga=k?(+T[k]||0):0;if(!k||!harga)out.big+=nb;
+    out.paket+=nb;out.total+=harga*nb;
+    out.baris.push({produk:p.produk,nb:nb,box:box,kg:Math.round(w*100)/100,ukuran:k?U[k].label:'lebih besar dari BIG',harga:harga,jumlah:harga*nb});});
+  return out;}
+function ongkirAuto(o,kg){return shipPaket(o)?paxelRincian(o).total:Math.round((+kg||0)*(+o.shipTarif||0));}
+function ongkirAda(o){return (+o.shipTarif||0)>0||shipPaket(o);}
+function paxelRincianBlok(o){var X=paxelRincian(o);if(!X.baris.length)return '<div style="font-size:10px;color:var(--warn);margin-top:6px">Ongkir Paxel dihitung per kardus — ukuran &amp; berat produk belum lengkap.</div>';
+  return '<div data-f="paxelRincian" class="xscroll" style="margin-top:7px"><table class="rtable" style="font-size:10.5px"><thead><tr><th>Kardus</th><th>Ukuran · berat / kardus</th><th>Paket</th><th class="num">Tarif</th><th class="num">Jumlah</th></tr></thead><tbody>'+
+    X.baris.map(function(b){var x=b.box||{};return '<tr><td>'+esc(b.produk||'')+' · '+b.nb+' kardus</td><td>'+[x.L,x.W,x.H].join('×')+' cm · '+b.kg+' kg</td>'+
+      '<td>'+(b.harga?esc(b.ukuran):'<span style="color:var(--warn);font-weight:700">butuh Paxel BIG</span>')+'</td><td class="num">'+(b.harga?fmt0(b.harga):'—')+'</td><td class="num">'+(b.harga?fmt0(b.jumlah):'—')+'</td></tr>';}).join('')+
+    '<tr><td colspan="4" style="font-weight:800">Total ongkir Paxel · '+X.paket+' paket</td><td class="num" style="font-weight:800">'+fmt0(X.total)+'</td></tr></tbody></table></div>'+
+    (X.big?'<div style="font-size:10px;color:var(--warn);font-weight:700;margin-top:4px">⚠ '+X.big+' kardus melebihi Large / 5 kg — isi tarif Paxel BIG di Master → Pengiriman, atau pakai ekspedisi per kg.</div>':'');}
+/* perbandingan semua ekspedisi ke kota tujuan: per kg vs per paket */
+function ongkirBanding(o){if(!o.shipKota)return '';var e={kg:0};try{e=shipEstimasi(o);}catch(x){}
+  var R=((ST.master||{}).shipping||[]).filter(function(s){return s.kota===o.shipKota&&((+s.tarif||0)>0||shipPaketRow(s));});if(R.length<2)return '';
+  var A=R.map(function(r){var px=shipPaketRow(r),X=px?paxelRincian(o,r):null;
+    return {lb:shipLayananLabel(r),j:px?X.total:Math.round((e.kg||0)*(+r.tarif||0)),ket:px?(X.paket+' paket'+(X.big?' · '+X.big+' butuh BIG':'')):((e.kg||0)+' kg × '+fmt0(+r.tarif||0)),lama:r.lama||'',ok:px?!X.big:true};});
+  var murah=A.filter(function(a){return a.ok&&a.j>0;}).sort(function(a,b){return a.j-b.j;})[0];
+  return '<div data-f="ongkirBanding" style="display:flex;flex-wrap:wrap;gap:7px;margin-top:7px">'+A.map(function(a){var on=o.shipEksp&&a.lb.indexOf(o.shipEksp)===0;
+    return '<div style="flex:1 1 170px;border:1.5px solid '+(on?'var(--brand)':'var(--line)')+';border-radius:9px;padding:6px 9px;font-size:10.5px;background:'+(on?'var(--warn-bg)':'var(--panel)')+'">'+
+      '<b>'+esc(a.lb)+'</b>'+(murah&&murah===a?' <span class="tlabel" style="background:var(--ok)">termurah</span>':'')+
+      '<div style="color:var(--muted)">'+esc(a.ket)+(a.lama?(' · '+esc(a.lama)):'')+'</div><b>'+(a.j?fmt0(a.j):'—')+'</b></div>';}).join('')+'</div>';}
+/* tarif Paxel dari Surabaya (price list publik Paxel 2026, layanan Nextday) — diisikan sekali ke Master → Pengiriman */
+var ONGKIR_PAXEL_3011=[['Surabaya',16000,20000,26000],['Sidoarjo',20000,25000,36000],['Gresik',16000,31000,37000],['Mojokerto',22000,33000,45000],['Malang',21000,30000,42000],
+  ['Pasuruan',22000,29000,37000],['Probolinggo',16000,30000,46000],['Kediri',21000,27000,37000],['Madiun',23000,32000,52000],['Jember',23000,32000,43000],['Banyuwangi',23000,32000,43000],
+  ['Semarang',26000,42000,62000],['Solo',26000,42000,62000],['Magelang',26000,45000,67000],['Tegal',23000,56000,89000],['Kudus',22000,46000,72000],['Purwokerto',24000,45000,60000],['Yogyakarta',26000,45000,65000],
+  ['Jakarta',30000,47000,67000],['Bogor',30000,47000,65000],['Depok',30000,47000,65000],['Bekasi',30000,47000,65000],['Tangerang',30000,47000,65000],['Bandung',33000,57000,80000],['Karawang',28000,53000,75000],
+  ['Cirebon',37000,53000,83000],['Sukabumi',29000,42000,70000],['Tasikmalaya',37000,53000,85000],['Serang',33000,58000,87000],['Cilegon',33000,58000,87000],['Denpasar',32000,47000,72000]];
+function ongkirPaxelIsi(){var M=ST.master;if(!M||M.ongkirPaxel3011)return false;if(!Array.isArray(M.shipping))M.shipping=[];var S=M.shipping;
+  ONGKIR_PAXEL_3011.forEach(function(x){var r=S.find(function(s){return s&&String(s.ekspedisi||'').trim().toLowerCase()==='paxel'&&String(s.kota||'').trim().toLowerCase()===x[0].toLowerCase();});
+    if(!r){r={ekspedisi:'Paxel',kota:x[0]};S.push(r);}
+    r.layanan='Nextday';r.lama=(x[0]==='Surabaya'?'hari yang sama / besok':'besok');r.tarif=0;r.hitung='paket';r.paket={S:x[1],M:x[2],L:x[3],BIG:+((r.paket||{}).BIG)||0};stampRow(r);});
+  M.ongkirPaxel3011={tgl:nowStr(),n:ONGKIR_PAXEL_3011.length,sumber:'Paxel publish price 2026, asal PH Surabaya, Nextday'};return true;}
+function mPaketSet(i,k,v){var r=(ST.master.shipping||[])[i];if(!r)return;r.paket=r.paket||{};r.paket[k]=Math.max(0,moneyVal(v));stampRow(r);saveMaster();render();}
 function shipLayananLabel(r){return [r.ekspedisi,r.layanan].filter(Boolean).join(' · ');}
 function shipTawarDaftar(o){
   var kota=o.shipKota||'';if(!kota)return [];
-  var rows=((ST.master||{}).shipping||[]).filter(function(s){return s.kota===kota&&(+s.tarif||0)>0;});
+  var rows=((ST.master||{}).shipping||[]).filter(function(s){return s.kota===kota&&((+s.tarif||0)>0||shipPaketRow(s));});
   if(Array.isArray(o.shipTawar)){var T=rows.filter(function(s){return o.shipTawar.indexOf(shipLayananLabel(s))>=0;});if(T.length)return T;}
   /* belum diatur: yang sudah dipilih Sales saja (order biasa tetap pasti);
      kalau ekspedisi belum dipilih, semua layanan ke kota itu ditawarkan */
@@ -8392,14 +8444,14 @@ function shipTawarSet(id,label,on){
 function shipOpsiUntuk(oc){
   var e={kg:0};try{e=shipEstimasi(oc);}catch(x){}
   var kg=(oc.shipKg>0&&oc._shipKgAuto===false)?oc.shipKg:(e.kg||oc.shipKg||0);
-  return shipTawarDaftar(oc).map(function(r){return {ekspedisi:r.ekspedisi,layanan:r.layanan||'',lama:r.lama||'',tarif:+r.tarif||0,kg:kg,amount:Math.round(kg*(+r.tarif||0))};});}
+  return shipTawarDaftar(oc).map(function(r){return {ekspedisi:r.ekspedisi,layanan:r.layanan||'',lama:r.lama||'',tarif:+r.tarif||0,kg:kg,amount:shipPaketRow(r)?paxelRincian(oc,r).total:Math.round(kg*(+r.tarif||0))};});}
 function shipPilih(o,label){
   var r=shipTawarDaftar(o).find(function(x){return shipLayananLabel(x)===label;});if(!r)return false;
   o.shipEksp=r.ekspedisi;o.shipLayanan=r.layanan||'';o.shipTarif=+r.tarif||0;
   var e={kg:0};try{e=shipEstimasi(o);}catch(x){}
   if(!(o.shipKg>0)||o._shipKgAuto!==false){o.shipKg=e.kg||o.shipKg||0;o._shipKgAuto=true;}
   if(!o.pricing)o.pricing={lines:[],margin:30};
-  o.pricing.ship=Math.round((o.shipKg||0)*(o.shipTarif||0));
+  o.pricing.ship=ongkirAuto(o,o.shipKg);
   o.shipTawar=[label];   // tinggal satu yang berlaku — quotation revisi pun memuat grand total
   return true;}
 function shipPilihSet(id,label){
@@ -8415,7 +8467,7 @@ function shipTawarBlok(o){
     (semua.length?semua.map(function(r){var lb=shipLayananLabel(r),on=tawar.indexOf(lb)>=0,dipakai=(o.shipEksp===r.ekspedisi&&(o.shipLayanan||'')===(r.layanan||''));
       return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:10.5px;padding:2px 0">'+
         '<label style="display:inline-flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" '+(on?'checked':'')+' onchange="shipTawarSet('+jsArg(o.id)+','+jsArg(lb)+',this.checked)" style="width:auto;accent-color:var(--brand)"><b>'+esc(lb)+'</b></label>'+
-        '<span style="color:var(--muted)">'+esc(r.lama||'lama kirim belum diisi')+' · '+fmt0(+r.tarif||0)+'/kg'+(kg?(' × '+kg+' kg = <b>'+fmt0(Math.round(kg*(+r.tarif||0)))+'</b>'):'')+'</span>'+
+        '<span style="color:var(--muted)">'+esc(r.lama||'lama kirim belum diisi')+' · '+(shipPaketRow(r)?(function(){var X=paxelRincian(o,r);return 'per paket · '+X.paket+' paket = <b>'+fmt0(X.total)+'</b>'+(X.big?(' · <span style="color:var(--warn)">'+X.big+' butuh BIG</span>'):'');})():(fmt0(+r.tarif||0)+'/kg'+(kg?(' × '+kg+' kg = <b>'+fmt0(Math.round(kg*(+r.tarif||0)))+'</b>'):'')))+'</span>'+
         (dipakai?'<span style="color:var(--ok);font-weight:800">● dipakai invoice</span>':(on?('<button class="btn ghost sm" style="font-size:9px;padding:1px 7px" onclick="shipPilihSet('+jsArg(o.id)+','+jsArg(lb)+')">pakai ini</button>'):''))+'</div>';}).join('')
       :'<div style="font-size:10.5px;color:var(--warn)">Belum ada tarif ke '+esc(o.shipKota)+' di Master → Pengiriman.</div>')+
     (D.length>1?'<div style="font-size:9.5px;color:var(--muted);margin-top:3px">'+D.length+' pilihan ditawarkan — quotation tanpa grand total sampai client memilih.</div>':'')+
@@ -8585,7 +8637,7 @@ function seed(){
     var ph=o.phase,n=o._i,ev=o._ev,lines=o._lines,K=o._K;delete o._i;delete o._ev;delete o._lines;delete o._K;
     /* berat & ongkir dihitung dari ukuran produk, bukan angka karangan */
     var k=hitungKardus(o);
-    if(k.paket.length){o.shipKg=Math.ceil(k.tagih*100)/100;o.pricing.ship=Math.round(o.shipKg*(o.shipTarif||0));}
+    if(k.paket.length){o.shipKg=Math.ceil(k.tagih*100)/100;o.pricing.ship=ongkirAuto(o,o.shipKg);}
     /* Sebelum fase Quotation, item yang harganya harus ditanya vendor memang
        belum punya HPP — supaya alur "minta harga" kelihatan di contoh. */
     if(ph<=1)lines.forEach(function(l){if(!hargaOtomatis(l)){l.hpp=0;delete l._hppManual;}});
@@ -9695,7 +9747,7 @@ function ongkirJneIsi(){var M=ST.master;if(!M||M.ongkirJne2611)return false;
   /* baris contoh kosong bawaan (JNE tanpa kota) tak perlu lagi */
   M.shipping=S.filter(function(s){return !(s&&String(s.ekspedisi||'')==='JNE'&&!String(s.kota||'').trim()&&!(+s.tarif));});
   M.ongkirJne2611={tgl:nowStr(),n:ONGKIR_JNE_2611.length,sumber:'jne.co.id Cek Ongkir, asal Surabaya'};return true;}
-function ongkirJneLatar(){try{if(ST.user&&ST.cfg&&ST.cfg.url&&kredGet()&&(+ST._masterDasarTs||0)>0&&ongkirJneIsi())saveMaster();}catch(e){}}
+function ongkirJneLatar(){try{if(ST.user&&ST.cfg&&ST.cfg.url&&kredGet()&&(+ST._masterDasarTs||0)>0&&ongkirPaxelIsi())saveMaster();}catch(e){}try{if(ST.user&&ST.cfg&&ST.cfg.url&&kredGet()&&(+ST._masterDasarTs||0)>0&&ongkirJneIsi())saveMaster();}catch(e){}}
 function masterTerimaCloud(cloud){ST._masterPerluDorong=false;
   if(!cloud||!Array.isArray(cloud.orders)||!cloud.master||typeof cloud.master!=='object'||!Array.isArray(cloud.master.vendors)||!Array.isArray(cloud.master.catalog))return false;   // jawaban kosong / cacat: abaikan
   try{_msMemo=(typeof WeakMap==='function')?new WeakMap():null;}catch(e){_msMemo=null;}
@@ -11688,8 +11740,19 @@ function renderMaster(){
          '<span style="font-size:9.5px;color:var(--muted);flex:1;min-width:190px">Bawaan untuk order baru — di tiap order bisa diganti % atau nominal (Penentuan harga jual → Komisi). Memotong profit dan masuk Cashflow.</span></div>';
      else isi=
        '<div style="font-size:10.5px;color:var(--muted);margin-bottom:9px">Satu baris per ekspedisi × layanan × kota. Semua layanan ke kota tujuan ditawarkan di quotation (tabel Shipping Information) — client memilih saat Deal; tarif × berat jadi ongkirnya.</div>'+
-       (idx.length?('<div class="xscroll">'+tbl('shipping',[['ekspedisi','Ekspedisi','datalist:eksplist'],['layanan','Layanan (Regular / Economy / Sea Freight)'],['kota','Kota'],['lama','Lama kirim (mis. 4-5 Days)'],['tarif','Tarif per kg (Rp)','money']],idx.map(function(i){return S[i];}),idx)+'</div>')
-         :'<div style="color:var(--muted);font-size:11px;padding:6px 0">Belum ada zona untuk ekspedisi ini.</div>')+
+       (function(){var iKg=idx.filter(function(i){return !shipPaketRow(S[i]);}),iPk=idx.filter(function(i){return shipPaketRow(S[i]);}),U=paketUkuran();
+         return (iKg.length?('<div class="xscroll">'+tbl('shipping',[['ekspedisi','Ekspedisi','datalist:eksplist'],['layanan','Layanan (Regular / Economy / Sea Freight)'],['kota','Kota'],['lama','Lama kirim (mis. 4-5 Days)'],['tarif','Tarif per kg (Rp)','money']],iKg.map(function(i){return S[i];}),iKg)+'</div>'):'')+
+         (iPk.length?('<div data-f="shipPaket" style="margin-top:'+(iKg.length?'14px':'0')+'"><div style="font-size:10.5px;color:var(--muted);margin-bottom:6px"><b>Tarif per paket</b> (mis. Paxel) — ongkir = jumlah tarif tiap kardus menurut ukurannya: '+
+             PAKET_URUT.map(function(k){return '<b>'+U[k].label+'</b> '+U[k].d.join('×')+' cm ≤ '+U[k].kg+' kg';}).join(' · ')+'.</div>'+
+           '<div class="xscroll"><table class="rtable"><thead><tr><th>Ekspedisi</th><th>Kota</th><th>Layanan</th><th>Lama kirim</th>'+PAKET_URUT.map(function(k){return '<th class="num">'+U[k].label+'</th>';}).join('')+'<th></th></tr></thead><tbody>'+
+           iPk.map(function(i){var r=S[i];return '<tr><td>'+esc(r.ekspedisi||'')+'</td><td><input class="pin" value="'+esc(r.kota||'')+'" onchange="mEdit(\'shipping\','+i+',\'kota\',this.value)"></td>'+
+             '<td><input class="pin" value="'+esc(r.layanan||'')+'" onchange="mEdit(\'shipping\','+i+',\'layanan\',this.value)"></td><td><input class="pin" value="'+esc(r.lama||'')+'" onchange="mEdit(\'shipping\','+i+',\'lama\',this.value)"></td>'+
+             PAKET_URUT.map(function(k){return '<td><input class="pin n money" inputmode="numeric" style="min-width:80px" value="'+moneyInp((r.paket||{})[k]||0)+'" onchange="mPaketSet('+i+','+jsArg(k)+',this.value)"></td>';}).join('')+
+             actCell('shipping',i,r)+'</tr>';}).join('')+'</tbody></table></div>'+
+           '<details style="margin-top:8px"><summary style="font-size:10.5px;cursor:pointer;color:var(--brand);font-weight:700">Ukuran paket (bila ekspedisi mengubah aturannya)</summary><div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:6px">'+
+             PAKET_URUT.map(function(k){var u=U[k];return '<div style="font-size:10.5px"><b>'+u.label+'</b><br>'+[0,1,2].map(function(j){return '<input class="pin n" style="width:48px" value="'+u.d[j]+'" onchange="paketUkuranSet('+jsArg(k)+','+j+',this.value)">';}).join('×')+' cm ≤ <input class="pin n" style="width:44px" value="'+u.kg+'" onchange="paketUkuranSet('+jsArg(k)+',\'kg\',this.value)"> kg</div>';}).join('')+
+           '</div></details></div>'):'')+
+         ((iKg.length||iPk.length)?'':'<div style="color:var(--muted);font-size:11px;padding:6px 0">Belum ada zona untuk ekspedisi ini.</div>');})()+
        '<button class="btn ghost sm" style="margin-top:9px" onclick="mAdd(\'shipping\')">＋ Tambah zona</button>'+
        '<span style="font-size:9.5px;color:var(--muted);margin-left:8px">Kolom <b>Ekspedisi</b> boleh diketik bebas — nama baru otomatis jadi pilihan di seluruh HUB.</span>';
      return `<div class="rcard"><h3>Pengiriman (${S.length})</h3>
@@ -22262,7 +22325,7 @@ function ongkirBlok(o){
   /* kota mengikuti Alamat kirim (juga saat alamatnya baru diisi belakangan) */
   var kotaBaru=false;try{kotaBaru=shipKotaIkutAlamat(o);}catch(x){}
   if(kotaBaru){if(!o.pricing)o.pricing={lines:[],margin:30};P=o.pricing;
-    P.ship=Math.round((o.shipKg||0)*(o.shipTarif||0));try{save();}catch(x){}}
+    P.ship=ongkirAuto(o,o.shipKg);try{save();}catch(x){}}
   var det=kotaDariAlamat(o);
   var e=shipEstimasi(o);
   /* order lama: ekspedisi & kota sudah terisi tapi berat belum — diisi
@@ -22270,13 +22333,13 @@ function ongkirBlok(o){
   if(o.shipEksp&&o.shipKota&&!(o.shipKg>0)&&e.kg>0){
     o.shipKg=e.kg;o._shipKgAuto=true;
     if(!o.pricing)o.pricing={lines:[],margin:30};P=o.pricing;
-    P.ship=Math.round(o.shipKg*(o.shipTarif||0));try{save();}catch(x){}}
+    P.ship=ongkirAuto(o,o.shipKg);try{save();}catch(x){}}
   var ket='';
   if(e.kg>0)ket='estimasi <b>'+e.kg+' kg</b> dari '+(e.dari==='kardus'?('ukuran &amp; berat produk ('+e.kardus+' kardus)'):'berat produk × qty')+
     ((o.shipKg>0&&Math.abs(o.shipKg-e.kg)>0.005)?(' — <button class="btn ghost sm" style="padding:0 7px;font-size:9px" onclick="shipSet('+jsArg(o.id)+',\'kg\','+e.kg+')">pakai '+e.kg+' kg</button>'):'');
   if(e.kurang.length)ket+=(ket?' · ':'')+'<span style="color:var(--warn);font-weight:700">'+esc(e.kurang.slice(0,3).join(', '))+(e.kurang.length>3?(' +'+(e.kurang.length-3)):'')+' belum ada ukuran/berat (Master Product; collateral di Master → Pengiriman)</span>';
   if((e.takMuat||[]).length)ket+=(ket?' · ':'')+'<span style="color:var(--warn);font-weight:700">'+esc(e.takMuat.slice(0,3).join(', '))+(e.takMuat.length>3?(' +'+(e.takMuat.length-3)):'')+' tak muat kardus mana pun — tambah ukuran kardus di Master → Pengiriman</span>';
-  if(o.shipEksp&&o.shipKota&&!(o.shipTarif>0))ket+=(ket?' · ':'')+'<span style="color:var(--warn);font-weight:700">tarif '+esc(o.shipEksp)+' ke '+esc(o.shipKota)+' belum ada — isi sekali, tersimpan ke master</span>';
+  if(o.shipEksp&&o.shipKota&&!ongkirAda(o))ket+=(ket?' · ':'')+'<span style="color:var(--warn);font-weight:700">tarif '+esc(o.shipEksp)+' ke '+esc(o.shipKota)+' belum ada — isi sekali, tersimpan ke master</span>';
   if(!det.kota&&!o.shipKota)ket+=(ket?' · ':'')+'<span style="color:var(--warn);font-weight:700">'+
     (String(o.addr||'').trim()?'kota tak terbaca dari Alamat kirim — sebut kotanya di alamat (Brief) atau ketik di sini':'Alamat kirim di Brief masih kosong — kota tujuan dibaca dari situ')+'</span>';
   return '<div data-f="ongkirBlok" style="border:1px dashed var(--line);border-radius:9px;padding:9px 11px;margin-top:12px">'+
@@ -22300,14 +22363,16 @@ function ongkirBlok(o){
               '<input class="pin" list="kotalist2" style="width:116px;margin-top:3px" value="" onchange="shipSet('+jsArg(o.id)+',\'kota\',this.value)" placeholder="tak terbaca — ketik"></label>'+
              '<datalist id="kotalist2">'+[].concat.apply([],[(ST.master.shipping||[]).map(function(x){return x.kota;})])
                .filter(function(k,i,a){return k&&a.indexOf(k)===i;}).map(function(k){return '<option value="'+esc(k)+'">';}).join('')+'</datalist>')))+
-      '<label style="font-size:11px;font-weight:700;color:var(--muted)">Tarif/kg'+
-        '<input class="pin n money" style="width:92px;margin-top:3px" inputmode="numeric" value="'+moneyInp(o.shipTarif)+'" onchange="shipSet('+jsArg(o.id)+',\'tarif\',this.value)"></label>'+
+      (shipPaket(o)?'<div style="font-size:11px;font-weight:700;color:var(--muted)">Tarif<div style="margin-top:3px;font-size:12px;font-weight:800;color:var(--ink)">per paket</div></div>':
+      ('<label style="font-size:11px;font-weight:700;color:var(--muted)">Tarif/kg'+
+        '<input class="pin n money" style="width:92px;margin-top:3px" inputmode="numeric" value="'+moneyInp(o.shipTarif)+'" onchange="shipSet('+jsArg(o.id)+',\'tarif\',this.value)"></label>'))+
       '<label style="font-size:11px;font-weight:700;color:var(--muted)">Berat kg'+
         '<input class="pin n" style="width:58px;margin-top:3px" type="number" step="0.01" value="'+(o.shipKg||'')+'" onchange="shipSet('+jsArg(o.id)+',\'kg\',this.value)" title="terisi otomatis dari ukuran &amp; berat produk begitu ekspedisi &amp; kota dipilih; boleh ditimpa"></label>'+
       '<label style="font-size:11px;font-weight:700;color:var(--muted)">Ongkir'+
         '<input class="pin n money" style="width:96px;margin-top:3px" inputmode="numeric" data-id="'+esc(o.id)+'" data-field="ship" value="'+moneyInp(P.ship)+'" oninput="priceInput(this)"></label>'+
     '</div>'+
     (ket?('<div style="font-size:9.5px;color:var(--muted);margin-top:6px">'+ket+'</div>'):'')+
+    (shipPaket(o)?paxelRincianBlok(o):'')+ongkirBanding(o)+
     shipLainBlok(o)+
     '</div>';}
 function profitPanel(o){
@@ -23530,7 +23595,7 @@ function shipSet(id,f,v){var o=ST.orders.find(function(x){return x.id===id;});if
        belum pernah diketik orang */
     if(o.shipEksp&&o.shipKota&&(!(o.shipKg>0)||o._shipKgAuto)){var e=shipEstimasi(o);if(e.kg>0){o.shipKg=e.kg;o._shipKgAuto=true;}}}
   if(!o.pricing)o.pricing={lines:[],margin:30};
-  o.pricing.ship=Math.round((o.shipKg||0)*(o.shipTarif||0));
+  o.pricing.ship=ongkirAuto(o,o.shipKg);
   save();render();}
 
 /* ---- Katalog dari Cost Estimator (harga per tier qty) ---- */
@@ -26533,7 +26598,7 @@ function kardusPakai(id){ // pakai hasil hitungan sebagai berat kirim
   var k=hitungKardus(o);if(!k.paket.length){alert('Belum bisa dihitung — lengkapi ukuran & berat produk di Master Product.');return;}
   o.shipKg=Math.ceil(k.tagih*100)/100;
   if(!o.pricing)o.pricing={lines:[],margin:30};
-  o.pricing.ship=Math.round((o.shipKg||0)*(o.shipTarif||0));
+  o.pricing.ship=ongkirAuto(o,o.shipKg);
   o._m=Date.now();logHist(o,'Berat kirim dari hitungan kardus: '+o.shipKg+' kg');save();render();}
 function kardusPanel(o){
   if(!((o.pricing&&o.pricing.lines)||[]).some(function(l){return (l.qty||0)>0;}))return '';
