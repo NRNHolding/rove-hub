@@ -1144,7 +1144,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261203-174745';
+const VERSI='20261204-102216';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -30381,6 +30381,209 @@ setTimeout(function(){
   try{n+=stkIngatH3();}catch(e){}
   if(n)render();},6000);
 });
+/* ================= TAMPILAN NAVY + LAVENDER (patch247 — mockup "Mockup HUB bisa diklik", disetujui 2 Des 2026) =================
+   Lapisan TAMPILAN saja — fitur, isian & hak akses tidak berubah:
+   warna navy + lavender, menu samping berkelompok (Operasional · Keuangan & laporan · Organisasi) dengan sub-menu Order Management,
+   Tugas saya paling atas (+ jumlah), bilah atas berisi lokasi halaman, kartu angka ringkas (jumlah, bukan uang),
+   label TELAT / MEPET / VIP / LANCAR di kartu papan, dan tab di detail order (Fase ini · Langkah sebelumnya · Discord · Riwayat).
+   HP (≤ 820 px): susunan HP lama tetap, hanya warnanya ikut. Dipasang sesudah render() HUB selesai. */
+(function(){
+if(typeof document==='undefined'||!document.head||window.NAVY_LIVE)return;window.NAVY_LIVE=true;
+var css=`
+:root{--bg:#eef0fb;--line:#e6e8f5;--brand:#1b3a6b;--brand-dark:#1b3a6b;--hub:#13213b;--hub2:#1d3156;--hubline:#23365a;--hubtext:#c7d0e6;--shadow:0 2px 10px rgba(80,80,160,.06)}
+html,body{background:#eef0fb}
+.side{background:#13213b!important}
+.side .logo .m{background:#1d3156;border:1px solid #2c4470;color:#c9a86a}.side .logo b{color:#fff}
+.nav{color:#c7d0e6}.nav:hover{background:#18294a}.nav.active{background:#1d3156;color:#fff;font-weight:600;box-shadow:inset 3px 0 0 #4f8ef7}
+.subnav{color:#9aa7c6}.subnav.active{background:transparent;color:#fff;font-weight:600}.subnav:hover{background:#18294a}
+#userbox{background:#16264a!important;border-color:#23365a!important}
+.topbar h1{font-weight:700;color:#1f2340}
+.btn{background:#1b3a6b;border-radius:9px;box-shadow:none;font-weight:600}.btn:hover{background:#244a85}
+.btn.ghost{background:#fff;color:#1f2340;border:1px solid #d9dcef}.btn.ghost:hover{border-color:#5b5bf0}
+.card{border:1px solid #eceef8;border-radius:14px;box-shadow:0 2px 10px rgba(80,80,160,.06)}
+.kr-b{border:1px solid #eceef8;border-radius:14px;box-shadow:0 2px 10px rgba(80,80,160,.06)}
+.rcard,.metric{border:1px solid #e4e8f0!important;border-radius:12px!important;box-shadow:none!important;background:#fff!important}
+.pin{background:#fff;border-color:#dde3ee;border-radius:8px}.pin:focus{border-color:#5b5bf0}
+.inq-chip.on{background:#5b5bf0;border-color:#5b5bf0;color:#fff}
+.rtable th,.ptable th,.dtable th{background:#fff;color:#6b7896;font-weight:600;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase}
+.col{background:#f6f7fd;border:1px solid #e6e8f5;border-radius:18px;padding:12px}
+.col-h{border-bottom:none}.col-h .cn{text-transform:none;letter-spacing:0;color:#1f2340;font-weight:700}.col-h .ct{background:#fff;color:#9a9fbd;border:1px solid #e6e8f5}
+.oc{background:#fff;border:1px solid #eceef8!important;border-radius:12px;box-shadow:0 1px 3px rgba(80,80,160,.05);overflow:hidden}
+.oc:hover{border-color:#ec4899!important;box-shadow:0 6px 18px rgba(236,72,153,.15)}
+.tagC{display:inline-flex!important;gap:5px;align-items:center;font-size:9.5px;font-weight:700;letter-spacing:.05em;padding:3px 10px;border-radius:0 0 10px 0;margin:-1px 0 4px -1px!important}
+.t-tl{background:#ffe4e6;color:#e11d48}.t-mp{background:#fff4e0;color:#d97706}.t-ln{background:#e7f8ef;color:#16a34a}.t-vp{background:#efe9ff;color:#6d28d9}.t-bt{background:#f1f3f8;color:#6b7896}
+.mj.on{background:#1b3a6b;border-color:#1b3a6b!important;color:#fff}
+.dhead{background:#fff!important;color:#1f2340!important;border:1px solid #eceef8;border-radius:14px;box-shadow:0 2px 10px rgba(80,80,160,.06)}
+.dhead h2{color:#1f2340}.dhead .meta{color:#6b7896}.dhead .meta b{color:#1b3a6b}
+.phasetag{background:#f6f7fd;border-color:#e6e8f5;color:#1f2340}.phasetag b{color:#5b5bf0}
+.dhead [style*="color:#c7cbe0"],.dhead [style*="color:#9aa0bd"]{color:#6b7896!important}
+.dhead [style*="rgba(255,255,255"]{background:#efe9ff!important;border-color:#d9ccff!important;color:#6d28d9!important}
+.dhead [style*="color:#fff"]{color:#1f2340!important}.dhead [style*="color:#8fd4a8"]{color:#16a34a!important}
+.modal{border-radius:16px}
+.kpiC{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:0 0 18px}
+.kpiC>div{background:#fff;border:1px solid #e4e8f0;border-radius:12px;padding:14px 16px}
+.kpiC .t{display:flex;justify-content:space-between;align-items:flex-start;font-size:10.5px;letter-spacing:.1em;color:#6b7896;font-weight:600;text-transform:uppercase}
+.kpiC .t i{font-style:normal;width:32px;height:32px;border-radius:8px;background:#eef3fc;display:grid;place-items:center;font-size:15px;flex:0 0 32px}
+.kpiC b{display:block;font-size:25px;font-weight:700;margin:4px 0 6px;color:#1f2340;font-variant-numeric:tabular-nums}
+.kpiC .d{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#7a87a3}
+.kpiC .up,.kpiC .dn,.kpiC .nt{border-radius:6px;padding:2px 7px;font-weight:700;font-size:11px}.kpiC .up{background:#e3f5ea;color:#1f8a4c}.kpiC .dn{background:#fdebec;color:#d14343}.kpiC .nt{background:#fff4e0;color:#b7791f}
+.otabC{display:flex;gap:4px;border-bottom:1px solid #e4e8f0;margin:2px 0 16px;flex-wrap:wrap}
+.otabC span{padding:10px 16px;font-size:13px;color:#6b7896;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:600;display:inline-flex;gap:6px;align-items:center}
+.otabC span.on{color:#1f2340;border-bottom-color:#5b5bf0}.otabC em{font-style:normal;background:#eef0fb;color:#6b7896;border-radius:8px;font-size:10px;padding:0 6px}
+.tersembunyiC{display:none!important}
+.grpC,.sbC,.topC,.nav .chC{display:none}
+.nav .bdgC{margin-left:auto;background:#e11d48;color:#fff;border-radius:9px;font-size:10.5px;font-weight:700;padding:0 7px}
+@media (min-width:821px){
+  .app{grid-template-columns:250px 1fr}
+  .side{padding:0 0 12px!important;gap:0!important;border-right:1px solid #1e2e4d}
+  .side .logo{padding:18px;border-bottom:1px solid #1e2e4d;margin-bottom:6px}
+  .nav{display:flex;align-items:center;gap:11px;padding:9px 14px;margin:1px 10px;border-radius:9px;font-size:13.5px;font-weight:500}
+  .nav small{display:none}.nav .ic{width:18px;text-align:center;opacity:.85}
+  .subnav{margin:0 10px;padding:6px 12px 6px 44px;font-size:12.5px}.subnav small{display:none}
+  #userbox{margin:auto 12px 8px!important}
+  .side .foot{margin:0 14px}
+  .main{padding:0 28px 50px!important}
+  .grpC{display:block;font-size:10px;letter-spacing:.16em;color:#6f7fa3;margin:16px 24px 6px;font-weight:600;text-transform:uppercase}
+  .nav .chC{display:inline;margin-left:auto;color:#6f7fa3;font-size:11px}.nav .bdgC+.chC{margin-left:6px}
+  .sbC{display:flex;align-items:center;padding:6px 14px 6px 46px;margin:0 10px;font-size:12.5px;color:#9aa7c6;cursor:pointer;position:relative;border-radius:8px}
+  .sbC::before{content:'';position:absolute;left:30px;top:50%;width:4px;height:4px;border-radius:50%;background:#4a5b80}
+  .sbC:hover{background:#18294a}.sbC.on{color:#fff;font-weight:600}.sbC.on::before{background:#4f8ef7}
+  .sbC em{margin-left:auto;font-style:normal;background:#22355a;color:#c7d0e6;border-radius:8px;font-size:10.5px;padding:0 7px}
+  .topC{position:sticky;top:0;z-index:50;height:58px;background:#fff;border-bottom:1px solid #e4e8f0;margin:0 -28px 22px;padding:0 28px;display:flex;align-items:center;gap:10px;font-size:14px}
+  .topC .c{color:#7a87a3}.topC b{font-weight:600;color:#1f2340}
+  .topC .av{margin-left:auto;width:34px;height:34px;border-radius:50%;background:#c9a86a;color:#1f2340;display:grid;place-items:center;font-weight:700;font-size:13px}
+  .diSubC{display:none!important}
+}
+`;
+var st=document.createElement('style');st.id='navyLive';st.textContent=css;document.head.appendChild(st);
+try{Object.assign(EN,{'Operasional':'Operations','Keuangan & laporan':'Finance & reports','Organisasi':'Organization','Papan order':'Order board','Antrean PO vendor':'Vendor PO queue',
+  'Overview order':'Order overview','Fase ini':'This phase','Langkah sebelumnya':'Previous steps','Discord & Trello':'Discord & Trello','Order aktif':'Active orders','Tepat waktu':'On time',
+  'Menunggu PO vendor':'Awaiting vendor PO','Menunggu tindakanmu':'Awaiting your action','Siap diselesaikan':'Ready to finish','Menunggu pihak lain':'Waiting on others','Ada tenggat':'With deadline',
+  'telat':'late','di papan':'on the board','dari order aktif':'of active orders','PO belum turun':'PO not issued','lengkap':'complete','jam berjalan':'clock running','prospek':'leads',
+  'client / DP / approval':'client / deposit / approval','gate':'gate','order':'orders','Order Management':'Order Management','Live service':'Live service','Planner Konten':'Content planner',
+  'Karyawan':'Employees','Gudang':'Warehouse','Pembelian':'Purchasing','Aset tetap':'Fixed assets','Pajak':'Tax','Master data':'Master data'});}catch(e){}
+var H=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
+var aktif=function(){return (ST.orders||[]).filter(function(o){try{return !o.deleted&&papanAktif(o);}catch(e){return !o.done;}});};
+var desktop=function(){try{return window.matchMedia('(min-width:821px)').matches;}catch(e){return true;}};
+
+/* ---------- menu samping ---------- */
+var GRUP=[['Operasional',['board','live','konten','buy','inv']],['Keuangan & laporan',['fin','tax','aset','report']],['Organisasi',['hr','master','tasks']]];
+function susunSide(){
+  var side=document.querySelector('aside.side');if(!side)return;
+  var nav=function(v){return side.querySelector('.nav[data-view="'+v+'"]');};
+  var after=side.querySelector('.logo');if(!after)return;
+  side.querySelectorAll('.grpC,.sbC,.bdgC,.chC').forEach(function(g){g.remove();});
+  /* Tugas saya = menu paling atas untuk semua jabatan selain Holding (Holding: Panel Holding tetap di Organisasi) */
+  var bolehT=false;try{bolehT=ST.user!=='Holding'&&can('tasks');}catch(e){}
+  var tc=document.getElementById('tugasC');
+  if(bolehT){var nT=0;try{nT=taskOrders(ST.user).length;}catch(e){}
+    if(!tc){tc=document.createElement('div');tc.className='nav';tc.id='tugasC';tc.onclick=function(){ST.cur=null;ST.view='tasks';render();};}
+    tc.innerHTML='<span class="ic">☑</span> Tugas saya';
+    tc.classList.toggle('active',!ST.cur&&(ST.view==='tasks'||(ST.view==='board'&&ST._omTab==='tasks')));
+    if(tc.classList.contains('active'))side.querySelectorAll('.nav[data-view="board"]').forEach(function(b){b.classList.remove('active');});
+    if(nT){var bg=document.createElement('span');bg.className='bdgC';bg.textContent=nT;tc.appendChild(bg);}
+    after.after(tc);after=tc;}
+  else if(tc)tc.remove();
+  var tugasAtas=false;
+  GRUP.forEach(function(g){
+    var anggota=g[1].filter(function(v){return !(v==='tasks'&&tugasAtas);}).map(nav).filter(function(n){return n&&n.style.display!=='none'&&getComputedStyle(n).display!=='none';});
+    if(!anggota.length)return;
+    var h=document.createElement('div');h.className='grpC';h.textContent=g[0];after.after(h);after=h;
+    anggota.forEach(function(n){after.after(n);after=n;
+      var c=document.createElement('span');c.className='chC';c.textContent=(n.dataset.view==='board'||n.dataset.view==='master')?'⌄':'›';n.appendChild(c);
+      if(n.dataset.view==='board'){
+        var A=aktif(),L=0,po=0,om=ST._omTab||'board',gt=ST._papanTab||'papan',bOm=ST.view==='board'&&!ST.cur;
+        try{L=leadsHidup().filter(function(l){return l.status!=='Jadi order'&&l.status!=='Batal';}).length;}catch(e){}
+        try{po=gabKandidat().length;}catch(e){}
+        var S=[['Papan order',A.length,"ST._omTab='board';ST._papanTab='papan'",bOm&&om==='board'&&gt!=='antrean']];
+        /* prospek = kolom 0 papan (bukan tab sendiri): buka papan dari kolom paling kiri, tanpa saringan meja */
+        S.push(['Prospek',L,"ST._omTab='board';ST._papanTab='papan';ST._bmeja='';try{PAPAN_X=0;sessionStorage.setItem('rovehub_papan_x','0');}catch(e){}",false]);
+        var gab=false;try{gab=gabBolehLihat();}catch(e){}
+        if(gab)S.push(['Antrean PO vendor',po,"ST._omTab='board';ST._papanTab='antrean'",bOm&&om==='board'&&gt==='antrean']);
+        S.push(['Overview order','',"ST._omTab='ov'",bOm&&om==='ov']);
+        S.forEach(function(x){var e=document.createElement('div');e.className='sbC'+(x[3]?' on':'');
+          e.setAttribute('onclick',"ST.cur=null;ST.view='board';"+x[2]+";render()");
+          e.innerHTML=H(x[0])+(x[1]!==''&&x[1]!=null?'<em>'+x[1]+'</em>':'');after.after(e);after=e;});}
+      if(n.dataset.view==='master'){var sm=document.getElementById('submenu');if(sm){after.after(sm);after=sm;}}});});
+  var box=document.getElementById('userbox');if(box&&box.parentElement===side){var ft=side.querySelector('.foot');side.appendChild(box);if(ft)side.appendChild(ft);}
+}
+/* ---------- bilah atas (desktop) ---------- */
+var NAMAV={board:'Order Management',tasks:'Tugas saya',live:'Live service',konten:'Planner Konten',fin:'Keuangan',report:'Laporan',hr:'Karyawan',inv:'Gudang',buy:'Pembelian',aset:'Aset tetap',tax:'Pajak',master:'Master data'};
+function bilahAtas(main){
+  if(main.querySelector('.topC'))return;
+  var o=ST.cur?(ST.orders||[]).find(function(x){return x.id===ST.cur;}):null,a,b;
+  if(o){a='Order Management';b=o.customer||'';}
+  else if(ST.view==='board'){a='Order Management';b={ov:'Overview order',tasks:'Tugas saya',leads:'Prospek'}[ST._omTab]||((ST._papanTab==='antrean')?'Antrean PO vendor':'Papan order');}
+  else if(ST.view==='tasks'&&ST.user==='Holding'){a='Organisasi';b='Panel Holding';}
+  else{a=NAMAV[ST.view]||'';b='';}
+  var t=document.createElement('div');t.className='topC';
+  t.innerHTML='<span class="c">'+H(a)+'</span>'+(b?('<span class="c">/</span><b>'+H(b)+'</b>'):'')+'<span class="av" title="'+H(ST.userName||ST.user||'')+'">'+H(String(ST.userName||ST.user||'?').charAt(0).toUpperCase())+'</span>';
+  main.prepend(t);}
+/* ---------- kartu angka: jumlah saja (bukan uang) ---------- */
+function kpi(main){
+  if(main.querySelector('.kpiC'))return;var top=main.querySelector('.topbar');if(!top)return;var v=ST.view,K=null;
+  if(v==='board'&&(!ST._omTab||ST._omTab==='board')&&ST._papanTab!=='antrean'){
+    var A=aktif(),L=0,tl=0;try{L=leadsHidup().filter(function(l){return l.status!=='Jadi order'&&l.status!=='Batal';}).length;}catch(e){}
+    A.forEach(function(o){try{if(papanTelat(o))tl++;}catch(e){}});
+    K=[['Order aktif','🧾',A.length,'nt',L+' prospek','di papan'],['Tepat waktu','⏱',A.length?Math.round((A.length-tl)/A.length*100)+'%':'—',tl?'dn':'up',tl+' telat','dari order aktif'],
+       ['Menunggu PO vendor','🛒',A.filter(function(o){return o.phase===10;}).length,'nt','Purchasing','PO belum turun']];}
+  else if(v==='tasks'&&ST.user!=='Holding'&&ST.lang!=='en'){var T=main.innerText,hit=function(re){return (T.match(re)||[]).length;},nT=0;try{nT=taskOrders(ST.user).length;}catch(e){}
+    K=[['Menunggu tindakanmu','☑',nT,'nt','order',''],['Siap diselesaikan','✓',hit(/kelengkapan fase ini sudah lengkap/g),'up','lengkap',''],['Menunggu pihak lain','🔒',hit(/🔒 gate/g),'nt','gate','client / DP / approval'],['Ada tenggat','⏱',hit(/⏱ deadline/g),'dn','jam berjalan','']];}
+  if(!K)return;
+  var d=document.createElement('div');d.className='kpiC';
+  d.innerHTML=K.map(function(k){return '<div><div class="t">'+H(k[0])+'<i>'+k[1]+'</i></div><b>'+H(k[2])+'</b><div class="d"><span class="'+k[3]+'">'+H(k[4])+'</span>'+H(k[5]||'')+'</div></div>';}).join('');
+  top.after(d);}
+/* ---------- label prioritas di kartu papan ---------- */
+function labelKartu(main){
+  main.querySelectorAll('.oc').forEach(function(c){if(c.querySelector('.tagC'))return;var tx=c.textContent,t,m;
+    var o=c.dataset.oid?(ST.orders||[]).find(function(x){return x.id===c.dataset.oid;}):null;
+    if(c.classList.contains('cancel'))t=['t-bt','✕ BATAL'];
+    else if(o&&(function(){try{return papanTelat(o);}catch(e){return false;}})())t=['t-tl','⚑ TELAT'];
+    else if((m=tx.match(/didiamkan (\d+)/))&&+m[1]>=7)t=['t-tl','⚑ TELAT · '+m[1]+' HARI'];
+    else if(m&&+m[1]>=3)t=['t-mp','⚑ MEPET · '+m[1]+' HARI'];
+    else if((o&&o.vip)||/★ VIP/.test(tx))t=['t-vp','★ VIP'];
+    else if((m=tx.match(/(\d+) kurang/)))t=['t-mp','⚑ MEPET · '+m[1]+' KURANG'];
+    else t=['t-ln','⚑ LANCAR'];
+    var s=document.createElement('span');s.className='tagC '+t[0];s.textContent=t[1];c.prepend(s);});}
+/* ---------- tab di detail order (pilihan tab diingat per order) ---------- */
+function tabOrder(main){
+  var kiri=main.querySelector('.kr-kiri');if(!kiri||main.querySelector('.otabC'))return;
+  var o=(ST.orders||[]).find(function(x){return x.id===ST.cur;});if(!o)return;
+  var kartu=[].slice.call(kiri.children);
+  var sebelum=kartu.filter(function(c){return /Ringkasan langkah sebelumnya|Previous steps summary/.test((c.textContent||'').slice(0,200));});
+  var disc=document.getElementById('kr_disc'),riw=document.getElementById('kr_riw');
+  var jenis=function(c){return sebelum.indexOf(c)>=0?'sebelum':(c===disc?'disc':(c===riw?'riw':'fase'));};
+  var T=[['fase','Fase ini · '+((PH[o.phase]||{}).n||'Selesai'),'']];
+  if(sebelum.length)T.push(['sebelum','Langkah sebelumnya','']);
+  if(disc&&kiri.contains(disc))T.push(['disc','Discord & Trello','']);
+  if(riw&&kiri.contains(riw))T.push(['riw','Riwayat',(o.hist||[]).length||'']);
+  if(T.length<2)return;
+  var M=ST._otabC||(ST._otabC={}),pil=M[o.id]&&T.some(function(t){return t[0]===M[o.id];})?M[o.id]:'fase';
+  var bar=document.createElement('div');bar.className='otabC';
+  bar.innerHTML=T.map(function(t){return '<span data-t="'+t[0]+'">'+H(t[1])+(t[2]?'<em>'+t[2]+'</em>':'')+'</span>';}).join('');
+  (main.querySelector('.kr')||kiri).before(bar);
+  var tampil=function(t){M[o.id]=t;bar.querySelectorAll('span').forEach(function(s){s.classList.toggle('on',s.dataset.t===t);});
+    kartu.forEach(function(c){c.classList.toggle('tersembunyiC',jenis(c)!==t);});};
+  bar.onclick=function(e){var s=e.target.closest('span');if(s)tampil(s.dataset.t);};tampil(pil);}
+/* ---------- tab Order Management di desktop sudah ada di sub-menu kiri ---------- */
+function tandaiTabPapan(main){
+  if(ST.view!=='board'||ST.cur)return;
+  main.querySelectorAll('button').forEach(function(b){var oc=b.getAttribute('onclick')||'';if(/^(omTab|gabTab)\(/.test(oc))b.classList.add('diSubC');});
+  main.querySelectorAll('.diSubC').forEach(function(b){var p=b.parentElement;if(!p||p===main)return;
+    var sisa=[].filter.call(p.children,function(c){return !c.classList.contains('diSubC')&&(c.textContent||'').trim();});if(!sisa.length)p.classList.add('diSubC');});}
+/* ---------- sambungkan ke render() ---------- */
+var asli=window.render;if(typeof asli!=='function')return;
+window.render=function(){
+  var r=asli.apply(this,arguments);
+  try{var main=document.getElementById('main');if(!main||document.body.classList.contains('login'))return r;
+    try{susunSide();}catch(e){console.warn('navy side',e);}
+    try{if(ST.cur)tabOrder(main);else{kpi(main);labelKartu(main);tandaiTabPapan(main);}}catch(e){console.warn('navy isi',e);}
+    try{bilahAtas(main);}catch(e){console.warn('navy atas',e);}
+    if(ST.lang==='en'){try{trDOM(document.querySelector('aside.side'));trDOM(main);}catch(e){}}
+  }catch(e){console.warn('navy',e);}
+  return r;};
+})();
+
 </script>
 </body>
 </html>
