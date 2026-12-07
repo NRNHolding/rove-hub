@@ -1144,7 +1144,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261207-113442';
+const VERSI='20261207-120759';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -30864,11 +30864,11 @@ if(typeof asliLogout==='function')window.logout=function(){var k=window.kredGet(
   return asliLogout.apply(this,arguments);};
 
 /* ---------- info publik backend: Client ID & saklar password ---------- */
-var tanya=false;
-function gSegarkan(){var c=ST.cfg||{};if(!c.url||tanya)return;tanya=true;
+var tanya=false,tanyaT=0;
+function gSegarkan(){var c=ST.cfg||{};if(!c.url||tanya||Date.now()-tanyaT<20000)return;tanya=true;tanyaT=Date.now();
   fetch(c.url).then(function(r){return r.json();}).then(function(d){tanya=false;var lama=JSON.stringify(gcfg());
     var x={id:String((d&&d.googleId)||''),pwMati:!!(d&&d.pwMati),rilis:String((d&&d.rilis)||'')};gcfgSet(x);
-    if(lama!==JSON.stringify(x)&&(!ST.user||(ST.view==='tasks'&&ST.user==='Holding')))try{render();}catch(e){}}).catch(function(){tanya=false;});}
+    if(x.rilis)ST._rilis=x.rilis;if(lama!==JSON.stringify(x)&&(!ST.user||(ST.view==='tasks'&&ST.user==='Holding')))try{render();}catch(e){}}).catch(function(){tanya=false;});}
 
 /* ---------- Google Identity Services ---------- */
 var gisMuat=null;
@@ -30944,13 +30944,13 @@ window.gAtur=function(p){backendTanya('google.atur',p).then(function(j){if(!(j&&
     gcfgSet({id:j.googleId||'',pwMati:!!j.pwMati,rilis:gcfg().rilis});render();},function(e){alert('Gagal: '+((e&&e.message)||e));});};
 window.gSimpanId=function(){var el=document.getElementById('gCid');window.gAtur({clientId:el?el.value.trim():''});};
 window.gPw=function(boleh){if(!boleh&&!confirm('Matikan username & password?\n\nSesudah ini hanya "Masuk dengan Google" yang diterima server. Pastikan semua akun aktif sudah punya email dan sudah pernah masuk lewat Google.\n\nDarurat (Google bermasalah): jalankan fungsi izinkanPasswordLagi di editor Apps Script.'))return render();window.gAtur({pwMati:!boleh});};
-function blokGoogle(){var g=gcfg(),r=parseFloat(g.rilis||(ST._rilis||'0'));
+function blokGoogle(){var g=gcfg(),rl=ST._rilis||g.rilis||'',r=parseFloat(rl||'0');gSegarkan();
   var U=((ST.master&&ST.master.users)||[]).filter(function(x){return x&&x.aktif;}),nE=U.filter(function(x){return emailOk(x.email);}).length;
   var isi;
-  if(r&&r<3.4)isi='<div style="font-size:11px;color:var(--muted);margin-top:5px">Butuh backend Code.gs 3.4 (sekarang '+H(g.rilis||ST._rilis||'belum terbaca')+').</div>';
+  if(r&&r<3.4)isi='<div style="font-size:11px;color:var(--muted);margin-top:5px">Butuh backend Code.gs 3.4 (sekarang '+H(rl||'belum terbaca')+').</div>';
   else isi='<div style="margin-top:8px"><div style="font-size:10.5px;font-weight:700;color:#4a4f70">Google OAuth Client ID</div>'+
     '<div style="display:flex;gap:6px;margin:4px 0 8px"><input class="pin" id="gCid" style="flex:1" value="'+H(g.id||'')+'" placeholder="1234567890-xxxx.apps.googleusercontent.com"><button class="btn sm" onclick="gSimpanId()">Simpan</button></div>'+
-    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">'+(g.id?'<span class="gSt gOk">tersambung · Code.gs '+H(g.rilis||'')+'</span>':'<span class="gSt gWn">Client ID belum diisi</span>')+'<span style="font-size:11px;color:#7a87a3">'+nE+' dari '+U.length+' akun aktif sudah punya email</span></div>'+
+    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">'+(g.id?'<span class="gSt gOk">tersambung · Code.gs '+H(rl)+'</span>':'<span class="gSt gWn">Client ID belum diisi</span>')+'<span style="font-size:11px;color:#7a87a3">'+nE+' dari '+U.length+' akun aktif sudah punya email</span></div>'+
     '<label style="display:flex;gap:8px;align-items:center;font-size:12px;font-weight:600"><input type="checkbox" '+(g.pwMati?'':'checked')+' '+(g.id?'':'disabled')+' onchange="gPw(this.checked)" style="accent-color:var(--brand)"> Masih izinkan username &amp; password (masa peralihan)</label>'+
     '<div style="font-size:10.5px;color:var(--muted);margin-top:5px;line-height:1.6">Matikan centang kalau semua tim sudah masuk lewat Google — sesudah itu hanya Google yang diterima server.</div></div>';
   return '<div data-f="googleBlok" style="border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin:10px 0 4px;background:var(--bg)"><b style="font-size:12.5px">🔐 Masuk dengan Google</b> <span style="font-size:10.5px;color:var(--muted)">— staf masuk pakai akun Google yang terdaftar di Master → Users</span>'+isi+'</div>';}
