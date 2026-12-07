@@ -1144,7 +1144,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261204-122546';
+const VERSI='20261207-104527';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -30750,6 +30750,17 @@ window.kirimCatatanC=function(){var o=(ST.orders||[]).find(function(x){return x.
   try{var c=ST.cfg||{};if(c.live&&c.url)pushBackend('notify',dcPayload(o,'📝 **Catatan '+siapa+'** — '+t));}catch(e){}
   o._m=Date.now();save();render();};
 
+
+/* ---------- EN: teks lapisan ini diterjemahkan sendiri (trDOM hanya cocok persis) ---------- */
+var EN_P=[["Direktur Utama", "Managing Director"], ["Ringkasan Holding", "Holding overview"], ["Ringkasan Direktur", "Director overview"], ["Ringkasan Sales", "Sales overview"], ["Ringkasan PM", "PM overview"], ["Ringkasan Finance", "Finance overview"], ["dihitung dari data HUB", "calculated from HUB data"], ["keputusan menunggu", "decisions waiting"], ["Prospek, penawaran & order sampai DP", "Leads, quotations & orders up to DP"], ["Harga vendor, PO, produksi & QC", "Vendor prices, PO, production & QC"], ["Kas, tagihan client & pembayaran vendor", "Cash, client invoices & vendor payments"], ["Pembayaran client belum dicocokkan dengan mutasi", "Client payments not yet matched to the bank statement"], ["Tagihan client (invoice & pelunasan)", "Client invoices (invoice & final payment)"], ["Quotation menunggu jawaban client", "Quotations awaiting client reply"], ["Invoice DP & DP masuk", "DP invoices & DP received"], ["paling lama didiamkan di atas", "longest idle first"], ["Penjualan (deal) per bulan", "Sales (deals) per month"], ["klik untuk rincian", "click for details"], ["klik angka untuk membuka laporannya", "click a figure to open its report"], ["Pembayaran vendor menunggu", "Vendor payments waiting"], ["Prospek perlu follow-up", "Leads needing follow-up"], ["Menunggu harga vendor", "Waiting for vendor prices"], ["item di order aktif", "items in active orders"], ["fase PO sampai QC", "phases PO to QC"], ["Order tepat waktu", "On-time orders"], ["Nilai order berjalan", "Running order value"], ["Piutang client", "Client receivables"], ["Posisi kas", "Cash position"], ["Nilai persediaan", "Inventory value"], ["tanpa PPN & ongkir", "excl. VAT & shipping"], ["rata-rata tertimbang", "weighted average"], ["Beban per meja", "Load per desk"], ["Beban per vendor", "Load per vendor"], ["Order terbaru", "Latest orders"], ["Order telat", "Late orders"], ["perlu dikejar", "needs chasing"], ["Konversi prospek", "Lead conversion"], ["Perlu keputusan Anda", "Waiting for your decision"], ["Prospek aktif", "Active leads"], ["perlu follow-up", "need follow-up"], ["Menunggu client", "Waiting for client"], ["quotation terkirim", "quotation sent"], ["Nilai di meja Sales", "Value at Sales desk"], ["jadi order", "became orders"], ["Pipeline penjualan", "Sales pipeline"], ["Minta harga vendor", "Vendor price requests"], ["PO belum turun", "PO not issued yet"], ["Produksi berjalan", "In production"], ["Telat dari jadwal", "Behind schedule"], ["Produksi & tenggat", "Production & deadlines"], ["Belum dicocokkan", "Not yet matched"], ["Bayar vendor", "Vendor payments"], ["Semua sudah cocok.", "All matched."], ["belum cocok", "not matched"], ["Profit kotor terkirim", "Gross profit shipped"], ["Profit kotor", "Gross profit"], ["Prospek masuk", "New leads"], ["Dibayar ke vendor", "Paid to vendors"], ["Pembukuan → Persediaan", "Bookkeeping → Inventory"], ["Uang masuk", "Money in"], ["dari client", "from clients"], ["Angka utama", "Key figures"], ["lewat tempo", "overdue"], ["kas & bank", "cash & bank"], ["order aktif", "active orders"], ["CLIENT · PRODUK", "CLIENT · PRODUCT"], ["FASE · PIC", "PHASE · PIC"], ["Tidak ada.", "None."], ["di vendor", "at vendor"], ["hari ini", "today"], ["didiamkan", "idle"], ["tertinggi", "highest"], ["tahap", "stage"], ["Mode lihat", "View mode"], ["isian diisi PIC tiap fase. Anda bisa memberi", "fields are filled by each phase PIC. You can leave a"], ["untuk tim di panel kanan", "for the team in the right panel"], ["; keputusan fase ini menunggu Anda, jadi isian fase ini terbuka.", "; this phase is waiting for your decision, so its fields are open."], ["Kunci dibuka sementara", "Temporarily unlocked"], ["Holding bisa mengisi order ini sampai pindah halaman.", "Holding can edit this order until leaving the page."], ["Buka kunci sementara", "Unlock temporarily"], ["Kunci lagi", "Lock again"], ["Catatan untuk tim", "Notes for the team"], ["Belum ada catatan.", "No notes yet."], ["Dikirim ke Discord order & tercatat di Riwayat", "Sent to the order Discord & logged in History"], ["Kirim catatan", "Send note"], ["catatan", "note"], ["mis. Tolong cek ulang margin add-on logo sebelum quotation", "e.g. Please recheck the add-on logo margin before the quotation"]],EN_W=[["Januari", "January"], ["Februari", "February"], ["Maret", "March"], ["Mei", "May"], ["Juni", "June"], ["Juli", "July"], ["Agustus", "August"], ["Oktober", "October"], ["Desember", "December"], ["Agu", "Aug"], ["Okt", "Oct"], ["Des", "Dec"], ["Ringkasan", "Overview"], ["Penjualan", "Sales"], ["Berjalan", "Running"], ["Telat", "Late"], ["Kirim", "Shipping"], ["Tinjau", "Review"], ["ORDER", "ORDER"], ["NILAI", "VALUE"], ["JENIS", "TYPE"], ["TANGGAL", "DATE"], ["NOMINAL", "AMOUNT"], ["STATUS", "STATUS"], ["aktif", "active"], ["telat", "late"], ["aman", "on track"], ["dari", "of"], ["menunggu", "waiting"], ["fase", "phase"], ["hari", "days"], ["item", "items"], ["deal", "deals"], ["profit", "profit"], ["Direktur", "Managing Director"]];
+function enPass(root){
+  if(!root||typeof lang!=='function'||lang()!=='en')return;
+  var tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n,L=[];while((n=tw.nextNode()))L.push(n);
+  L.forEach(function(x){var pe=x.parentElement;if(!pe||pe.closest('td b,.ap b,.catI div,.catI b,small.dt'))return;var s=x.nodeValue,s0=s;
+    EN_P.forEach(function(d){if(s.indexOf(d[0])>=0)s=s.split(d[0]).join(d[1]);});
+    EN_W.forEach(function(d){s=s.replace(new RegExp('(^|[^A-Za-zÀ-ÿ])'+d[0]+'(?=$|[^A-Za-zÀ-ÿ])','g'),'$1'+d[1]);});
+    if(s!==s0)x.nodeValue=s;});
+  root.querySelectorAll('textarea[placeholder]').forEach(function(a){EN_P.forEach(function(d){if(a.placeholder===d[0])a.placeholder=d[1];});});}
 /* ---------- sambungkan ke render() ---------- */
 var asli=window.render;if(typeof asli!=='function')return;
 window.render=function(){
@@ -30762,9 +30773,64 @@ window.render=function(){
     try{angkaLaporan(main);}catch(e){console.warn('angka laporan',e);}
     try{kunciIsi(main);}catch(e){console.warn('mode lihat',e);}
     if(ST.lang==='en'){try{trDOM(main);trDOM(document.querySelector('aside.side'));}catch(e){}}
+    try{main.querySelectorAll('.dsC,.lpAC,.modeC,.catC').forEach(enPass);var tc=main.querySelector('.topC');if(tc&&ST.view==='dash')enPass(tc);}catch(e){console.warn('en',e);}
   }catch(e){console.warn('pimpinan',e);}
   return r;};
 
+})();
+/* ===== patch249 — tab halaman pindah ke sub-menu kiri; menu utama diklik = buka / tutup sub-menu (desktop) ===== */
+(function(){
+if(typeof document==='undefined'||!document.head||window.SUBM_LIVE)return;window.SUBM_LIVE=true;
+var st=document.createElement('style');st.id='submC';
+st.textContent='@media (min-width:821px){.nav .chC{transition:transform .15s}.nav[data-view=board].tutupC .chC,.nav[data-view=master].tutupC .chC{transform:rotate(-90deg)}.nav.bukaC .chC{transform:rotate(90deg)}.sbC.lv2{padding-left:58px;font-size:12px}.sbC.lv2::before{left:44px}}';
+document.head.appendChild(st);
+/* tab tiap halaman: fungsi pengganti tab + variabel keadaannya. Board & Master sudah punya sub-menu sendiri. */
+var TAB={live:['liveTab','_liveTab'],konten:['konTab','_konTab'],fin:['finTab','_finTab'],tax:['taxTab','_taxTab'],report:['lapTabSet','_lapTab'],inv:['ST._invTab=','_invTab'],hr:['ST._hrTab=','_hrTab']};
+var TAB2={fin:{akt:['aktTab','_aktTab']}};   /* tingkat kedua: Keuangan → Pembukuan → tab pembukuan */
+var CACHE={},BUKA={};
+function nilai(oc){var m=oc.match(/\(\s*['"]([^'"]*)['"]/)||oc.match(/=\s*['"]([^'"]*)['"]/);return m?m[1]:'';}
+function cocok(oc,fn){return oc.replace(/^\s+/,'').indexOf(fn==='ST._invTab='||fn==='ST._hrTab='?fn:fn+'(')===0;}
+function ambil(main,def){
+  var B=[].filter.call(main.querySelectorAll('button,.btn,[onclick]'),function(b){return cocok(b.getAttribute('onclick')||'',def[0])&&!b.closest('.kr,.modal,.drawer');});
+  if(B.length<2)return null;var seen={},I=[];
+  B.forEach(function(b){var v=nilai(b.getAttribute('onclick')||'');if(seen[v])return;seen[v]=1;
+    I.push({v:v,l:(b.textContent||'').replace(/\s+/g,' ').trim(),oc:b.getAttribute('onclick'),on:!/\bghost\b/.test(b.className)});b.classList.add('diSubC');});
+  B.forEach(function(b){var p=b.parentElement;if(!p||p===main)return;
+    var sisa=[].filter.call(p.children,function(c){return !c.classList.contains('diSubC')&&(c.textContent||'').trim();});if(!sisa.length)p.classList.add('diSubC');});
+  var cur=ST[def[1]];I.forEach(function(x){if(cur!=null&&cur!=='')x.on=(x.v===cur);});
+  if(cur==null||cur===''||!I.some(function(x){return x.on;})){var f=I.filter(function(x){return x.on;})[0]||I[0];I.forEach(function(x){x.on=(x===f);});}
+  return I;}
+function sisip(after,I,view,lv2){I.forEach(function(x){var e=document.createElement('div');e.className='sbC'+(lv2?' lv2':'')+(x.on&&ST.view===view&&!ST.cur?' on':'');
+  e.textContent=x.l;e.dataset.oc=x.oc;e.dataset.view=view;
+  e.onclick=function(ev){ev.stopPropagation();ST.cur=null;if(ST.view!==view){ST.view=view;}try{(new Function(x.oc))();}catch(er){console.warn('sub',er);render();}};
+  after.after(e);after=e;});return after;}
+function susun(main){
+  if(window.innerWidth<821)return;var side=document.querySelector('aside.side');if(!side)return;
+  var v=ST.cur?'':ST.view;
+  if(v&&TAB[v]){var I=ambil(main,TAB[v]);if(I)CACHE[v]=I;
+    var t2=TAB2[v]&&TAB2[v][ST[TAB[v][1]]];if(t2){var J=ambil(main,t2);CACHE[v+':2']=J||null;}else CACHE[v+':2']=null;}
+  side.querySelectorAll('.nav[data-view]').forEach(function(n){var w=n.dataset.view;
+    var punya=!!CACHE[w]||w==='board'||w==='master';if(!punya){n.classList.remove('bukaC','tutupC');return;}
+    var buka=BUKA[w]!==undefined?BUKA[w]:(w===v);
+    n.classList.toggle('bukaC',buka&&w!=='board'&&w!=='master');n.classList.toggle('tutupC',!buka);
+    if(w==='board'||w==='master'){if(!buka){var x=n.nextElementSibling;while(x&&(x.classList.contains('sbC')||x.id==='submenu')){x.style.display='none';x=x.nextElementSibling;}}return;}
+    if(!buka||!CACHE[w])return;
+    var after=n,I=CACHE[w];
+    I.forEach(function(x){after=sisip(after,[x],w,false);
+      if(x.on&&CACHE[w+':2']&&w===v)after=sisip(after,CACHE[w+':2'],w,true);});});}
+/* klik menu utama: halaman lain = buka & tampilkan sub-menu; halaman yang sama = buka / tutup sub-menu */
+function pasangKlik(){var side=document.querySelector('aside.side');if(!side||side._subC)return;side._subC=true;
+  side.addEventListener('click',function(e){if(window.innerWidth<821)return;var n=e.target.closest('.nav[data-view]');if(!n||!side.contains(n))return;var w=n.dataset.view;
+    var punya=!!CACHE[w]||w==='board'||w==='master';
+    var sedang=(ST.view===w&&!ST.cur)||(w==='board'&&ST.view==='board'&&ST.cur);
+    if(sedang&&!ST.cur&&punya){var buka=BUKA[w]!==undefined?BUKA[w]:true;BUKA[w]=!buka;e.stopPropagation();e.preventDefault();render();return;}
+    BUKA={};BUKA[w]=true;},true);}   /* satu sub-menu terbuka sekaligus */
+var asli=window.render;if(typeof asli!=='function')return;
+window.render=function(){var r=asli.apply(this,arguments);
+  try{var main=document.getElementById('main');if(!main||!ST.user||document.body.classList.contains('login'))return r;pasangKlik();susun(main);
+    if(typeof lang==='function'&&lang()==='en'){try{document.querySelectorAll('aside.side .sbC').forEach(function(s){trDOM(s);});}catch(e){}}
+  }catch(e){console.warn('submenu',e);}
+  return r;};
 })();
 </script>
 </body>
