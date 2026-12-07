@@ -1144,7 +1144,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261207-104527';
+const VERSI='20261207-110712';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -30831,6 +30831,41 @@ window.render=function(){var r=asli.apply(this,arguments);
     if(typeof lang==='function'&&lang()==='en'){try{document.querySelectorAll('aside.side .sbC').forEach(function(s){trDOM(s);});}catch(e){}}
   }catch(e){console.warn('submenu',e);}
   return r;};
+})();
+/* ===== patch250 — SEKALI JALAN: kosongkan papan dari kartu uji (permintaan user 7 Des 2026: "semua kartu di papan" kecuali Memoire Hampers).
+   Jalan sekali di HUB live saat Holding masuk & data server sudah tersinkron; minta konfirmasi dengan daftar lengkap.
+   Order/prospek ditandai deleted:true (nisan) — datanya tetap ada, bisa dipulihkan. Dibuang dari HUB sesudah tugasnya selesai. ===== */
+(function(){
+if(typeof document==='undefined'||!document.head||window.HAPUS250)return;window.HAPUS250=true;
+var KUNCI='hapusPapan250',SISA=/memoire/i,jalan=false;
+function siap(){try{
+  if(jalan||ST.user!=='Holding'||!ST.master||ST.master[KUNCI])return false;
+  if(typeof muatDcSitusUji!=='function'||!muatDcSitusUji())return false;          /* hanya situs terbit, bukan salinan lokal */
+  var c=ST.cfg||{};if(!c.live||!c.url)return false;
+  return /^sinkron/.test(String(ST.cloudStatus||''));                               /* tunggu data server termuat */
+}catch(e){return false;}}
+function daftar(){
+  var O=(ST.orders||[]).filter(function(o){var aktif=false;try{aktif=papanAktif(o);}catch(e){aktif=!o.done;}
+    return o&&!o.deleted&&!o._arsip&&aktif&&!SISA.test(String(o.customer||''));});
+  var L=[];try{L=leadsHidup().filter(function(l){return l&&!l.deleted&&l.status!=='Jadi order'&&l.status!=='Batal'&&!SISA.test(String(l.nama||''));});}catch(e){}
+  return {O:O,L:L};}
+function kerjakan(){
+  jalan=true;var D=daftar(),nO=D.O.length,nL=D.L.length,siapa=ST.userName||ST.user;
+  var catat=function(isi){ST.master[KUNCI]={t:nowStr(),by:siapa,isi:isi};try{saveMaster();}catch(e){}};
+  if(!nO&&!nL){catat('tak ada kartu');return;}
+  var nama=D.O.map(function(o){return '• '+o.customer+' — '+((PH[o.phase]||{}).n||'');}).concat(D.L.map(function(l){return '• '+l.nama+' — prospek';}));
+  var pesan='Bersihkan papan dari kartu uji?\n\nAkan DIHAPUS '+nO+' order + '+nL+' prospek (Memoire Hampers tetap):\n'+nama.slice(0,40).join('\n')+(nama.length>40?('\n… dan '+(nama.length-40)+' lagi'):'')+
+    '\n\nChannel Discord & kartu Trello tidak disentuh. Data ditandai terhapus, bukan dibuang — bisa dipulihkan bila perlu.';
+  if(!confirm(pesan)){catat('dibatalkan');return;}
+  var t=Date.now();
+  D.O.forEach(function(o){o.deleted=true;o._m=t;try{logHist(o,'Order dihapus — bersih papan dari kartu uji ('+siapa+')');}catch(e){}});
+  D.L.forEach(function(l){l.deleted=true;l._m=t;});
+  catat(nO+' order, '+nL+' prospek dihapus');
+  try{save();}catch(e){}try{saveLeads();}catch(e){}try{cloudSave();}catch(e){}
+  ST.cur=null;try{render();}catch(e){}
+  alert('Papan dibersihkan: '+nO+' order dan '+nL+' prospek dihapus. Memoire Hampers tetap.');}
+var asli=window.render;if(typeof asli!=='function')return;
+window.render=function(){var r=asli.apply(this,arguments);if(siap())setTimeout(function(){if(siap())kerjakan();},300);return r;};
 })();
 </script>
 </body>
