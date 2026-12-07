@@ -1144,7 +1144,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261207-110712';
+const VERSI='20261207-113442';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -30575,7 +30575,7 @@ function tandaiTabPapan(main){
 var asli=window.render;if(typeof asli!=='function')return;
 window.render=function(){
   var r=asli.apply(this,arguments);
-  try{var main=document.getElementById('main');if(!main||document.body.classList.contains('login'))return r;
+  try{var main=document.getElementById('main');if(!main||!ST.user||document.body.classList.contains('login'))return r;
     try{susunSide();}catch(e){console.warn('navy side',e);}
     try{if(ST.cur)tabOrder(main);else{kpi(main);labelKartu(main);tandaiTabPapan(main);}}catch(e){console.warn('navy isi',e);}
     try{bilahAtas(main);}catch(e){console.warn('navy atas',e);}
@@ -30832,40 +30832,137 @@ window.render=function(){var r=asli.apply(this,arguments);
   }catch(e){console.warn('submenu',e);}
   return r;};
 })();
-/* ===== patch250 — SEKALI JALAN: kosongkan papan dari kartu uji (permintaan user 7 Des 2026: "semua kartu di papan" kecuali Memoire Hampers).
-   Jalan sekali di HUB live saat Holding masuk & data server sudah tersinkron; minta konfirmasi dengan daftar lengkap.
-   Order/prospek ditandai deleted:true (nisan) — datanya tetap ada, bisa dipulihkan. Dibuang dari HUB sesudah tugasnya selesai. ===== */
+/* ===== patch251 — Masuk dengan Google (Code.gs 3.4). Mockup "Mockup Masuk dengan Google - 7 Des 2026", disetujui user.
+   Layar masuk: tombol Google (+ username & password sebagai cadangan selama masa peralihan); Master → Users: kolom Email;
+   Panel Holding → Integrasi: Client ID & saklar password. Server memeriksa tanda masuk Google lalu memberi kunci sesi {u, s}. ===== */
 (function(){
-if(typeof document==='undefined'||!document.head||window.HAPUS250)return;window.HAPUS250=true;
-var KUNCI='hapusPapan250',SISA=/memoire/i,jalan=false;
-function siap(){try{
-  if(jalan||ST.user!=='Holding'||!ST.master||ST.master[KUNCI])return false;
-  if(typeof muatDcSitusUji!=='function'||!muatDcSitusUji())return false;          /* hanya situs terbit, bukan salinan lokal */
-  var c=ST.cfg||{};if(!c.live||!c.url)return false;
-  return /^sinkron/.test(String(ST.cloudStatus||''));                               /* tunggu data server termuat */
-}catch(e){return false;}}
-function daftar(){
-  var O=(ST.orders||[]).filter(function(o){var aktif=false;try{aktif=papanAktif(o);}catch(e){aktif=!o.done;}
-    return o&&!o.deleted&&!o._arsip&&aktif&&!SISA.test(String(o.customer||''));});
-  var L=[];try{L=leadsHidup().filter(function(l){return l&&!l.deleted&&l.status!=='Jadi order'&&l.status!=='Batal'&&!SISA.test(String(l.nama||''));});}catch(e){}
-  return {O:O,L:L};}
-function kerjakan(){
-  jalan=true;var D=daftar(),nO=D.O.length,nL=D.L.length,siapa=ST.userName||ST.user;
-  var catat=function(isi){ST.master[KUNCI]={t:nowStr(),by:siapa,isi:isi};try{saveMaster();}catch(e){}};
-  if(!nO&&!nL){catat('tak ada kartu');return;}
-  var nama=D.O.map(function(o){return '• '+o.customer+' — '+((PH[o.phase]||{}).n||'');}).concat(D.L.map(function(l){return '• '+l.nama+' — prospek';}));
-  var pesan='Bersihkan papan dari kartu uji?\n\nAkan DIHAPUS '+nO+' order + '+nL+' prospek (Memoire Hampers tetap):\n'+nama.slice(0,40).join('\n')+(nama.length>40?('\n… dan '+(nama.length-40)+' lagi'):'')+
-    '\n\nChannel Discord & kartu Trello tidak disentuh. Data ditandai terhapus, bukan dibuang — bisa dipulihkan bila perlu.';
-  if(!confirm(pesan)){catat('dibatalkan');return;}
-  var t=Date.now();
-  D.O.forEach(function(o){o.deleted=true;o._m=t;try{logHist(o,'Order dihapus — bersih papan dari kartu uji ('+siapa+')');}catch(e){}});
-  D.L.forEach(function(l){l.deleted=true;l._m=t;});
-  catat(nO+' order, '+nL+' prospek dihapus');
-  try{save();}catch(e){}try{saveLeads();}catch(e){}try{cloudSave();}catch(e){}
-  ST.cur=null;try{render();}catch(e){}
-  alert('Papan dibersihkan: '+nO+' order dan '+nL+' prospek dihapus. Memoire Hampers tetap.');}
+if(typeof document==='undefined'||!document.head||window.GLOGIN)return;window.GLOGIN=true;
+var st=document.createElement('style');st.id='gloginC';
+st.textContent='.gWrap{margin:0 0 6px}.gWrap>div{display:flex;justify-content:center;min-height:44px}.gAtau{display:flex;align-items:center;gap:10px;color:#9aa5bd;font-size:11px;margin:16px 0 12px}.gAtau::before,.gAtau::after{content:"";flex:1;height:1px;background:#dde3ee}'+
+ '.gLk{font-size:12px;color:#5b5bf0;font-weight:600;cursor:pointer;display:block;text-align:center}.gErr{background:#fdebec;border:1px solid #f5c2c6;color:#a3292f;border-radius:10px;padding:10px 12px;font-size:12.5px;text-align:left;line-height:1.55;margin:0 0 12px}'+
+ '.gNote{font-size:11px;color:#7a87a3;margin-top:14px;line-height:1.6;text-align:center}.gSt{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:600}.gSt::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}.gOk{background:#e3f5ea;color:#1f8a4c}.gWn{background:#fdf3e1;color:#b7791f}.gNo{background:#f1f3f8;color:#6b7896}';
+st.textContent+='body.lgC aside.side .nav,body.lgC aside.side .sbC,body.lgC aside.side .grpC,body.lgC aside.side #submenu,body.lgC #main .topC{display:none!important}';
+document.head.appendChild(st);
+var LSK='rovehub_gcfg';
+try{Object.assign(EN,{'Masuk dengan akun Google kantormu — akses menyesuaikan jabatan.':'Sign in with your work Google account — access follows your role.','atau':'or',
+ 'Masuk dengan username & password ›':'Sign in with username & password ›','‹ Sembunyikan username & password':'‹ Hide username & password','Masuk hanya lewat Google. Lupa akun? Hubungi Holding.':'Sign-in is Google only. Lost access? Contact Holding.',
+ 'Email Google':'Google email','Masuk terakhir':'Last sign-in','belum pernah':'never','belum ada email':'no email yet','🔐 Masuk dengan Google':'🔐 Sign in with Google','Google OAuth Client ID':'Google OAuth Client ID',
+ 'Client ID belum diisi':'Client ID not set','Masih izinkan username & password (masa peralihan)':'Still allow username & password (transition period)','memeriksa ke server…':'checking with the server…'});}catch(e){}
+function gcfg(){try{return JSON.parse(localStorage.getItem(LSK)||'{}')||{};}catch(e){return {};}}
+function gcfgSet(x){try{localStorage.setItem(LSK,JSON.stringify(x||{}));}catch(e){}}
+var H=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
+function emailOk(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e||''));}
+function gNorm(e){return String(e||'').trim().toLowerCase();}
+
+/* ---------- kunci sesi: auth {u, s} (Google) di samping {u, h} (password) ---------- */
+window.kredGet=function(){try{var k=JSON.parse(localStorage.getItem('rovehub_kred')||'null');return (k&&k.u&&(k.h||k.s))?k:null;}catch(e){return null;}};
+function kredSesi(u,s){try{localStorage.setItem('rovehub_kred',JSON.stringify({u:String(u||'').toLowerCase(),s:String(s||'')}));}catch(e){}}
+var asliLogout=window.logout;
+if(typeof asliLogout==='function')window.logout=function(){var k=window.kredGet(),c=ST.cfg||{};
+  if(k&&k.s&&c.url){try{fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'auth.keluar',auth:k})});}catch(e){}}
+  try{if(window.google&&google.accounts&&google.accounts.id)google.accounts.id.disableAutoSelect();}catch(e){}
+  return asliLogout.apply(this,arguments);};
+
+/* ---------- info publik backend: Client ID & saklar password ---------- */
+var tanya=false;
+function gSegarkan(){var c=ST.cfg||{};if(!c.url||tanya)return;tanya=true;
+  fetch(c.url).then(function(r){return r.json();}).then(function(d){tanya=false;var lama=JSON.stringify(gcfg());
+    var x={id:String((d&&d.googleId)||''),pwMati:!!(d&&d.pwMati),rilis:String((d&&d.rilis)||'')};gcfgSet(x);
+    if(lama!==JSON.stringify(x)&&(!ST.user||(ST.view==='tasks'&&ST.user==='Holding')))try{render();}catch(e){}}).catch(function(){tanya=false;});}
+
+/* ---------- Google Identity Services ---------- */
+var gisMuat=null;
+function muatGis(){if(gisMuat)return gisMuat;gisMuat=new Promise(function(ok,gagal){var s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=ok;s.onerror=function(){gisMuat=null;gagal(new Error('Google tak terjangkau'));};document.head.appendChild(s);});return gisMuat;}
+var gisId='';
+function pasangTombol(el,id){muatGis().then(function(){
+    if(gisId!==id){google.accounts.id.initialize({client_id:id,callback:terimaGoogle,auto_select:false,cancel_on_tap_outside:true,ux_mode:'popup'});gisId=id;}
+    el.innerHTML='';google.accounts.id.renderButton(el,{theme:'outline',size:'large',text:'signin_with',shape:'rectangular',width:300,locale:(typeof lang==='function'&&lang()==='en')?'en':'id'});
+  }).catch(function(){el.innerHTML='<div class="gErr">Tombol Google tak bisa dimuat — cek koneksi internet, lalu muat ulang halaman.</div>';});}
+function gPesanSet(html){var e=document.getElementById('gPesan');if(e)e.innerHTML=html||'';}
+function gPost(body){var c=ST.cfg||{};return fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(function(r){return r.json();});}
+function terimaGoogle(resp){
+  var c=ST.cfg||{};if(!c.url){gPesanSet('<div class="gErr">Alamat server HUB belum ada di perangkat ini.</div>');return;}
+  gPesanSet('<div class="gNote">memeriksa ke server…</div>');
+  gPost({action:'auth.google',payload:{cred:resp&&resp.credential}}).then(function(j){
+    if(!j||!j.ok){
+      if(j&&j.takTerdaftar)gPesanSet('<div class="gErr"><b>Email ini belum terdaftar di HUB.</b><br>Minta Holding menambahkan <b>'+H(j.email)+'</b> di Master data → Users, lalu coba lagi.</div>');
+      else gPesanSet('<div class="gErr">'+H((j&&j.error)||'Server menolak — coba lagi.')+'</div>');return;}
+    kredSesi(j.u,j.s);
+    return gPost({action:'db.load',auth:{u:j.u,s:j.s},sejak:0}).then(function(d){
+      if(d&&d.ok===false){gPesanSet('<div class="gErr">'+H(d.error||'Server menolak sesi.')+'</div>');return;}
+      try{loginTerimaCloud(d);}catch(e){}try{loginAkunDariServer(j.u,d);}catch(e){}
+      var rows=((ST.master&&ST.master.users)||[]).filter(function(x){return x&&x.aktif&&String(x.username||'').trim().toLowerCase()===j.u;});
+      if(!rows.length){gPesanSet('<div class="gErr">Akun <b>'+H(j.u)+'</b> belum termuat di perangkat ini — muat ulang halaman lalu coba lagi.</div>');return;}
+      var f=rows[0];try{f._login={t:Date.now(),via:'google'};}catch(e){}
+      var R=jabatanList(f);login(R[0]||f.jabatan,f.username,R);try{saveMaster();}catch(e){}try{cloudAutoLoad();}catch(e){}});
+  }).catch(function(e){gPesanSet('<div class="gErr">Gagal menghubungi server: '+H((e&&e.message)||e)+'</div>');});}
+
+/* ---------- layar masuk ---------- */
+var asliRL=window.renderLogin;
+if(typeof asliRL==='function')window.renderLogin=function(){var r=asliRL.apply(this,arguments);
+  try{document.body.classList.add('lgC');}catch(e){}
+  try{gSegarkan();var g=gcfg(),u=document.getElementById('lg_user');if(!g.id||!u||ST._gantiPw)return r;
+    var box=u.parentElement,lbl=box.querySelectorAll('label.nlbl'),pw=document.getElementById('lg_pass'),btn=box.querySelector('button[onclick^="doLogin"]');
+    var form=[].slice.call(lbl).concat([u,pw,btn]).filter(Boolean);
+    var tg=box.children[1];if(tg)tg.textContent='Masuk dengan akun Google kantormu — akses menyesuaikan jabatan.';
+    var w=document.createElement('div');w.className='gWrap';w.innerHTML='<div id="gPesan"></div><div id="gTombol"></div>'+
+      (g.pwMati?'<div class="gNote">Masuk hanya lewat Google. Lupa akun? Hubungi Holding.</div>':'<div class="gAtau">atau</div><span class="gLk" id="gPwLk">Masuk dengan username &amp; password ›</span>');
+    var pertama=form[0];if(pertama)pertama.before(w);else box.appendChild(w);
+    var tampilPw=!!ST._gPw&&!g.pwMati;form.forEach(function(x){x.style.display=tampilPw?'':'none';});
+    if(g.pwMati){var er=document.getElementById('lg_err');if(er)er.style.display='none';}
+    var lk=document.getElementById('gPwLk');if(lk){if(tampilPw)lk.textContent='‹ Sembunyikan username & password';lk.onclick=function(){ST._gPw=!ST._gPw;render();};}
+    pasangTombol(document.getElementById('gTombol'),g.id);
+  }catch(e){console.warn('glogin',e);}return r;};
+
+/* ---------- Master → Users: kolom Email ---------- */
+window.setUserEmail=function(i,v){var U=(ST.master&&ST.master.users)||[],e=gNorm(v);
+  if(e&&!emailOk(e)){alert('Bentuk email tidak dikenali: '+v);render();return;}
+  if(e){var lain=U.filter(function(x,k){return k!==i&&x&&gNorm(x.email)===e&&gNorm(x.username)!==gNorm((U[i]||{}).username);});
+    if(lain.length){alert('Email '+e+' sudah dipakai akun "'+lain[0].username+'". Satu email hanya untuk satu akun.');render();return;}}
+  mEdit('users',i,'email',e);};
+function kolomEmail(main){
+  if(ST.view!=='master'||ST.cur)return;var U=(ST.master&&ST.master.users)||[];
+  main.querySelectorAll('table.rtable').forEach(function(t){var th=t.querySelector('thead tr');if(!th||th.dataset.gEmail)return;
+    var ths=th.children;if(!ths.length||!/^Username$/.test((ths[0].textContent||'').trim())||!/^Password/.test((ths[1]&&ths[1].textContent||'').trim()))return;
+    th.dataset.gEmail='1';var x=document.createElement('th');x.style.width='180px';x.textContent='Email Google';ths[0].after(x);
+    var y=document.createElement('th');y.style.width='96px';y.textContent='Masuk terakhir';ths[ths.length-2].before(y);
+    t.querySelectorAll('tbody tr').forEach(function(tr,i){var u=U[i]||{};var td=document.createElement('td');
+      td.innerHTML='<input class="pin" type="email" value="'+H(u.email||'')+'" placeholder="email Google…" onchange="setUserEmail('+i+',this.value)">';tr.children[0].after(td);
+      var l=u._login||{},z=document.createElement('td');z.style.fontSize='10.5px';
+      z.innerHTML=l.t?('<span class="gSt '+(l.via==='google'?'gOk':'gNo')+'">'+(l.via==='google'?'Google':'password')+'</span><div style="color:#8a95ad;margin-top:2px">'+H(new Date(l.t).toLocaleDateString('id-ID',{day:'2-digit',month:'short'}))+'</div>'):(u.email?'<span class="gSt gNo">belum pernah</span>':'<span class="gSt gWn">belum ada email</span>');
+      var kids=tr.children;kids[kids.length-2].before(z);});
+    var tb=t.closest('.rcard');if(tb)tb.style.maxWidth='1400px';if(tb&&!tb.querySelector('.gUsersKet')){var k=document.createElement('div');k.className='gUsersKet';k.style.cssText='font-size:10.5px;color:#4a4f70;background:#f5f5ff;border:1px dashed #c9c9f5;border-radius:9px;padding:7px 11px;margin:0 0 9px';
+      k.innerHTML='🔐 <b>Email Google</b> = cara masuk lewat tombol Google. Satu email untuk satu akun; satu jabatan boleh banyak akun (mis. 3 akun Holding dengan email masing-masing). Hapus email / matikan akun = tak bisa masuk lagi.';
+      var ket=tb.querySelector('h3');if(ket&&ket.nextElementSibling)ket.nextElementSibling.after(k);}});
+  /* tampilan HP: kartu akun */
+  main.querySelectorAll('.hpk[data-f="userHP"]').forEach(function(c,i){if(c.dataset.gEmail)return;c.dataset.gEmail='1';var u=U[i]||{};
+    var d=document.createElement('div');d.innerHTML='<div class="hpk-l">Email Google</div><input class="pin" type="email" value="'+H(u.email||'')+'" placeholder="email Google…" onchange="setUserEmail('+i+',this.value)">';
+    var g2=c.querySelector('.hpk-g2');if(g2)g2.after(d);else c.appendChild(d);});}
+
+/* ---------- Panel Holding → Integrasi ---------- */
+window.gAtur=function(p){backendTanya('google.atur',p).then(function(j){if(!(j&&j.ok)){alert('Belum tersimpan: '+((j&&j.error)||'ditolak server'));return;}
+    gcfgSet({id:j.googleId||'',pwMati:!!j.pwMati,rilis:gcfg().rilis});render();},function(e){alert('Gagal: '+((e&&e.message)||e));});};
+window.gSimpanId=function(){var el=document.getElementById('gCid');window.gAtur({clientId:el?el.value.trim():''});};
+window.gPw=function(boleh){if(!boleh&&!confirm('Matikan username & password?\n\nSesudah ini hanya "Masuk dengan Google" yang diterima server. Pastikan semua akun aktif sudah punya email dan sudah pernah masuk lewat Google.\n\nDarurat (Google bermasalah): jalankan fungsi izinkanPasswordLagi di editor Apps Script.'))return render();window.gAtur({pwMati:!boleh});};
+function blokGoogle(){var g=gcfg(),r=parseFloat(g.rilis||(ST._rilis||'0'));
+  var U=((ST.master&&ST.master.users)||[]).filter(function(x){return x&&x.aktif;}),nE=U.filter(function(x){return emailOk(x.email);}).length;
+  var isi;
+  if(r&&r<3.4)isi='<div style="font-size:11px;color:var(--muted);margin-top:5px">Butuh backend Code.gs 3.4 (sekarang '+H(g.rilis||ST._rilis||'belum terbaca')+').</div>';
+  else isi='<div style="margin-top:8px"><div style="font-size:10.5px;font-weight:700;color:#4a4f70">Google OAuth Client ID</div>'+
+    '<div style="display:flex;gap:6px;margin:4px 0 8px"><input class="pin" id="gCid" style="flex:1" value="'+H(g.id||'')+'" placeholder="1234567890-xxxx.apps.googleusercontent.com"><button class="btn sm" onclick="gSimpanId()">Simpan</button></div>'+
+    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">'+(g.id?'<span class="gSt gOk">tersambung · Code.gs '+H(g.rilis||'')+'</span>':'<span class="gSt gWn">Client ID belum diisi</span>')+'<span style="font-size:11px;color:#7a87a3">'+nE+' dari '+U.length+' akun aktif sudah punya email</span></div>'+
+    '<label style="display:flex;gap:8px;align-items:center;font-size:12px;font-weight:600"><input type="checkbox" '+(g.pwMati?'':'checked')+' '+(g.id?'':'disabled')+' onchange="gPw(this.checked)" style="accent-color:var(--brand)"> Masih izinkan username &amp; password (masa peralihan)</label>'+
+    '<div style="font-size:10.5px;color:var(--muted);margin-top:5px;line-height:1.6">Matikan centang kalau semua tim sudah masuk lewat Google — sesudah itu hanya Google yang diterima server.</div></div>';
+  return '<div data-f="googleBlok" style="border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin:10px 0 4px;background:var(--bg)"><b style="font-size:12.5px">🔐 Masuk dengan Google</b> <span style="font-size:10.5px;color:var(--muted)">— staf masuk pakai akun Google yang terdaftar di Master → Users</span>'+isi+'</div>';}
+var asliAis=window.aisBlok;
+if(typeof asliAis==='function')window.aisBlok=function(){var a='';try{a=blokGoogle();}catch(e){}return a+asliAis.apply(this,arguments);};
+
+/* ---------- sambungkan ---------- */
 var asli=window.render;if(typeof asli!=='function')return;
-window.render=function(){var r=asli.apply(this,arguments);if(siap())setTimeout(function(){if(siap())kerjakan();},300);return r;};
+window.render=function(){var r=asli.apply(this,arguments);
+  try{document.body.classList.toggle('lgC',!ST.user);}catch(e){}
+  try{var main=document.getElementById('main');if(main&&ST.user){kolomEmail(main);if(ST.user==='Holding'&&ST.view==='tasks'&&!gcfg().rilis)gSegarkan();}}catch(e){console.warn('glogin',e);}
+  return r;};
 })();
 </script>
 </body>
