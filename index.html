@@ -1144,7 +1144,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261207-120759';
+const VERSI='20261207-135709';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -13396,7 +13396,7 @@ function dirPutusanSebab(o){
 
 /* Kenapa order ini perlu diawasi. Urutan daftar = urutan kegentingan. */
 const DIR_NILAI_BESAR=50000000;
-const DIR_MARGIN_TIPIS=20;
+const DIR_MARGIN_TIPIS=30;
 const DIR_DEADLINE_DEKAT=7;
 const DIR_KONTROL=[
   {k:'retur',   t:'Ada retur',        w:'#8f2a1e',
@@ -22630,7 +22630,7 @@ function pajakBlok(o){
 
 /* Batas TANDA, bukan kuncian: tak menahan apa-apa, cuma tampil mencolok di
    panel Profitability Checking dan Ringkasan Direktur. Angkanya silakan diubah. */
-const TANDA_MARGIN_MIN=15;   // % profit kotor di bawah ini ditandai tipis
+const TANDA_MARGIN_MIN=30;   /* patch253: margin minimal 30% (keputusan user 7 Des) */   // % profit kotor di bawah ini ditandai tipis
 const TANDA_DISKON_MAX=20;   // % diskon dari omset di atas ini ditandai besar
 function tandaMarginDiskon(o){
   var out=[];
@@ -30805,7 +30805,7 @@ function sisip(after,I,view,lv2){I.forEach(function(x){var e=document.createElem
   e.onclick=function(ev){ev.stopPropagation();ST.cur=null;if(ST.view!==view){ST.view=view;}try{(new Function(x.oc))();}catch(er){console.warn('sub',er);render();}};
   after.after(e);after=e;});return after;}
 function susun(main){
-  if(window.innerWidth<821)return;var side=document.querySelector('aside.side');if(!side)return;
+  var side=document.querySelector('aside.side');if(!side)return;   /* patch253: juga di laci ☰ Menu HP */
   var v=ST.cur?'':ST.view;
   if(v&&TAB[v]){var I=ambil(main,TAB[v]);if(I)CACHE[v]=I;
     var t2=TAB2[v]&&TAB2[v][ST[TAB[v][1]]];if(t2){var J=ambil(main,t2);CACHE[v+':2']=J||null;}else CACHE[v+':2']=null;}
@@ -30820,7 +30820,7 @@ function susun(main){
       if(x.on&&CACHE[w+':2']&&w===v)after=sisip(after,CACHE[w+':2'],w,true);});});}
 /* klik menu utama: halaman lain = buka & tampilkan sub-menu; halaman yang sama = buka / tutup sub-menu */
 function pasangKlik(){var side=document.querySelector('aside.side');if(!side||side._subC)return;side._subC=true;
-  side.addEventListener('click',function(e){if(window.innerWidth<821)return;var n=e.target.closest('.nav[data-view]');if(!n||!side.contains(n))return;var w=n.dataset.view;
+  side.addEventListener('click',function(e){var n=e.target.closest('.nav[data-view]');if(!n||!side.contains(n))return;var w=n.dataset.view;
     var punya=!!CACHE[w]||w==='board'||w==='master';
     var sedang=(ST.view===w&&!ST.cur)||(w==='board'&&ST.view==='board'&&ST.cur);
     if(sedang&&!ST.cur&&punya){var buka=BUKA[w]!==undefined?BUKA[w]:true;BUKA[w]=!buka;e.stopPropagation();e.preventDefault();render();return;}
@@ -30963,6 +30963,189 @@ window.render=function(){var r=asli.apply(this,arguments);
   try{document.body.classList.toggle('lgC',!ST.user);}catch(e){}
   try{var main=document.getElementById('main');if(main&&ST.user){kolomEmail(main);if(ST.user==='Holding'&&ST.view==='tasks'&&!gcfg().rilis)gSegarkan();}}catch(e){console.warn('glogin',e);}
   return r;};
+})();
+/* ===== patch253 — menu Holding & Direktur ramping (seperti mockup 2 Des) + "＋ Prospek baru" jadi tombol di sub-menu Order Management (desktop) ===== */
+(function(){
+if(typeof document==='undefined'||!document.head||window.RAMPING_LIVE)return;window.RAMPING_LIVE=true;
+try{Object.assign(EN,{'Semua order':'All orders','Order':'Orders','Pengaturan':'Settings','＋ Prospek baru':'＋ New lead'});}catch(e){}
+var st=document.createElement('style');st.id='rampingC';
+st.textContent='@media (min-width:821px){.sbC.tbhC{color:#c9a86a;font-weight:600}.sbC.tbhC::before{display:none}.sbC.tbhC:hover{color:#fff}}';
+document.head.appendChild(st);
+/* menu yang tampil untuk pimpinan (mockup "5 jabatan", 2 Des): Ringkasan + Semua order + Laporan + ... */
+var MENU={'Holding':{dash:1,board:1,report:1,tasks:1,master:1},'Direktur Utama':{dash:1,board:1,report:1,fin:1,hr:1,tasks:1}};
+var GRUP_NAMA={'Operasional':'Order','Keuangan & laporan':'Keuangan & laporan','Organisasi':'Organisasi'};
+function pimpR(){return !!MENU[ST.user];}
+function ramping(){
+  var side=document.querySelector('aside.side');if(!side)return;   /* desktop & laci ☰ Menu di HP */
+  if(pimpR()){var M=MENU[ST.user];
+    side.querySelectorAll('.nav[data-view]').forEach(function(n){var v=n.dataset.view;if(n.id==='tugasC'||n.id==='ringC')return;
+      if(M[v])return;n.style.setProperty('display','none','important');
+      var x=n.nextElementSibling;while(x&&(x.classList.contains('sbC')||x.id==='submenu')){x.style.setProperty('display','none','important');x=x.nextElementSibling;}});
+    side.querySelectorAll('.grpC').forEach(function(g){var asli=g.dataset.asli||(g.dataset.asli=g.textContent);
+      g.textContent=(asli==='Organisasi'&&ST.user==='Holding')?'Pengaturan':(GRUP_NAMA[asli]||asli);
+      var nx=g.nextElementSibling,ada=false;while(nx&&!nx.classList.contains('grpC')){if(nx.classList.contains('nav')&&getComputedStyle(nx).display!=='none')ada=true;nx=nx.nextElementSibling;}
+      g.style.display=ada?'':'none';});}
+  /* label menu papan: "Semua order" untuk pimpinan, kembali "Order Management" untuk jabatan lain (elemen menu dipakai ulang) */
+  var bn=side.querySelector('.nav[data-view="board"]');
+  if(bn){var dari=pimpR()?'Order Management':'Semua order',ke=pimpR()?'Semua order':'Order Management';
+    var tw=document.createTreeWalker(bn,NodeFilter.SHOW_TEXT),x;while((x=tw.nextNode()))if(x.nodeValue.indexOf(dari)>=0)x.nodeValue=x.nodeValue.replace(dari,ke);}
+  /* ＋ Prospek baru: tombol sendiri di sub-menu, di bawah "Prospek" */
+  var bolehL=false;try{bolehL=!pimpR()&&typeof leadAdd==='function'&&can('leads');}catch(e){}
+  if(bolehL&&!side.querySelector('.sbC.tbhC')){var pr=[].filter.call(side.querySelectorAll('.sbC'),function(s){return /^Prospek/.test((s.textContent||'').trim());})[0];
+    if(pr&&getComputedStyle(pr).display!=='none'){var e=document.createElement('div');e.className='sbC tbhC';e.textContent='＋ Prospek baru';
+      e.onclick=function(ev){ev.stopPropagation();leadAdd();};pr.after(e);}}}
+function tombolHalaman(main){if(window.innerWidth<821||ST.cur)return;
+  main.querySelectorAll('[onclick^="leadAdd"]').forEach(function(b){b.classList.add('diSubC');});}
+var asli=window.render;if(typeof asli!=='function')return;
+window.render=function(){var r=asli.apply(this,arguments);
+  try{if(ST.user&&document.getElementById('main')){ramping();tombolHalaman(document.getElementById('main'));
+    if(typeof lang==='function'&&lang()==='en')try{trDOM(document.querySelector('aside.side'));}catch(e){}}}catch(e){console.warn('ramping',e);}
+  return r;};
+})();
+/* ===== patch253 — halaman order: kartu "Sisa order" (terkirim, dibayar, termin & jatuh tempo) + "Jejak angka" (perubahan harga/HPP/diskon/ongkir/pembayaran dari Riwayat). Data asli HUB; mockup v2 ala Accurate (2 Des). ===== */
+(function(){
+if(typeof document==='undefined'||!document.head||window.SISA_LIVE)return;window.SISA_LIVE=true;
+try{Object.assign(EN,{'Sisa order':'Order balance','Terkirim':'Shipped','Dibayar client':'Paid by client','Termin & jatuh tempo':'Terms & due dates','Jejak angka':'Number trail','lunas':'paid','telat':'overdue','belum':'not yet',
+  'Belum ada perubahan angka.':'No number changes yet.','tampilkan semua':'show all','sembunyikan':'hide','barang belum dikirim':'nothing shipped yet','tanpa barang fisik':'no physical goods'});}catch(e){}
+var st=document.createElement('style');st.id='sisaC';
+st.textContent='.sjC .l{display:flex;justify-content:space-between;font-size:12px;color:#4a4f70;margin-top:8px}.sjC .l b{color:#1f2340;font-weight:600}.sjC .bar{height:6px;background:#eef1f6;border-radius:4px;overflow:hidden;margin-top:4px}.sjC .bar i{display:block;height:100%;border-radius:4px}'+
+ '.sjC .tm{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:5px 0;border-bottom:1px dashed #eceef8}.sjC .tm:last-child{border-bottom:0}.sjC .tm span{color:#4a4f70}.sjC .tm small{color:#8a95ad;display:block;font-size:10.5px}'+
+ '.sjS{display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:1px 8px;font-size:10.5px;font-weight:600;white-space:nowrap;height:fit-content}.sjG{background:#e3f5ea;color:#1f8a4c}.sjR{background:#fdebec;color:#d14343}.sjN{background:#f1f3f8;color:#6b7896}'+
+ '.sjJ{font-size:11.5px;padding:6px 0;border-bottom:1px dashed #eceef8}.sjJ:last-child{border-bottom:0}.sjJ small{color:#8a95ad;font-size:10.5px}.sjJ div{color:#1f2340;margin-top:1px}.sjL{font-size:11px;color:#5b5bf0;font-weight:600;cursor:pointer;margin-top:6px;display:inline-block}';
+document.head.appendChild(st);
+var H=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
+var rpS=function(x){x=Math.round(+x||0);var a=Math.abs(x);if(a>=1e6)return 'Rp '+(x/1e6).toFixed(1).replace('.',',').replace(',0','')+' jt';return 'Rp '+x.toLocaleString('id-ID');};
+var UANG={'Holding':1,'Direktur Utama':1,'Finance':1,'Sales':1};
+function lihatUang(){try{return myRoles().some(function(r){return UANG[r];});}catch(e){return !!UANG[ST.user];}}
+var JEJAK_RE=/(Rp|harga|HPP|diskon|ongkir|bayar|pembayaran|DP\b|pelunasan|termin|terms pembayaran|margin|biaya|komisi|fee|nominal)/i;
+var BUKAN_RE=/^(Fase|Fase →|Mundur ke|Channel Discord|Order dihapus|Catatan (Holding|Direktur))/i;   /* perpindahan fase & catatan bukan perubahan angka */
+function jejak(o){return (o.hist||[]).filter(function(h){var s=String((h&&h.txt)||'');return s&&JEJAK_RE.test(s)&&!BUKAN_RE.test(s);});}
+function kartu(o){
+  var c=document.createElement('div');c.className='kr-b sjC';var isi='<div class="kr-h">Sisa order</div>';
+  /* terkirim: per produk fisik yang sudah berangkat */
+  var P=[];try{P=kirimProduk(o);}catch(e){}
+  if(P.length){var q=0,k=0;P.forEach(function(p){q+=+p.qty||0;try{k+=+kirimBerangkatProduk(o,p.key)||0;}catch(e){}});
+    isi+='<div class="l"><span>Terkirim</span><b>'+k+' / '+q+' pcs</b></div><div class="bar"><i style="width:'+Math.min(100,Math.round(k/(q||1)*100))+'%;background:#3b6fc4"></i></div>';}
+  if(lihatUang()){var G=0,B=0;try{G=+orderGrand(o)||0;B=+orderPaid(o)||0;}catch(e){}
+    if(G>0){isi+='<div class="l"><span>Dibayar client</span><b>'+Math.round(B/G*100)+'% · sisa '+rpS(Math.max(0,G-B))+'</b></div><div class="bar"><i style="width:'+Math.min(100,Math.round(B/G*100))+'%;background:#1f8a4c"></i></div>';
+      var T=[];try{T=terminDaftar(o);}catch(e){}
+      if(T.length){var h=(typeof hariIni==='function')?hariIni():new Date().toISOString().slice(0,10);
+        isi+='<div class="kr-h" style="margin-top:12px">Termin &amp; jatuh tempo</div>'+T.map(function(t){var tel=!t.dibayar&&t.tgl&&t.tgl<h;
+          return '<div class="tm"><span>'+H(t.label)+(t.pct?(' '+t.pct+'%'):'')+' · '+rpS(t.nom)+'<small>'+(t.tgl?('jatuh tempo '+H((typeof tglID==='function')?tglID(t.tgl):t.tgl)):'jatuh tempo belum ada')+'</small></span>'+
+            '<span class="sjS '+(t.dibayar?'sjG':(tel?'sjR':'sjN'))+'">'+(t.dibayar?'lunas':(tel?'telat':'belum'))+'</span></div>';}).join('');}}}
+  c.innerHTML=isi;return (P.length||lihatUang())?c:null;}
+function kartuJejak(o){if(!lihatUang())return null;var J=jejak(o),buka=ST._sjBuka===o.id,L=J.slice().reverse(),tampil=buka?L:L.slice(0,4);
+  var c=document.createElement('div');c.className='kr-b sjC';
+  c.innerHTML='<div class="kr-h">Jejak angka <span style="font-weight:400;color:#8a95ad">'+J.length+'</span></div>'+
+    (J.length?tampil.map(function(x){return '<div class="sjJ"><small>'+H(x.t||'')+' · '+H(x.who||'')+'</small><div>'+H(x.txt)+'</div></div>';}).join(''):'<div class="sjJ" style="color:#8a95ad">Belum ada perubahan angka.</div>')+
+    (J.length>4?'<span class="sjL" onclick="ST._sjBuka='+(buka?'null':'\''+o.id+'\'')+';render()">'+(buka?'sembunyikan':'tampilkan semua')+'</span>':'');
+  return c;}
+var asli=window.render;if(typeof asli!=='function')return;
+window.render=function(){var r=asli.apply(this,arguments);
+  try{if(ST.user&&ST.cur){var main=document.getElementById('main'),kanan=main&&main.querySelector('.kr-kanan');
+    var o=(ST.orders||[]).find(function(x){return x.id===ST.cur;});
+    if(kanan&&o&&!kanan.querySelector('.sjC')){var a=kartu(o),b=kartuJejak(o);
+      [a,b].filter(Boolean).forEach(function(el){kanan.appendChild(el);});   /* di bawah panel fase & Kelengkapan — alur kerja PIC tetap paling atas */
+      if(typeof lang==='function'&&lang()==='en')try{trDOM(kanan);}catch(e){}}}}catch(e){console.warn('sisa',e);}
+  return r;};
+})();
+/* ===== patch253 — HUB di HP (mockup "Mockup HUB di HP - 7 Des 2026", disetujui "gas yg di hp"):
+   bilah atas ringkas, bilah bawah 4 tombol, ☰ Menu = laci berisi menu kiri desktop (berkelompok + sub-menu). Fitur & akses tetap. ===== */
+(function(){
+if(typeof document==='undefined'||!document.head||window.HP_LIVE)return;window.HP_LIVE=true;
+try{Object.assign(EN,{'Tugas':'Tasks','Menu':'Menu','Order':'Orders'});}catch(e){}
+var P='@media (max-width:820px){';
+var css=P+
+'body.hpC .app{display:block}'+
+'body.hpC aside.side{position:fixed!important;top:0;bottom:0;left:0;width:84vw;max-width:330px;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;overflow-x:hidden!important;overflow-y:auto!important;padding:0 0 14px!important;gap:0!important;z-index:57;transform:translateX(-104%);transition:transform .2s ease;box-shadow:6px 0 24px rgba(10,15,35,.35)}'+
+'body.hpC.hpMenu aside.side{transform:none}'+
+'body.hpC .hpDim{display:none;position:fixed;inset:0;background:rgba(10,15,35,.45);z-index:56}body.hpC.hpMenu .hpDim{display:block}'+
+'body.hpC aside.side .logo{padding:16px 18px;border-bottom:1px solid #1e2e4d;margin:0 0 6px!important}body.hpC aside.side .logo small{display:block}'+
+'body.hpC aside.side .nav{display:flex;align-items:center;gap:11px;padding:10px 14px;margin:1px 10px;border-radius:9px;font-size:14px;font-weight:500;white-space:normal;flex:0 0 auto}'+
+'body.hpC aside.side .nav small{display:none}body.hpC aside.side .nav .ic{width:18px;text-align:center;opacity:.85}'+
+'body.hpC aside.side .grpC{display:block;font-size:10px;letter-spacing:.16em;color:#6f7fa3;margin:14px 24px 5px;font-weight:600;text-transform:uppercase}'+
+'body.hpC aside.side .nav .chC{display:inline;margin-left:auto;color:#6f7fa3;font-size:11px}body.hpC aside.side .nav .bdgC+.chC{margin-left:6px}'+
+'body.hpC aside.side .sbC{display:flex;align-items:center;padding:8px 14px 8px 46px;margin:0 10px;font-size:13px;color:#9aa7c6;cursor:pointer;position:relative;border-radius:8px}'+
+'body.hpC aside.side .sbC::before{content:"";position:absolute;left:30px;top:50%;width:4px;height:4px;border-radius:50%;background:#4a5b80}'+
+'body.hpC aside.side .sbC.on{color:#fff;font-weight:600}body.hpC aside.side .sbC.on::before{background:#4f8ef7}body.hpC aside.side .sbC em{margin-left:auto;font-style:normal;background:#22355a;color:#c7d0e6;border-radius:8px;font-size:10.5px;padding:0 7px}'+
+'body.hpC aside.side .sbC.tbhC{color:#c9a86a;font-weight:600}body.hpC aside.side .sbC.tbhC::before{display:none}'+
+'body.hpC aside.side .sbC.lv2{padding-left:58px;font-size:12.5px}body.hpC aside.side .sbC.lv2::before{left:44px}'+
+'body.hpC aside.side #submenu{flex-direction:column!important;align-items:stretch!important;gap:0!important;padding:0 0 0 30px!important}'+
+'body.hpC aside.side #userbox{display:block!important;margin:16px 12px 8px!important}'+
+'body.hpC .hpTop{position:sticky;top:0;z-index:45;display:flex;align-items:center;gap:10px;background:#13213b;color:#fff;padding:10px 14px;margin:0 0 12px}'+
+'body.hpC .hpTop .lg{width:28px;height:28px;border-radius:8px;background:#1d3156;border:1px solid #2c4470;color:#c9a86a;display:grid;place-items:center;font:700 15px Georgia,serif;flex:0 0 28px}'+
+'body.hpC .hpTop .t{flex:1;min-width:0;font-size:14px;font-weight:700;line-height:1.25}body.hpC .hpTop .t small{display:block;font-size:10.5px;color:#9aa7c6;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+'body.hpC .hpTop .av{width:28px;height:28px;border-radius:50%;background:#c9a86a;color:#1f2340;display:grid;place-items:center;font-size:12px;font-weight:700;flex:0 0 28px}'+
+'body.hpC #main{padding-bottom:84px!important}body.hpC #main>.hpTop{margin-left:calc(-1 * var(--hpPad,12px));margin-right:calc(-1 * var(--hpPad,12px))}'+
+'body.hpC .hpBot{position:fixed;left:0;right:0;bottom:0;height:60px;background:#fff;border-top:1px solid #e4e8f0;display:flex;z-index:45;padding-bottom:env(safe-area-inset-bottom)}'+
+'body.hpC .hpBot div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10.5px;color:#7a87a3;position:relative;cursor:pointer}'+
+'body.hpC .hpBot div i{font-style:normal;font-size:18px;line-height:1}body.hpC .hpBot div.on{color:#1b3a6b;font-weight:700}'+
+'body.hpC .hpBot div.on::before{content:"";position:absolute;top:0;left:24%;right:24%;height:3px;border-radius:0 0 3px 3px;background:#5b5bf0}'+
+'body.hpC .hpBot em{position:absolute;top:5px;left:55%;background:#e11d48;color:#fff;border-radius:9px;font-size:9px;font-style:normal;padding:0 5px;font-weight:700}'+
+'body.hpC .otabC{flex-wrap:nowrap;overflow-x:auto}body.hpC .otabC span{white-space:nowrap;padding:9px 12px}'+
+'}'+'@media (min-width:821px){.hpTop,.hpBot,.hpDim{display:none!important}}';
+var st=document.createElement('style');st.id='hpC';st.textContent=css;document.head.appendChild(st);
+var H=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
+function hp(){return window.innerWidth<821;}
+var NAMA={board:'Order Management',tasks:'Tugas saya',live:'Live service',konten:'Planner Konten',fin:'Keuangan',report:'Laporan',hr:'Karyawan',inv:'Gudang',buy:'Pembelian',aset:'Aset tetap',tax:'Pajak',master:'Master data',dash:'Ringkasan'};
+var DASH={'Holding':1,'Direktur Utama':1,'Sales':1,'Project Manager':1,'Finance':1};
+function tutup(){document.body.classList.remove('hpMenu');}
+window.hpMenu=function(){document.body.classList.toggle('hpMenu');};
+window.hpKe=function(v){tutup();ST.cur=null;ST.view=v;if(v==='board'){ST._omTab='board';ST._papanTab='papan';}render();window.scrollTo(0,0);};
+function judul(){var o=ST.cur?(ST.orders||[]).find(function(x){return x.id===ST.cur;}):null;
+  if(o){var p=(typeof PH!=='undefined'&&PH[o.phase])||{};return [o.customer||'',('Fase '+((+o.phase||0)+1)+'/'+(PH?PH.length:'')+' · '+(p.n||''))];}
+  if(ST.view==='tasks'&&ST.user==='Holding')return ['Panel Holding',''];
+  return [NAMA[ST.view]||'ROVE HUB',ST.user||''];}
+function bilah(main){
+  var j=judul(),av=String(ST.userName||ST.user||'?').charAt(0).toUpperCase();
+  var t=document.createElement('div');t.className='hpTop';
+  t.innerHTML='<span class="lg" onclick="hpMenu()">R</span><div class="t">'+H(j[0])+(j[1]?'<small>'+H(j[1])+'</small>':'')+'</div><span class="av">'+H(av)+'</span>';
+  main.prepend(t);
+  var b=document.querySelector('.hpBot');if(!b){b=document.createElement('div');b.className='hpBot';document.body.appendChild(b);}
+  var hold=ST.user==='Holding',nT=0;try{if(!hold)nT=taskOrders(ST.user).length;}catch(e){}
+  var B=[];
+  if(!hold&&can('tasks'))B.push(['tasks','☑','Tugas',nT]);
+  if(DASH[ST.user])B.push(['dash','◧','Ringkasan',0]);
+  B.push(['board','▦','Order',0]);
+  if(hold)B.push(['report','▤','Laporan',0]);
+  var aktif=document.body.classList.contains('hpMenu')?'menu':(ST.cur?'board':ST.view);
+  b.innerHTML=B.map(function(x){return '<div class="'+(aktif===x[0]?'on':'')+'" onclick="hpKe(\''+x[0]+'\')"><i>'+x[1]+'</i>'+x[2]+(x[3]?'<em>'+x[3]+'</em>':'')+'</div>';}).join('')+
+    '<div class="'+(aktif==='menu'?'on':'')+'" onclick="hpMenu()"><i>☰</i>Menu</div>';
+  var d=document.querySelector('.hpDim');if(!d){d=document.createElement('div');d.className='hpDim';d.onclick=tutup;document.body.appendChild(d);}
+  if(typeof lang==='function'&&lang()==='en'){try{trDOM(b);trDOM(t);}catch(e){}}}
+/* laci: pilih halaman / sub-menu = laci menutup; klik menu yang sedang dibuka = sub-menu buka/tutup (laci tetap) */
+function pasangLaci(){var side=document.querySelector('aside.side');if(!side||side._hpC)return;side._hpC=true;
+  side.addEventListener('click',function(e){if(!hp())return;var s=e.target.closest('.sbC');if(s){setTimeout(tutup,0);return;}
+    var n=e.target.closest('.nav');if(!n)return;var v=n.dataset.view||'';if(n.id==='tugasC'||n.id==='ringC'||v!==ST.view||ST.cur)setTimeout(tutup,0);},true);}
+var asli=window.render;if(typeof asli!=='function')return;
+window.render=function(){var r=asli.apply(this,arguments);
+  try{var on=hp()&&!!ST.user;document.body.classList.toggle('hpC',on);
+    var b=document.querySelector('.hpBot');if(b)b.style.display=on?'':'none';
+    if(!on){tutup();return r;}
+    var main=document.getElementById('main');if(main&&!main.querySelector('.hpTop'))bilah(main);pasangLaci();
+  }catch(e){console.warn('hp',e);}
+  return r;};
+var lebarLama=hp();addEventListener('resize',function(){var h=hp();if(h!==lebarLama){lebarLama=h;try{render();}catch(e){}}});
+})();
+/* ===== patch253 — aturan persetujuan: margin minimal 30% (user 7 Des: "Boleh, 30%" → "Margin minimal 30%").
+   Order dengan profit kotor < 30% ditandai merah; Direktur wajib menulis alasan saat menekan "Approve — lanjut quotation"
+   di Profitability Checking. Alasan masuk Riwayat & o.marginAlasan. Quotation memang tertahan sampai fase ini lewat. ===== */
+(function(){
+if(typeof window==='undefined'||window.MARGIN30)return;window.MARGIN30=true;
+var BATAS=30;
+try{Object.assign(EN,{'Alasan menyetujui margin di bawah 30%:':'Reason for approving a margin below 30%:'});}catch(e){}
+var asli=window.trigger;if(typeof asli!=='function')return;
+window.trigger=function(id){
+  try{var o=(ST.orders||[]).find(function(x){return x.id===id;});
+    if(o&&+o.phase===3){var P=profitTotals(o);
+      if(P&&P.jual>0&&P.pct<BATAS){
+        var a=prompt('Margin order ini '+P.pct+'% — di bawah batas '+BATAS+'%.\n\nAlasan menyetujui margin di bawah 30%:','');
+        if(a===null)return;a=String(a).trim();
+        if(!a){alert('Persetujuan margin di bawah '+BATAS+'% wajib disertai alasan.');return;}
+        o.marginAlasan={pct:P.pct,alasan:a,by:ST.userName||ST.user,t:nowStr()};
+        logHist(o,'Disetujui dengan margin '+P.pct+'% (di bawah '+BATAS+'%) — alasan: '+a);}}
+  }catch(e){console.warn('margin30',e);}
+  return asli.apply(this,arguments);};
 })();
 </script>
 </body>
