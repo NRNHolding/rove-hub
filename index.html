@@ -1144,7 +1144,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261207-154620';
+const VERSI='20261208-112904';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -13333,7 +13333,7 @@ function notifToggle(){
 function login(r,name,roles){ST.user=r;ST.userName=name||'';ST._roles=(roles&&roles.length)?roles.slice():[r];
   sesiSet('rovehub_user',r);sesiSet('rovehub_username',ST.userName);
   sesiSet('rovehub_roles',JSON.stringify(ST._roles));
-  ST.view='tasks';ST.cur=null;render();}
+  ST.view=(r==='Holding'&&window.PIMP_LIVE)?'dash':'tasks';ST.cur=null;render();}   /* patch255: Holding langsung ke Ringkasan */
 /* data dari server saat login di perangkat yang (mungkin) masih kosong: master & order dipakai seperti tarikan biasa */
 /* akun yang sedang masuk disamakan dengan barisnya di server (23 Okt) — perangkat bisa memegang akun bawaan / basi.
    Backend lama yang tak memeriksa password pun aman: yang dicocokkan tetap hash di baris server. */
@@ -30512,9 +30512,10 @@ var NAMAV={board:'Order Management',tasks:'Tugas saya',live:'Live service',konte
 function bilahAtas(main){
   if(main.querySelector('.topC'))return;
   var o=ST.cur?(ST.orders||[]).find(function(x){return x.id===ST.cur;}):null,a,b;
-  if(o){a='Order Management';b=o.customer||'';}
-  else if(ST.view==='board'){a='Order Management';b={ov:'Overview order',tasks:'Tugas saya',leads:'Prospek'}[ST._omTab]||((ST._papanTab==='antrean')?'Antrean PO vendor':'Papan order');}
-  else if(ST.view==='tasks'&&ST.user==='Holding'){a='Organisasi';b='Panel Holding';}
+  var omN=(ST.user==='Holding'||ST.user==='Direktur Utama')?'Semua order':'Order Management';   /* patch255: sama dengan menu kiri pimpinan */
+  if(o){a=omN;b=o.customer||'';}
+  else if(ST.view==='board'){a=omN;b={ov:'Overview order',tasks:'Tugas saya',leads:'Prospek'}[ST._omTab]||((ST._papanTab==='antrean')?'Antrean PO vendor':'Papan order');}
+  else if(ST.view==='tasks'&&ST.user==='Holding'){a='Pengaturan';b='Panel Holding';}
   else{a=NAMAV[ST.view]||'';b='';}
   var t=document.createElement('div');t.className='topC';
   t.innerHTML='<span class="c">'+H(a)+'</span>'+(b?('<span class="c">/</span><b>'+H(b)+'</b>'):'')+'<span class="av" title="'+H(ST.userName||ST.user||'')+'">'+H(String(ST.userName||ST.user||'?').charAt(0).toUpperCase())+'</span>';
@@ -31095,6 +31096,7 @@ window.hpKe=function(v){tutup();ST.cur=null;ST.view=v;if(v==='board'){ST._omTab=
 function judul(){var o=ST.cur?(ST.orders||[]).find(function(x){return x.id===ST.cur;}):null;
   if(o){var p=(typeof PH!=='undefined'&&PH[o.phase])||{};return [o.customer||'',('Fase '+((+o.phase||0)+1)+'/'+(PH?PH.length:'')+' · '+(p.n||''))];}
   if(ST.view==='tasks'&&ST.user==='Holding')return ['Panel Holding',''];
+  if(ST.view==='board'&&(ST.user==='Holding'||ST.user==='Direktur Utama'))return ['Semua order',ST.user];   /* patch255 */
   return [NAMA[ST.view]||'ROVE HUB',ST.user||''];}
 function bilah(main){
   var j=judul(),av=String(ST.userName||ST.user||'?').charAt(0).toUpperCase();
