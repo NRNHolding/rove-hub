@@ -1144,7 +1144,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261208-144352';
+const VERSI='20261208-152708';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -8063,7 +8063,7 @@ function pushPeriksa(){
   },2500);}
 /* opsi.tanpaMaster (23 Okt): cloud gagal dibaca / masternya tak bisa digabung → master perangkat ini (mungkin basi —
    mis. daftar akun dengan password lama) TIDAK ikut terkirim; ubahan master tetap ditandai belum terkirim */
-function pushCloud(opsi){var c=ST.cfg||{};var ts=Date.now(),tanpaM=!!(opsi&&opsi.tanpaMaster);try{ordTandaiSemua();}catch(e){}_ordSinkronTs=ts;LS.setItem('rovehub_ts',String(ts));ST.cloudStatus='mengirim ke cloud…';
+function pushCloud(opsi){var c=ST.cfg||{};var ts=Date.now(),tanpaM=!!(opsi&&opsi.tanpaMaster)||!!(ST.master&&ST.master._bibit);   /* patch257: master bawaan tak pernah dikirim */try{ordTandaiSemua();}catch(e){}_ordSinkronTs=ts;LS.setItem('rovehub_ts',String(ts));ST.cloudStatus='mengirim ke cloud…';
   if(tanpaM){try{LS.setItem('rovehub_master_ubah',String(ts+1));}catch(e){}}
   /* sidik master yang dikirim — jadi dasar gabungan berikutnya begitu cloud memuatnya */
   if(!tanpaM){try{_msMemo=(typeof WeakMap==='function')?new WeakMap():null;msSidikSet(MASTER_KIRIM_KEY,ST.master,ts);}catch(e){}finally{_msMemo=null;}}
@@ -12604,7 +12604,7 @@ function vendorJasaKota(o,izin){
   return m?m.nama:'';}
 function vendorForTipe(t){var V=(ST.master&&ST.master.vendors)||[],v=V.find(function(x){return x.tipe===t&&vendorAktif(x);})||V.find(function(x){return x.tipe===t;});return v?v.nama:t;}
 function seedMaster(){ST.master={access:defAccess(),msec:defMsec(),users:defUsers(),shipping:defShipping(),jenis:defJenis(),perso:defPerso(),coll:defColl(),catalog:[],operator:defOperators(),tools:defTools(),evTpl:defEvTpl(),kardus:defKardus(),kurs:defKurs(),jasa:defJasa(),volDiv:5000,packFactor:1.05,bank:[{v:'BCA'},{v:'Mandiri'},{v:'BNI'},{v:'BRI'}],vtipe:[{v:'Kulit'},{v:'Box'},{v:'Soft Pouch'},{v:'Thank You Card'},{v:'Live Service'},{v:'Others'}],cogs:[{v:'Main Product'},{v:'Packaging'},{v:'Service'}],customers:[{nama:'United Tractors',pic:'Ida Rahmawati (Purchasing)',kontak:'+62 811-2244-3010',email:'ida.rahmawati@unitedtractors.com',alamat:'Jl. Raya Bekasi KM 22, Cakung, Jakarta Timur 13910',alamatKantor:'Gedung UT Tower, Jl. Raya Bekasi KM 22, Jakarta Timur',kota:'Jakarta',tipe:'Corporate',lokasi:'HQ'},{nama:'Innaz Communique',kontak:'',alamat:'Surabaya',kota:'Surabaya',tipe:'Corporate',lokasi:'HQ'},{nama:'Bank Jatim',kontak:'',alamat:'Surabaya',kota:'Surabaya',tipe:'Corporate',lokasi:'HQ'}],vendors:[{nama:'Radja Leather',tipe:'Kulit',cogs:'Main Product',kontak:'Cici Andarwati',hp:'+62 811 3252 305'},{nama:'CraftByHanifah',tipe:'Soft Pouch',cogs:'Packaging',kontak:'-'},{nama:'BoxMaker',tipe:'Box',cogs:'Packaging',kontak:'-'},{nama:'CardPrint',tipe:'Thank You Card',cogs:'Packaging',kontak:'-'},{nama:'Tim Deboss Bali',tipe:'Live Service',cogs:'Service',kontak:'-',kota:'Bali'},{nama:'Tim Deboss SBY',tipe:'Live Service',cogs:'Service',kontak:'-',kota:'Surabaya'},{nama:'Tim Deboss JKT',tipe:'Live Service',cogs:'Service',kontak:'-',kota:'Jakarta'},{nama:'Mercia Calligraphy',tipe:'Live Service',cogs:'Service',kontak:'Mercia Anggara'}]};saveMaster();}
-function loadMaster(){try{ST.master=JSON.parse(LS.getItem('rovehub_master')||'null');}catch(e){ST.master=null;} if(!ST.master||!ST.master.customers)seedMaster(); if(!ST.master.users||!ST.master.users[0]||!('username' in ST.master.users[0])){ST.master.users=defUsers();saveMaster();} if(!ST.master.shipping){ST.master.shipping=defShipping();saveMaster();} ST.master.shipping.forEach(function(s){if(s.zona&&!s.kota){s.kota=s.zona;delete s.zona;}}); if(!ST.master.jenis){ST.master.jenis=defJenis();saveMaster();} if(!ST.master.perso){ST.master.perso=defPerso();saveMaster();}
+function loadMaster(){try{ST.master=JSON.parse(LS.getItem('rovehub_master')||'null');}catch(e){ST.master=null;} if(!ST.master||!ST.master.customers){seedMaster();ST.master._bibit=Date.now();} if(!ST.master.users||!ST.master.users[0]||!('username' in ST.master.users[0])){ST.master.users=defUsers();ST.master._bibit=Date.now();saveMaster();}   /* patch257: master bawaan ditandai — tak dikirim, diganti master server */ if(!ST.master.shipping){ST.master.shipping=defShipping();saveMaster();} ST.master.shipping.forEach(function(s){if(s.zona&&!s.kota){s.kota=s.zona;delete s.zona;}}); if(!ST.master.jenis){ST.master.jenis=defJenis();saveMaster();} if(!ST.master.perso){ST.master.perso=defPerso();saveMaster();}
    if(!ST.master.coll){ if(ST.master.collmat){ST.master.coll=[];ST.master.collmat.forEach(function(r){var ts=(r.tipe==='Box')?['Hardbox','Softbox']:[r.tipe];ts.forEach(function(t){ST.master.coll.push({type:t,kind:'Material',value:r.v});});});delete ST.master.collmat;} else ST.master.coll=defColl(); saveMaster(); }
    /* satu orang bisa banyak jabatan — data lama yang masih string dinaikkan ke daftar */
    (ST.master.users||[]).forEach(function(u){if(!Array.isArray(u.jabatans))u.jabatans=u.jabatan?[u.jabatan]:[];});
@@ -13350,7 +13350,7 @@ function loginTerimaCloud(d){
   /* "kosong" juga berarti perangkat yang belum pernah sinkron: isinya master bawaan (akun password = username) — dulu
      master server hanya dipakai bila daftar akun kosong, jadi browser baru menolak password yang sudah diganti */
   var belumSinkron=!(+LS.getItem('rovehub_ts')||0)&&!msDasarGet();
-  var kosong=!((ST.master&&ST.master.users)||[]).length||belumSinkron;
+  var kosong=!((ST.master&&ST.master.users)||[]).length||belumSinkron||!!(ST.master&&ST.master._bibit);   /* patch257 */
   if(!kosong&&d.master){try{masterTerimaCloud(d);}catch(e){}}   // perangkat yang sudah sinkron: digabung tiga arah seperti tarikan biasa
   if(kosong&&d.master){ST.master=d.master;try{msDasarSet(d.master,+d.ts||0);}catch(e){}try{migrasiTeknikJasa();}catch(e){}
     LS.setItem('rovehub_master',JSON.stringify(ST.master));try{buildCollatData();}catch(e){}}
@@ -31185,6 +31185,77 @@ var asliLogin=window.loginTerimaCloud;
 if(typeof asliLogin==='function')window.loginTerimaCloud=function(){var r=asliLogin.apply(this,arguments);
   try{if(saring(ST.master))LS.setItem('rovehub_master',JSON.stringify(ST.master));}catch(e){}return r;};
 try{if(saring(ST.master))LS.setItem('rovehub_master',JSON.stringify(ST.master));}catch(e){}
+})();
+/* ===== patch257 — (1) master BAWAAN tak pernah dikirim ke server & langsung diganti master server saat tiba
+   (penyimpanan perangkat terlambat terbaca → HUB sempat memakai master contoh dan mengirimnya: email akun, warna kulit,
+   tanda impor hilang di server). (2) Panel Holding → Integrasi: ↺ Pulihkan Master dari cadangan — sekali pakai. ===== */
+(function(){
+if(typeof document==='undefined'||window.PULIHMASTER_LIVE)return;window.PULIHMASTER_LIVE=true;
+/* ---------- (1) penerimaan master server saat master di perangkat masih bawaan ---------- */
+var asliT=window.masterTerimaCloud;
+if(typeof asliT==='function')window.masterTerimaCloud=function(cloud){
+  if(ST.master&&ST.master._bibit&&cloud&&Array.isArray(cloud.orders)&&cloud.master&&typeof cloud.master==='object'&&Array.isArray(cloud.master.users)&&cloud.master.users.length){
+    var C=JSON.parse(JSON.stringify(cloud.master)),cts=+cloud.ts||0;
+    ST.master=C;try{msDasarSet(C,cts);}catch(e){}ST._masterDasarTs=cts;ST._msAkhir=null;ST._masterPerluDorong=false;
+    try{migrasiTeknikJasa();}catch(e){}try{LS.setItem('rovehub_master',JSON.stringify(ST.master));}catch(e){}try{buildCollatData();}catch(e){}
+    return true;}
+  return asliT.apply(this,arguments);};
+/* ---------- (2) pulihkan master dari cadangan harian ---------- */
+var H=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
+function jml(v){if(Array.isArray(v))return v.length;if(v&&typeof v==='object'){var n=0;Object.keys(v).forEach(function(k){n+=Array.isArray(v[k])?v[k].length:1;});return n;}return (v===undefined||v===null||v==='')?0:1;}
+function nEmail(M){return ((M&&M.users)||[]).filter(function(u){return u&&String(u.email||'').trim();}).length;}
+function tglID2(t){try{return new Date(+t).toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});}catch(e){return String(t);}}
+var HIMP={fotoDrive:1,fotoGagal:1,kitHapus:1,usersHapus:1};
+/* hasil = isi cadangan; bagian yang hanya ada sekarang tetap; baris yang diubah SESUDAH cadangan dibuat tetap menang */
+function gabungPulih(K,B,tB){var G=JSON.parse(JSON.stringify(B||{})),ubah=[];
+  Object.keys(K||{}).forEach(function(k){var c=K[k],b=G[k];
+    if(b===undefined){G[k]=c;return;}
+    if(HIMP[k]&&Array.isArray(c)&&Array.isArray(b)){c.forEach(function(x){if(b.indexOf(x)<0)b.push(x);});return;}
+    if(Array.isArray(c)&&Array.isArray(b)&&c.every(msObj)&&b.every(msObj)){
+      var idx={};b.forEach(function(r,i){idx[msIdBaris(k,r)]=i;});
+      c.forEach(function(r){if(!((+r._m||0)>tB))return;var id=msIdBaris(k,r);if(id in idx)b[idx[id]]=r;else b.push(r);});}});
+  try{if(window.akunHapusSaring)akunHapusSaring(G);}catch(e){}
+  delete G._bibit;return G;}
+function bandingan(K,B){var L=[];var nama={users:'Akun',warnaKatalog:'Warna kulit',imporEst:'Tanda impor',catalog:'Produk',komb:'Kombinasi harga',vendors:'Vendor',customers:'Customer',coll:'Collateral',jasa:'Jasa',shipping:'Ongkir',coa:'Bagan akun',fotoDrive:'Foto di Drive',operator:'Tim live service',access:'Hak akses'};
+  Object.keys(Object.assign({},K,B)).forEach(function(k){if(k.charAt(0)==='_')return;var a=jml(K[k]),b=jml(B[k]);if(a!==b)L.push([nama[k]||k,a,b]);});
+  var e1=nEmail(K),e2=nEmail(B);if(e1!==e2)L.unshift(['Email Google di akun',e1,e2]);
+  return L;}
+window.pulihMasterMulai=function(){
+  if(ST.user!=='Holding'){alert('Hanya Holding.');return;}
+  if(parseFloat(ST._rilis||'0')<3.5){alert('Perlu Code.gs 3.5 — pasang dulu (Deploy → Manage deployments → ✎ → Version: New version → Deploy), lalu muat ulang HUB.');return;}
+  try{dzProgres('membaca daftar cadangan…');}catch(e){}
+  backendTanya('cadangan.daftar',{}).then(function(j){try{dzProgres('');}catch(e){}
+    if(!(j&&j.ok))throw new Error((j&&j.error)||'ditolak server');
+    var L=(j.daftar||[]).filter(function(c){return /^rovehub_db_(\d{4}-\d{2}-\d{2}|sebelum-pulih_)/.test(c.nama);});
+    if(!L.length){alert('Belum ada cadangan.');return;}
+    askForm({judul:'↺ Pulihkan Master dari cadangan',sub:'Pilih cadangan dari SEBELUM master rusak. Order & prospek tidak disentuh; ubahan Master sesudah cadangan itu dibuat tetap dipertahankan.',
+      fields:[{k:'id',label:'Cadangan',type:'select',opts:L.map(function(c){return {v:c.id,l:tglID2(c.tgl)+' — '+c.nama+' ('+c.kb+' KB)'};}),val:L[0].id}],
+      ok:function(v){var c0=L.find(function(c){return c.id===v.id;})||{};try{dzProgres('mengambil master dari cadangan…');}catch(e){}
+        backendTanya('cadangan.ambilMaster',{id:v.id}).then(function(d){try{dzProgres('');}catch(e){}
+          if(!(d&&d.ok))throw new Error((d&&d.error)||'ditolak server');
+          var K=ST.master||{},B=d.master||{},tB=+d.tgl||+c0.tgl||0,D=bandingan(K,B);
+          var teks='Cadangan: '+d.nama+' ('+tglID2(tB)+')\n\nBeda dengan Master sekarang (sekarang → cadangan):\n'+
+            (D.length?D.slice(0,18).map(function(x){return '• '+x[0]+': '+x[1]+' → '+x[2];}).join('\n'):'• tak ada beda jumlah')+
+            '\n\nPulihkan? Ubahan Master sesudah '+tglID2(tB)+' tetap dipertahankan; akun yang sudah dihapus tetap terhapus. Order tidak disentuh.';
+          if(!confirm(teks))return;
+          ST.master=gabungPulih(K,B,tB);ST._msAkhir=null;ST.master.pulihMaster={tgl:nowStr(),dari:d.nama,oleh:ST.userName||ST.user};
+          saveMaster();try{buildCollatData();}catch(e){}render();
+          alert('✓ Master dipulihkan dari '+d.nama+'.\n\nSudah dikirim ke server. Email Google di akun: '+nEmail(ST.master)+'.');
+        }).catch(function(e){try{dzProgres('');}catch(x){}alert('Pemulihan gagal: '+e.message);});}});
+  }).catch(function(e){try{dzProgres('');}catch(x){}alert('Daftar cadangan tak terbaca: '+e.message);});};
+function blokPulih(){if(ST.user!=='Holding')return '';
+  return '<div style="border:1.5px solid #c9a86a;border-radius:10px;padding:11px 13px;margin:0 0 12px;background:#fbf6ea;font-size:11.5px;line-height:1.55">'+
+    '<b>↺ Pulihkan Master dari cadangan</b> <span style="color:#8a6d2b">(sekali pakai — 8 Des)</span><br>'+
+    'Master di server sempat tertimpa master bawaan (email akun, warna kulit, tanda impor hilang). Ambil kembali dari cadangan harian di Shared Drive; order &amp; prospek tidak disentuh.'+
+    '<div style="margin-top:7px"><button class="btn sm" onclick="pulihMasterMulai()">↺ Pilih cadangan…</button>'+
+    (ST.master&&ST.master.pulihMaster?' <span style="color:#1f8a4c">✓ sudah dipulihkan '+H(ST.master.pulihMaster.tgl)+' dari '+H(ST.master.pulihMaster.dari)+'</span>':'')+'</div></div>';}
+/* paling atas Panel Holding — tidak di dalam "Alat lanjutan" yang tertutup */
+var asliR=window.render;
+if(typeof asliR==='function')window.render=function(){var r=asliR.apply(this,arguments);
+  try{if(ST.user==='Holding'&&ST.view==='tasks'&&!ST.cur){var main=document.getElementById('main');
+    if(main&&!main.querySelector('.pulihC')){var d=document.createElement('div');d.className='pulihC';d.style.maxWidth='660px';d.innerHTML=blokPulih();
+      var tb=main.querySelector('.topbar');if(tb)tb.after(d);else main.prepend(d);}}}catch(e){console.warn('pulih',e);}
+  return r;};
 })();
 </script>
 </body>
