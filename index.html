@@ -1144,7 +1144,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261208-112904';
+const VERSI='20261208-144352';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -30814,7 +30814,7 @@ function susun(main){
     var punya=!!CACHE[w]||w==='board'||w==='master';if(!punya){n.classList.remove('bukaC','tutupC');return;}
     var buka=BUKA[w]!==undefined?BUKA[w]:(w===v);
     n.classList.toggle('bukaC',buka&&w!=='board'&&w!=='master');n.classList.toggle('tutupC',!buka);
-    if(w==='board'||w==='master'){if(!buka){var x=n.nextElementSibling;while(x&&(x.classList.contains('sbC')||x.id==='submenu')){x.style.display='none';x=x.nextElementSibling;}}return;}
+    if(w==='board'||w==='master'){var x=n.nextElementSibling;while(x&&(x.classList.contains('sbC')||x.id==='submenu')){x.style.display=buka?'':'none';x=x.nextElementSibling;}return;}   /* patch256: dibuka lagi = tampil lagi (#submenu bertahan antar-render) */
     if(!buka||!CACHE[w])return;
     var after=n,I=CACHE[w];
     I.forEach(function(x){after=sisip(after,[x],w,false);
