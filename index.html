@@ -1144,7 +1144,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261208-152708';
+const VERSI='20261208-155645';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -13217,7 +13217,7 @@ async function doLogin(){
   var c=ST.cfg||{},srv=false,dSrv=null;
   if(c.url&&u){var er=document.getElementById('lg_err');if(er)er.textContent='memeriksa ke server…';
     try{var d=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'db.load',auth:{u:u,h:ph},sejak:0})}).then(function(r){return r.json();});
-      if(d&&d.ok===false&&d.perluLogin){if(er)er.textContent='Username / password salah (dicek ke server), atau akunnya tidak aktif.';return;}
+      if(d&&d.ok===false&&d.perluLogin){if(er)er.textContent=d.pwBawaan?'Password bawaan (sama dengan username) tak boleh dipakai lagi. Masuk dengan Google, atau minta Holding mengisi password baru untukmu di Master data → Users.':'Username / password salah (dicek ke server), atau akunnya tidak aktif.';return;}   /* patch258: Code.gs 3.6 */
       if(d&&Array.isArray(d.orders)){srv=true;dSrv=d;try{loginTerimaCloud(d);}catch(e){}try{loginAkunDariServer(u,d);}catch(e){}}   // kunci sesi baru disimpan sesudah password cocok di bawah
     }catch(e){}
     if(er)er.textContent='';}
@@ -31054,7 +31054,7 @@ window.render=function(){var r=asli.apply(this,arguments);
    bilah atas ringkas, bilah bawah 4 tombol, ☰ Menu = laci berisi menu kiri desktop (berkelompok + sub-menu). Fitur & akses tetap. ===== */
 (function(){
 if(typeof document==='undefined'||!document.head||window.HP_LIVE)return;window.HP_LIVE=true;
-try{Object.assign(EN,{'Tugas':'Tasks','Menu':'Menu','Order':'Orders'});}catch(e){}
+try{Object.assign(EN,{'Tugas':'Tasks','Menu':'Menu','Order':'Orders','Password bawaan (sama dengan username) tak boleh dipakai lagi. Masuk dengan Google, atau minta Holding mengisi password baru untukmu di Master data → Users.':'Default passwords (same as the username) can no longer be used. Sign in with Google, or ask Holding to set a new password for you in Master data → Users.'});}catch(e){}
 var P='@media (max-width:820px){';
 var css=P+
 'body.hpC .app{display:block}'+
