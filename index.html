@@ -1144,7 +1144,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261209-155918';
+const VERSI='20261209-162503';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -22521,6 +22521,7 @@ function pajakSet(id,f,v){
   o._m=Date.now();save();render();}
 /* Satu sumber angka untuk quotation, invoice, pembayaran, dan laporan. */
 function orderTotals(o){
+  try{pl26TermasukSet(o);}catch(e){}   // patch265
   if(susulanInduk(o))return {sub:0,jasa:0,lain:0,disc:0,ship:0,dpp:0,kena:false,pctPpn:0,ppn:0,grand:0,susulan:true};   // kartu susulan (S5): tak ditagih — pendapatannya milik kartu induk
   var P=o.pricing||{},m=(P.margin||0)/100,sub=0;
   /* Baris jasa dilewati: nilainya ke client sudah dihitung jasaTotal() dari
@@ -22875,11 +22876,12 @@ function profitSet(id,i,f,v){
     /* target omset = dasar × (1+margin); plat yang ditagih ke client tetap, sisanya jadi harga per pcs / per event */
     var target=dasar*(1+Math.max(0,+v||0)/100)-((jasaJualBaris(o,l)||{}).plat||0);
     jasaJualSet(id,i,String(Math.max(0,Math.round(target/(jasaSatuan(l)==='pcs'?jasaKali(l):1)))));return;}
-  if(f==='jual'){l.jual=Math.max(0,moneyVal(v));}
+  if(f==='jual'){l.jual=Math.max(0,moneyVal(v));
+    if(pl26Baris(l)){if(l.jual>0)l._jualManual=true;else delete l._jualManual;}}   // patch265: 0 = kembali ke harga pricelist
   else if(f==='mg'){                                  // margin → hitung ulang harga jual
     var mg=Math.max(0,+v||0);
     if(!hv){alert('Isi HPP vendor dulu — margin dihitung dari situ.');return;}
-    l.jual=Math.round(hv*(1+mg/100));}
+    l.jual=Math.round(hv*(1+mg/100));if(pl26Baris(l))l._jualManual=true;}
   else if(f==='hpp'){                                 // HPP vendor, tak pernah menyentuh harga jual
     l.hpp=Math.max(0,moneyVal(v));l._hppManual=true;   // HPP selalu bisa ditimpa (mis. vendor naik harga)
     try{negoTutup(o,l,l.hpp);}catch(e){}}
@@ -24840,8 +24842,19 @@ function vendorOptBaris(l){
 /* Harga jual per pcs boleh ditetapkan langsung (dari inquiry), bukan hasil margin. */
 function lineJualManual(l){return (+((l&&l.jual)||0))>0;}
 function lineMargin(l,m){return (l.mg===''||l.mg===undefined||l.mg===null)?m:((+l.mg||0)/100);}
+/* patch265 (9 Des): produk Katalog Rove 2026 → harga jual OTOMATIS dari pricelist (tier 50/100/300/500 pcs), kecuali Sales
+   menetapkan harga sendiri (l._jualManual; isi 0 = kembali ke pricelist). Harga pricelist sudah termasuk drawstring pouch &
+   thank you card → baris pouch & kartu di order itu tak ditagih (_termasuk, ditandai _pl26Incl supaya bisa dilepas lagi). */
+function pl26Baris(l){if(!l||l._termasuk||l.svcFee||l.jasa||l.coll)return null;
+  try{if(lineJenis(l)!=='produk')return null;}catch(e){}
+  var p=(typeof prodKatalog==='function')?prodKatalog(l.produk):null;return (p&&pl26(p))?p:null;}
+function pl26TermasukSet(o){var L=((o&&o.pricing)||{}).lines||[],ada=L.some(function(l){return !!pl26Baris(l);});
+  L.forEach(function(l){if(!l||(l.coll!=='pouch'&&l.coll!=='card'))return;
+    if(ada&&!l._termasuk){l._termasuk=true;l._pl26Incl=true;}
+    else if(!ada&&l._pl26Incl){delete l._termasuk;delete l._pl26Incl;}});}
 function lineJual(l,m){
   if(l&&l._termasuk)return 0;   // biaya yang sudah termasuk harga produk (pouch, kartu, leather tag dari impor Discord)
+  var pp=pl26Baris(l);if(pp&&!l._jualManual){var pj=pl26Jual(pp,+l.qty||0);if(pj>0)return pj;}   // patch265: harga pricelist Rove 2026
   if(lineJualManual(l))return Math.round(l.jual);       // harga jual ditetapkan saat inquiry
   /* katalog & custom sama: l.hpp itu biaya, harga jual selalu hasil margin di atasnya */
   return Math.round(lineHppVendor(l)*(1+lineMargin(l,m)));}
