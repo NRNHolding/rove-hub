@@ -1,6 +1,25 @@
 <!DOCTYPE html>
 <html lang="id"><head>
-<meta name="robots" content="noindex,nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<script>
+/* Jembatan ROVE HUB — bagian AWAL (dipasang di <head>, sebelum skrip generator jalan). patch262b, 9 Des 2026.
+   Bila generator dibuka dari HUB (#hub=…), simpanannya (logo, stamp, posisi, warna per bagian) dipisah PER ORDER:
+   kunci localStorage "rovePG4…" diberi akhiran __hub_<id order>. Order baru mulai bersih; membuka order yang sama
+   lagi (di komputer yang sama) melanjutkan pengaturan terakhirnya. Dibuka biasa (tanpa #hub) tak berubah apa pun. */
+(function(){
+  try{
+    var m=/[#&]hub=([^&]+)/.exec(location.hash);if(!m)return;
+    var H=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));if(!H||!H.id)return;
+    var akhiran='__hub_'+String(H.id).replace(/[^A-Za-z0-9_-]/g,'_');
+    var S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;
+    var ganti=function(k){return (typeof k==='string'&&k.indexOf('rovePG4')===0)?k+akhiran:k;};
+    S.getItem=function(k){return g.call(this,ganti(k));};
+    S.setItem=function(k,v){return s.call(this,ganti(k),v);};
+    S.removeItem=function(k){return r.call(this,ganti(k));};
+  }catch(e){}
+})();
+
+</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rove Preview Generator</title>
 <style>
 /* VOICE: alat kerja harian tim Rove, tenang dan rapi
