@@ -1144,7 +1144,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261209-102310';
+const VERSI='20261209-104854';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -10274,9 +10274,9 @@ function accessHP(){var M=ST.master,B=ST._accBuka||'';
     '<div style="font-size:10.5px;color:var(--muted);margin-bottom:9px">Ketuk jabatan, lalu centang menu yang boleh dibuka — langsung berlaku.</div>'+discordRoleBlok()+
     ROLES.map(function(r){var A=(M.access&&M.access[r])||{},n=ACCESS_FEATURES.filter(function(f){return A[f[0]];}).length,buka=B===r;
       return '<div class="hpk" data-f="accHP" style="border-left-width:1px"><div class="hpk-top" style="cursor:pointer" onclick="accBuka('+jsArg(r)+')"><b>'+esc(r)+'</b><span style="font-size:10.5px;color:var(--muted)">'+n+' menu '+(buka?'▾':'▸')+'</span></div>'+
-        (buka?('<div>'+ACCESS_FEATURES.map(function(f){return chip(!!A[f[0]],false,'accEdit(\''+r+'\',\''+f[0]+'\',this.checked)',f[1]);}).join('')+'</div>'+
+        (buka?('<div>'+ACCESS_FEATURES.map(function(f){return chip(r==='Holding'||!!A[f[0]],r==='Holding','accEdit(\''+r+'\',\''+f[0]+'\',this.checked)',f[1]);}).join('')+'</div>'+
           '<div class="hpk-l" style="margin-top:9px">Bagian Master data</div><div>'+MSEC.map(function(sx){var on=(r==='Holding')||!!(M.msec&&M.msec[r]&&M.msec[r][sx[0]]);
-            return chip(on,r==='Holding','msecEdit(\''+r+'\',\''+sx[0]+'\',this.checked)',sx[1]);}).join('')+'</div>'):'')+'</div>';}).join('')+'</div>';}
+            return chip(on,r==='Holding','msecEdit(\''+r+'\',\''+sx[0]+'\',this.checked)',sx[1]);}).join('')+'</div>'):'')+'</div>';}).join('')+aksesOrangBlok(true)+'</div>';}
 function jabatanSel(i,u,hp){
   if(hp){var LH=jabatanList(u);return '<div>'+ROLES.map(function(r){var on=LH.indexOf(r)>=0;
     return '<label class="hpk-chip'+(on?' on':'')+'"><input type="checkbox" '+(on?'checked':'')+' onchange="jabatanToggle('+i+',\''+r+'\',this.checked)">'+esc(r)+'</label>';}).join('')+'</div>';}
@@ -10362,13 +10362,69 @@ function mentionSiap(pic){
 
 /* boleh kalau SALAH SATU jabatannya boleh */
 function canRole(r,f){
+  if(r==='Holding')return true;   // patch260: Holding = admin, selalu penuh
   var m=ST.master&&ST.master.access;if(!m||!m[r])return true;
   var v=m[r][f];
   if(v===undefined){if(!_defAcc)_defAcc=defAccess();var d=_defAcc[r];return d?!!d[f]:false;}
   return !!v;}
 function can(f){
   var R=myRoles();if(!R.length)return true;
+  if(R.indexOf('Holding')<0){var o=aksesOrangDia();
+    if(o){if(typeof o[f]==='boolean')return o[f];
+      if(f==='master'&&Object.keys(o).some(function(k){return k.indexOf('m_')===0&&o[k]===true;}))return true;}}
   return R.some(function(r){return canRole(r,f);});}
+/* patch260 (9 Des): pengecualian akses PER NAMA. Dasar tetap jabatan; ST.master.aksesOrang[username] hanya menyimpan
+   yang BEDA dari jabatannya: {fitur:true/false, 'm_'+bagian Master:true/false}. Holding tak bisa diberi pengecualian. */
+function aksesKunci(u){return String((u&&typeof u==='object')?(u.username||''):(u||'')).trim().toLowerCase();}
+function aksesOrangPeta(){if(!ST.master)return {};var P=ST.master.aksesOrang;if(!P||typeof P!=='object'||Array.isArray(P))P=ST.master.aksesOrang={};return P;}
+function aksesOrangDia(){var k=aksesKunci(ST.userName);if(!k||!ST.master)return null;var P=ST.master.aksesOrang||{},o=P[k];
+  return (o&&typeof o==='object'&&!Array.isArray(o))?o:null;}
+function secDariJabatan(R,s){var m=(ST.master&&ST.master.msec)||{};return R.some(function(r){return r==='Holding'||!!(m[r]&&m[r][s]);});}
+function aksesBawaanOrang(u,key){var R=jabatanList(u);if(R.indexOf('Holding')>=0)return true;
+  if(key.indexOf('m_')===0)return secDariJabatan(R,key.slice(2));
+  return R.some(function(r){return canRole(r,key);});}
+function aksesOrangNilai(u,key){var o=aksesOrangPeta()[aksesKunci(u)];if(o&&typeof o[key]==='boolean')return o[key];return aksesBawaanOrang(u,key);}
+function aksesOrangSet(i,key,v){if(!punyaRole('Holding')){alert('Hanya Holding yang mengatur hak akses.');render();return;}
+  var u=((ST.master&&ST.master.users)||[])[i];if(!u)return;var k=aksesKunci(u);
+  if(!k){alert('Isi username akun ini dulu.');render();return;}
+  if(jabatanList(u).indexOf('Holding')>=0){alert('Holding selalu penuh.');render();return;}
+  var P=aksesOrangPeta(),o=P[k];if(!o||typeof o!=='object')o=P[k]={};
+  if(!!v===aksesBawaanOrang(u,key))delete o[key];else o[key]=!!v;
+  if(!Object.keys(o).length)delete P[k];
+  saveMaster();render();}
+function aksesOrangReset(i){if(!punyaRole('Holding'))return;var u=((ST.master&&ST.master.users)||[])[i];if(!u)return;
+  var P=aksesOrangPeta(),k=aksesKunci(u);if(!P[k])return;
+  if(!confirm('Kembalikan akses '+(u.namaLengkap||u.username)+' ke bawaan jabatannya?'))return;delete P[k];saveMaster();render();}
+function aksesOrangKolom(){return ACCESS_FEATURES.filter(function(f){return f[0]!=='master';}).map(function(f){return [f[0],f[1],'menu'];})
+  .concat(MSEC.map(function(s){return ['m_'+s[0],s[1],'master'];}));}
+function aksesOrangBlok(hp){var U=(ST.master&&ST.master.users)||[],P=aksesOrangPeta(),K=aksesOrangKolom();
+  var idx=U.map(function(u,i){return i;}).filter(function(i){var u=U[i];return u&&u.aktif!==false&&aksesKunci(u);});
+  var judul='<div style="font-weight:800;font-size:11px;margin:18px 0 5px">Pengecualian per nama</div>'+
+    '<div style="font-size:10.5px;color:var(--muted);margin-bottom:8px">Dasarnya ikut jabatan (tabel di atas). Ubah centang di sini hanya untuk orang yang perlu <b>beda</b> dari jabatannya: '+
+    '<span style="background:#e4e0fa;padding:0 5px;border-radius:4px">kotak berwarna</span> = pengecualian; ↺ mengembalikan ke bawaan jabatan. Holding selalu penuh.</div>';
+  if(!idx.length)return judul+'<div style="font-size:11px;color:var(--muted)">Belum ada akun aktif.</div>';
+  if(hp){var B=ST._aoBuka;
+    return judul+idx.map(function(i){var u=U[i],k=aksesKunci(u),o=P[k]||{},hold=jabatanList(u).indexOf('Holding')>=0,n=Object.keys(o).length,buka=B===k;
+      var chip=function(c){var on=aksesOrangNilai(u,c[0]),ex=typeof o[c[0]]==='boolean';
+        return '<label class="hpk-chip'+(on?' on':'')+'"'+(ex?' style="outline:2px solid #8f84e6"':'')+'><input type="checkbox" '+(on?'checked':'')+(hold?' disabled':'')+' onchange="aksesOrangSet('+i+','+jsArg(c[0])+',this.checked)">'+esc(c[1])+'</label>';};
+      return '<div class="hpk" data-f="aoHP" style="border-left-width:1px"><div class="hpk-top" style="cursor:pointer" onclick="ST._aoBuka=(ST._aoBuka==='+jsArg(k)+'?\'\':'+jsArg(k)+');render()"><b>'+esc(u.namaLengkap||u.username)+'</b>'+
+        '<span style="font-size:10.5px;color:var(--muted)">'+(hold?'selalu penuh':(n?n+' pengecualian':'ikut jabatan'))+' '+(buka?'▾':'▸')+'</span></div>'+
+        (buka?('<div style="font-size:10px;color:var(--muted);margin:2px 0 6px">'+esc(jabatanList(u).join(', '))+'</div><div class="hpk-l">Menu</div><div>'+K.filter(function(c){return c[2]==='menu';}).map(chip).join('')+'</div>'+
+          '<div class="hpk-l" style="margin-top:9px">Bagian Master data</div><div>'+K.filter(function(c){return c[2]==='master';}).map(chip).join('')+'</div>'+
+          (n&&!hold?'<button class="btn ghost sm" style="margin-top:8px" onclick="aksesOrangReset('+i+')">↺ Kembalikan ke jabatan</button>':'')):'')+'</div>';}).join('');}
+  var nM=K.filter(function(c){return c[2]==='menu';}).length,nS=K.length-nM;
+  var th='<th style="text-align:center;font-size:8.5px;white-space:normal;line-height:1.2;padding:6px 2px;word-break:normal;hyphens:auto">';
+  return judul+'<div class="xscroll"><table class="rtable" data-f="aksesOrang" style="table-layout:fixed;min-width:'+(170+K.length*70+40)+'px"><thead>'+
+    '<tr><th rowspan="2" style="width:170px;position:sticky;left:0;z-index:2;background:var(--panel)">Nama</th><th colspan="'+nM+'" style="text-align:center;font-size:9.5px">MENU</th><th colspan="'+nS+'" style="text-align:center;font-size:9.5px;border-left:2px solid var(--line)">BAGIAN MASTER DATA</th><th rowspan="2" style="width:40px"></th></tr>'+
+    '<tr>'+K.map(function(c,j){return th.replace('<th style="','<th style="'+(j===nM?'border-left:2px solid var(--line);':''))+esc(c[1])+'</th>';}).join('')+'</tr></thead><tbody>'+
+    idx.map(function(i){var u=U[i],k=aksesKunci(u),o=P[k]||{},hold=jabatanList(u).indexOf('Holding')>=0,n=Object.keys(o).length;
+      return '<tr><td style="position:sticky;left:0;z-index:1;background:var(--panel)"><b>'+esc(u.namaLengkap||u.username)+'</b><div style="font-size:9.5px;color:var(--muted);line-height:1.3">'+esc(jabatanList(u).join(', ')||'— tanpa jabatan')+
+        (n&&!hold?' · <span style="color:#5b4fc4;font-weight:700">'+n+' pengecualian</span>':'')+'</div></td>'+
+        K.map(function(c,j){var on=hold||aksesOrangNilai(u,c[0]),ex=!hold&&typeof o[c[0]]==='boolean',bw=hold||aksesBawaanOrang(u,c[0]);
+          return '<td style="text-align:center;'+(j===nM?'border-left:2px solid var(--line);':'')+(ex?'background:#e4e0fa':'')+'" title="'+(hold?'Holding selalu penuh':(ex?('pengecualian — jabatannya: '+(bw?'boleh':'tidak')):'ikut jabatan'))+'">'+
+            '<input type="checkbox" '+(on?'checked':'')+(hold?' disabled':'')+' onchange="aksesOrangSet('+i+','+jsArg(c[0])+',this.checked)" style="accent-color:var(--brand)"></td>';}).join('')+
+        '<td>'+(n&&!hold?'<button class="xrow" title="kembalikan ke bawaan jabatan" onclick="aksesOrangReset('+i+')">↺</button>':'')+'</td></tr>';}).join('')+
+    '</tbody></table></div>';}
 /* ---- akses PER SEKSI master data ---- */
 /* ---- operator live service (Event Management) ---- */
 const OP_JOBS=['Operator utama','Assist'];
@@ -11260,11 +11316,10 @@ function venRingkasTabel(idx,V,actCell){
       '<td>'+sel(i,'tipe',TO,r.tipe||'')+'</td>'+
       '<td><input class="pin" value="'+esc(r.jenisAis||'')+'" placeholder="Jenis di AIS" onchange="mEdit(\'vendors\','+i+',\'jenisAis\',this.value)"></td>'+
       '<td>'+sel(i,'cogs',CG,r.cogs||'')+'</td>'+
-      venAisCell(r)+
       '<td class="vr-aksi"><button class="btn ghost sm" onclick="venDetail('+i+')">✎ detail</button></td>'+
       actCell('vendors',i,r)+'</tr>';}).join('');
-  return '<div class="xscroll"><table class="rtable ven-ringkas"><colgroup><col><col style="width:58px"><col style="width:96px"><col style="width:124px"><col style="width:124px"><col style="width:118px"><col style="width:60px"><col style="width:84px"><col style="width:72px"></colgroup>'+
-    '<thead><tr><th>Nama</th><th style="text-align:center">Dipakai</th><th>Terakhir dipakai</th><th>Tipe</th><th>Jenis di AIS</th><th>COGS Type</th><th>AIS</th><th></th><th></th></tr></thead><tbody>'+baris+'</tbody></table></div>';}
+  return '<div class="xscroll"><table class="rtable ven-ringkas"><colgroup><col><col style="width:58px"><col style="width:96px"><col style="width:124px"><col style="width:124px"><col style="width:118px"><col style="width:84px"><col style="width:72px"></colgroup>'+
+    '<thead><tr><th>Nama</th><th style="text-align:center">Dipakai</th><th>Terakhir dipakai</th><th>Tipe</th><th>Jenis di AIS</th><th>COGS Type</th><th></th><th></th></tr></thead><tbody>'+baris+'</tbody></table></div>';}
 function venDetail(i){var r=(ST.master.vendors||[])[i];if(!r)return;
   var B=listArr('bank');if(r.bank&&B.indexOf(r.bank)<0)B=[r.bank].concat(B);
   askForm({judul:'Detail vendor — '+(r.nama||''),sub:'Termin bayar diatur lewat tautan "termin" di bawah nama vendor.',fields:[
@@ -11279,54 +11334,15 @@ function venPakaiCell(r){var p=vendorPakaiPeta()[String(r.nama||'').trim().toLow
 function venAisBersih(x){x=String(x==null?'':x).replace(/[\t\r\n]+/g,' ').trim();return x||'-';}
 function venAisBaris(v){return [venAisBersih(v.nama),venAisBersih(v.jenisAis||(v.tipe?tipeLabel(v.tipe):'')),venAisBersih(v.alamat),venAisBersih(v.hp),
   venAisBersih(v.kontak),venAisBersih([v.bank,v.rek].filter(function(x){return x&&x!=='-';}).join(' ')),venAisBersih(v.cogs)];}
-function venAisStatus(v){if(!v||!String(v.nama||'').trim())return 'sama';if(!v._aisRow)return 'baru';return v._aisRow===venAisBaris(v).join('\t')?'sama':'berubah';}
-function venAisCell(r){var s=venAisStatus(r);
-  return '<td style="font-size:10px;font-weight:800;color:'+(s==='baru'?'var(--ok)':(s==='berubah'?'var(--warn)':'var(--muted)'))+'">'+(s==='sama'?'✓ sama':s)+'</td>';}
-function venAisSalin(semua){
+/* patch260 (9 Des): tombol Salin untuk AIS, status AIS & impor sekali dari AIS dihapus (user: AIS tak diisi manual lagi).
+   Salin semua tetap: daftar vendor sebagai teks bertab untuk ditempel di spreadsheet mana pun. */
+function venSalinSemua(){
   var V=((ST.master&&ST.master.vendors)||[]).filter(function(v){return String(v.nama||'').trim();});
-  var L=semua?V:V.filter(function(v){return venAisStatus(v)!=='sama';});
-  if(!L.length){alert('Tak ada vendor baru / berubah — AIS sudah sama.');return;}
-  var tsv=L.map(function(v){return venAisBaris(v).join('\t');}).join('\n');
-  var baru=L.filter(function(v){return venAisStatus(v)==='baru';}).map(function(v){return v.nama;}),ubah=L.filter(function(v){return venAisStatus(v)==='berubah';}).map(function(v){return v.nama;});
-  var tandai=function(){L.forEach(function(v){v._aisRow=venAisBaris(v).join('\t');stampRow(v);});saveMaster();render();};
-  var lanjut=function(){
-    var pesan=semua?('Tersalin: '+L.length+' vendor, urutan kolom AIS m2 S–Y.\n\nDi AIS: kosongkan blok S5:Y lama dulu, lalu tempel di S5.')
-      :('Tersalin: '+L.length+' vendor, urutan kolom AIS m2 S–Y.'+(baru.length?('\n\nBaru ('+baru.length+') → tempel di baris kosong pertama di bawah daftar m2:\n• '+baru.slice(0,12).join('\n• ')):'')+
-        (ubah.length?('\n\nBerubah ('+ubah.length+') → ganti baris vendor ini di m2:\n• '+ubah.slice(0,12).join('\n• ')):''));
-    if(confirm(pesan+'\n\nOK = sudah ditempel di AIS (tandai sama). Batal = belum.'))tandai();};
-  try{navigator.clipboard.writeText(tsv).then(lanjut,function(){prompt('Salin teks ini (Ctrl+C), lalu tempel di AIS m2:',tsv);lanjut();});}
-  catch(e){prompt('Salin teks ini (Ctrl+C), lalu tempel di AIS m2:',tsv);lanjut();}}
-/* impor sekali dari AIS: berkas AIS hanya DIBACA (sheet m2 S–Y); vendor baru ditambah, kolom HUB yang kosong dilengkapi */
-function venAisDariBaris(b){var g=function(j){var x=String(b[j]==null?'':b[j]).trim();return (x==='-'||/^none$/i.test(x))?'':x;};
-  var rek=g(23),bank='',B=listArr('bank');
-  B.forEach(function(nm){if(!bank&&nm&&rek.toLowerCase().indexOf(String(nm).toLowerCase())===0){bank=nm;rek=rek.slice(nm.length).replace(/^[\s:.-]+/,'');}});
-  var cg=String(b[24]==null?'':b[24]).trim();   // COGS None dibawa apa adanya (patch234)
-  return {nama:g(18),jenisAis:g(19),alamat:g(20),hp:g(21),kontak:g(22),bank:bank,rek:rek,cogs:/^none$/i.test(cg)?'None':g(24)};}
-function venAisGabung(rows){var V=ST.master.vendors=ST.master.vendors||[],lap={baru:0,isi:0,lewat:0,cocok:0};
-  rows.forEach(function(b){var a=venAisDariBaris(b);if(!a.nama||/^vendor list$/i.test(a.nama)){lap.lewat++;return;}
-    var v=V.find(function(x){return String(x.nama||'').trim().toLowerCase()===a.nama.toLowerCase();});
-    var asli=venAisBaris({nama:a.nama,jenisAis:a.jenisAis,alamat:a.alamat,hp:a.hp,kontak:a.kontak,bank:a.bank,rek:a.rek,cogs:a.cogs}).join('\t');   // patch237: isi AIS apa adanya
-    if(!v){v={nama:a.nama,tipe:'',jenisAis:a.jenisAis,alamat:a.alamat,hp:a.hp,kontak:a.kontak,bank:a.bank,rek:a.rek,cogs:a.cogs,aktif:true,dari:'AIS'};
-      v._aisRow=asli;V.push(stampRow(v));lap.baru++;return;}
-    if(v._aisRow!==asli){v._aisRow=asli;stampRow(v);}lap.cocok++;
-    var ubah=false;['jenisAis','alamat','hp','kontak','bank','rek','cogs'].forEach(function(f){var cur=String(v[f]==null?'':v[f]).trim();if((!cur||cur==='-')&&a[f]){v[f]=a[f];ubah=true;}});
-    if(ubah){stampRow(v);lap.isi++;}});
-  return lap;}
-function venAisImpor(){
-  if(!(ST.user==='Holding'||canSec('vendors'))){alert('Hanya pemegang Master → Vendors.');return;}
-  var inp=document.createElement('input');inp.type='file';inp.accept='.xlsx,.xlsm';
-  inp.onchange=function(){var f=inp.files[0];if(!f)return;var fr=new FileReader();dzProgres('membaca berkas AIS…');
-    fr.onload=function(){xlsxBaca(fr.result).then(function(lembar){dzProgres('');
-      var m2=lembar.find(function(l){return String(l.nama).trim().toLowerCase()==='m2';});
-      if(!m2){alert('Sheet "m2" tak ditemukan — pilih berkas AIS Rove Gift.xlsx.');return;}
-      var mulai=m2.baris.findIndex(function(b){return /^vendor list$/i.test(String(b[18]||'').trim());});
-      var rows=m2.baris.slice(mulai>=0?mulai+1:0).filter(function(b){return String(b[18]||'').trim();});
-      if(!rows.length){alert('Daftar vendor (m2 kolom S) kosong.');return;}
-      var lap=venAisGabung(rows);ST.master.venAisImpor={tgl:nowStr(),oleh:(ST.userName||ST.user||'-'),n:rows.length};saveMaster();render();
-      alert('✓ Impor vendor dari AIS selesai (berkas AIS tidak diubah).\n\n• '+lap.baru+' vendor baru ditambahkan\n• '+lap.cocok+' vendor yang sudah ada dicocokkan ('+lap.isi+' dilengkapi kolom kosongnya)\n• '+lap.lewat+' baris dilewati\n\nIsi yang sudah ada di HUB tidak ditimpa. Lengkapi kolom Tipe untuk vendor baru supaya muncul di pilihan order yang tepat.');
-    },function(e){dzProgres('');alert('Berkas tak terbaca: '+e.message);});};
-    fr.readAsArrayBuffer(f);};
-  unggahMulai(inp);}
+  if(!V.length){alert('Belum ada vendor.');return;}
+  var tsv=['Nama\tJenis\tAlamat\tHP\tKontak\tBank & rekening\tCOGS'].concat(V.map(function(v){return venAisBaris(v).join('\t');})).join('\n');
+  var selesai=function(){alert('Tersalin: '+V.length+' vendor (dengan baris judul). Tempel di spreadsheet.');};
+  try{navigator.clipboard.writeText(tsv).then(selesai,function(){prompt('Salin teks ini (Ctrl+C):',tsv);});}
+  catch(e){prompt('Salin teks ini (Ctrl+C):',tsv);}}
 function svcVendors(){return ((ST.master&&ST.master.vendors)||[]).filter(function(v){return vendorAktif(v)&&(v.tipe==='Live Service'||v.cogs==='Service');});}
 /* Tarif resmi operator ini di Master → Operator. 0 = belum diisi. */
 function opTarifMaster(nama){
@@ -11703,7 +11719,9 @@ function jasaTeknik(nama){
 function jasaAda(nama){return jasaAll().some(function(x){return x.nama===nama;});}
 function jasaByJenis(j){return jasaAll().filter(function(x){return x.jenis===j;}).map(function(x){return x.nama;});}
 function defMsec(){var a={};ROLES.forEach(function(r){a[r]={};MSEC.forEach(function(s){a[r][s[0]]=(r==='Holding')||((MSEC_OWNER[s[0]]||[]).indexOf(r)>=0);});});return a;}
-function canSec(s){if(ST.user==='Holding')return true;var m=ST.master&&ST.master.msec;if(!m||!m[ST.user])return false;return !!m[ST.user][s];}
+function canSec(s){var R=myRoles();if(ST.user==='Holding'||R.indexOf('Holding')>=0)return true;
+  var o=aksesOrangDia();if(o&&typeof o['m_'+s]==='boolean')return o['m_'+s];
+  return secDariJabatan(R.length?R:[ST.user],s);}   // patch260: gabungan semua jabatan + pengecualian per nama
 function mySecs(){return MSEC.filter(function(s){return canSec(s[0]);});}
 function msecEdit(role,s,v){if(role==='Holding'){alert('Akses Holding tidak bisa diubah (biar sistem tak terkunci).');render();return;}
   if(!ST.master.msec)ST.master.msec=defMsec();if(!ST.master.msec[role])ST.master.msec[role]={};
@@ -11757,7 +11775,7 @@ function delApprove(sec,i){if(ST.user!=='Holding')return;var r=ST.master[sec][i]
   ST.master[sec].splice(i,1);saveMaster();render();}
 function delReject(sec,i){if(ST.user!=='Holding')return;var r=ST.master[sec][i];if(!r||!r._del)return;
   delete r._del;stampRow(r);saveMaster();render();}
-function accEdit(role,f,v){if(role==='Holding'&&f==='master'&&!v){alert('Akses Master data untuk Holding tidak bisa dimatikan (biar tidak terkunci).');v=true;}if(!ST.master.access[role])ST.master.access[role]={};ST.master.access[role][f]=v;saveMaster();render();}
+function accEdit(role,f,v){if(role==='Holding'){alert('Holding selalu penuh — aksesnya tidak bisa diubah.');render();return;}if(!ST.master.access[role])ST.master.access[role]={};ST.master.access[role][f]=v;saveMaster();render();}
 function defShipping(){return [{layanan:'Regular',lama:'2-3 Days',ekspedisi:'JNE',kota:'Jakarta',tarif:9000},{layanan:'Regular',lama:'2-3 Days',ekspedisi:'JNE',kota:'Surabaya',tarif:11000},{layanan:'Regular',lama:'2-3 Days',ekspedisi:'JNE',kota:'Bandung',tarif:12000},{layanan:'Regular',lama:'2-3 Days',ekspedisi:'JNE',kota:'Denpasar',tarif:18000},{layanan:'Regular',lama:'2-3 Days',ekspedisi:'Paxel',kota:'Jakarta',tarif:12000},{layanan:'Regular',lama:'2-3 Days',ekspedisi:'Paxel',kota:'Surabaya',tarif:10000},{layanan:'Regular',lama:'2-3 Days',ekspedisi:'Travel',kota:'Denpasar',tarif:20000}];}
 function defJenis(){return [{label:'Wedding',code:'w'},{label:'Corporate',code:'c'},{label:'Others',code:'o'}];}
 function listArr(k){var L=(ST.master[k]||[]).map(function(x){return x.v;}).filter(Boolean);if(k==='cogs'&&L.indexOf('None')<0)L.push('None');return L;}
@@ -12755,13 +12773,13 @@ function renderMaster(){
   /* table-layout:fixed — tanpa ini lebar kolom mengikuti isi terpanjang,
      jadi tabel melar dan halaman minta digeser kanan-kiri. */
   const tbl=(sec,cols,rows,idx)=>`<table class="rtable" style="table-layout:fixed"><thead><tr><th style="width:24px"></th>${cols.map(c=>`<th${c[2]==='img'?' style="width:80px;font-size:9px"':(c[2]==='terminpilih'?' style="width:150px"':'')}>${c[1]}</th>`).join('')}<th style="width:120px;font-size:9px">Diubah</th><th style="width:60px"></th></tr></thead>
-    <tbody>${rows.map((r,n)=>{const i=idx?idx[n]:n;return `<tr ondragover="mSeretLewat(event)" ondrop="mSeretJatuh('${sec}',${i},event)"${r&&r._del?' style="opacity:.55;background:var(--warn-bg)"':''}><td draggable="true" ondragstart="mSeretMulai('${sec}',${i},event)" style="cursor:grab;color:var(--muted);text-align:center;font-size:12px;user-select:none" title="seret untuk mengubah urutan">⣿</td>${cols.map(c=>{if(c[2]==='img')return mImgCell(sec,i,r);if(c[2]==='tekpilih')return tekListCell(i,r);if(c[2]==='venpilih')return venListCell(i,r);if(c[2]==='terminpilih')return vterminCell(i,r);if(c[2]==='venaktif')return '<td style="text-align:center"><input type="checkbox" '+(vendorAktif(r)?'checked':'')+' title="hilangkan centang bila vendor ini sudah tak dipakai" onchange="mEdit(\''+sec+'\','+i+',\'aktif\',this.checked)" style="accent-color:var(--brand)"></td>';if(c[2]==='venpakai')return venPakaiCell(r);if(c[2]==='venais')return venAisCell(r);if(Array.isArray(c[2]))return '<td><select class="pin" onchange="mEdit(\''+sec+'\','+i+',\''+c[0]+'\',this.value)">'+c[2].map(function(op){var v=Array.isArray(op)?op[0]:op,l=Array.isArray(op)?op[1]:op;return '<option value="'+esc(v)+'" '+(r[c[0]]===v?'selected':'')+'>'+esc(l)+'</option>';}).join('')+'</select></td>';var mny=c[2]==='money',num=c[2]==='number';
+    <tbody>${rows.map((r,n)=>{const i=idx?idx[n]:n;return `<tr ondragover="mSeretLewat(event)" ondrop="mSeretJatuh('${sec}',${i},event)"${r&&r._del?' style="opacity:.55;background:var(--warn-bg)"':''}><td draggable="true" ondragstart="mSeretMulai('${sec}',${i},event)" style="cursor:grab;color:var(--muted);text-align:center;font-size:12px;user-select:none" title="seret untuk mengubah urutan">⣿</td>${cols.map(c=>{if(c[2]==='img')return mImgCell(sec,i,r);if(c[2]==='tekpilih')return tekListCell(i,r);if(c[2]==='venpilih')return venListCell(i,r);if(c[2]==='terminpilih')return vterminCell(i,r);if(c[2]==='venaktif')return '<td style="text-align:center"><input type="checkbox" '+(vendorAktif(r)?'checked':'')+' title="hilangkan centang bila vendor ini sudah tak dipakai" onchange="mEdit(\''+sec+'\','+i+',\'aktif\',this.checked)" style="accent-color:var(--brand)"></td>';if(c[2]==='venpakai')return venPakaiCell(r);if(Array.isArray(c[2]))return '<td><select class="pin" onchange="mEdit(\''+sec+'\','+i+',\''+c[0]+'\',this.value)">'+c[2].map(function(op){var v=Array.isArray(op)?op[0]:op,l=Array.isArray(op)?op[1]:op;return '<option value="'+esc(v)+'" '+(r[c[0]]===v?'selected':'')+'>'+esc(l)+'</option>';}).join('')+'</select></td>';var mny=c[2]==='money',num=c[2]==='number';
        /* 'datalist:nama' = ketik bebas, tapi nilai yang sudah dipakai muncul sebagai saran */
        var dl=(typeof c[2]==='string'&&c[2].slice(0,9)==='datalist:')?c[2].slice(9):'';
        return '<td><input class="pin'+(mny?' n money':(num?' n':''))+'" '+(dl?('list="'+dl+'" '):'')+(mny?'inputmode="numeric" ':(num?'type="number" ':''))+'value="'+(mny?moneyInp(r[c[0]]):esc(r[c[0]]))+'" onchange="'+(mny?'mEditM':'mEdit')+'(\''+sec+'\','+i+',\''+c[0]+'\',this.value)" placeholder="'+esc(c[1])+'"></td>';}).join('')}<td style="font-size:9px;color:var(--muted)">${fmtStamp(r)}</td>${actCell(sec,i,r)}</tr>`;}).join('')}</tbody></table>`;
   const SEC={
    users:isHP()?usersHP():`<div class="rcard" style="max-width:1060px"><h3>Users / Akun (${M.users.length})</h3>
-     <div style="font-size:10.5px;color:var(--muted);margin-bottom:9px">Akun login. Akses ditentukan <b>jabatan</b>, bukan nama. <b>Satu orang boleh lebih dari satu jabatan</b> — akses, tugas, dan checklist jadi gabungan semuanya. (Prototype: password tersimpan lokal — ganti mekanisme aman saat backend.)</div>
+     <div style="font-size:10.5px;color:var(--muted);margin-bottom:9px">Akun login. Akses dasar mengikuti <b>jabatan</b>; orang yang perlu beda diatur di <b>Hak akses → Pengecualian per nama</b>. <b>Satu orang boleh lebih dari satu jabatan</b> — akses, tugas, dan checklist jadi gabungan semuanya. (Prototype: password tersimpan lokal — ganti mekanisme aman saat backend.)</div>
      <div class="xscroll"><table class="rtable" style="table-layout:fixed"><thead><tr><th style="width:118px">Username</th><th style="width:126px">Password</th><th>Jabatan (boleh lebih dari satu)</th><th style="width:150px">Nama lengkap</th><th style="width:170px">Tanda tangan</th><th style="width:54px;text-align:center" title="urutan kotak &quot;Disetujui oleh&quot; di dokumen PO (1–4); kosong = tak ikut">TTD PO</th><th style="width:46px;text-align:center">Aktif</th><th style="width:38px"></th></tr></thead>
      <tbody>${M.users.map((u,i)=>`<tr><td><input class="pin" value="${esc(u.username)}" onchange="mEdit('users',${i},'username',this.value)" placeholder="username"></td>
        <td><input class="pin" type="password" value="" onchange="setUserPw(${i},this.value)" placeholder="${u.pwHash?'•••• (isi utk ganti)':'set password'}"></td>
@@ -12773,15 +12791,15 @@ function renderMaster(){
        <td><button class="xrow" onclick="mDel('users',${i})">✕</button></td></tr>`).join('')}</tbody></table></div>
      <button class="btn ghost sm" style="margin-top:9px" onclick="mAdd('users')">＋ Tambah akun</button></div>`,
    access:isHP()?accessHP():`<div class="rcard" style="max-width:1160px"><h3>Hak akses per jabatan</h3>
-     <div style="font-size:10.5px;color:var(--muted);margin-bottom:9px">Centang menu yang boleh diakses tiap jabatan — langsung berlaku.</div>
+     <div style="font-size:10.5px;color:var(--muted);margin-bottom:9px">Centang menu yang boleh diakses tiap jabatan — langsung berlaku. Holding selalu penuh. Orang yang perlu beda dari jabatannya: atur di <b>Pengecualian per nama</b> di bawah.</div>
      ${discordRoleBlok()}
      <div class="xscroll"><table class="rtable" style="table-layout:fixed"><thead><tr><th style="width:118px">Jabatan</th>${ACCESS_FEATURES.map(f=>`<th style="text-align:center;font-size:9px;white-space:normal;line-height:1.2;padding:6px 3px;overflow-wrap:anywhere">${f[1]}</th>`).join('')}</tr></thead>
-       <tbody>${ROLES.map(r=>`<tr><td style="font-weight:700">${r}</td>${ACCESS_FEATURES.map(f=>`<td style="text-align:center"><input type="checkbox" ${(M.access[r]&&M.access[r][f[0]])?'checked':''} onchange="accEdit('${r}','${f[0]}',this.checked)" style="accent-color:var(--brand)"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+       <tbody>${ROLES.map(r=>`<tr><td style="font-weight:700">${r}</td>${ACCESS_FEATURES.map(f=>`<td style="text-align:center"><input type="checkbox" ${(r==='Holding'||(M.access[r]&&M.access[r][f[0]]))?'checked':''} ${r==='Holding'?'disabled title="Holding selalu penuh"':''} onchange="accEdit('${r}','${f[0]}',this.checked)" style="accent-color:var(--brand)"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
      <div style="font-weight:800;font-size:11px;margin:16px 0 5px">Akses per bagian Master data</div>
      <div style="font-size:10.5px;color:var(--muted);margin-bottom:8px">Tiap jabatan hanya melihat bagian yang dicentang. Holding selalu penuh. Menu “Master data” muncul otomatis bila punya minimal satu centang.</div>
      <div class="xscroll"><table class="rtable" style="table-layout:fixed"><thead><tr><th style="width:118px">Jabatan</th>${MSEC.map(s=>`<th style="text-align:center;font-size:9px;white-space:normal;line-height:1.2;padding:6px 3px;overflow-wrap:anywhere">${s[1]}</th>`).join('')}</tr></thead>
        <tbody>${ROLES.map(r=>`<tr><td style="font-weight:700">${r}</td>${MSEC.map(s=>{var on=(r==='Holding')||((M.msec&&M.msec[r]&&M.msec[r][s[0]])?true:false);
-         return `<td style="text-align:center"><input type="checkbox" ${on?'checked':''} ${r==='Holding'?'disabled title="Holding selalu penuh"':''} onchange="msecEdit('${r}','${s[0]}',this.checked)" style="accent-color:var(--brand)"></td>`;}).join('')}</tr>`).join('')}</tbody></table></div></div>`,
+         return `<td style="text-align:center"><input type="checkbox" ${on?'checked':''} ${r==='Holding'?'disabled title="Holding selalu penuh"':''} onchange="msecEdit('${r}','${s[0]}',this.checked)" style="accent-color:var(--brand)"></td>`;}).join('')}</tr>`).join('')}</tbody></table></div>${aksesOrangBlok()}</div>`,
    opts:(function(){
      /* 17 daftar opsi terlalu panjang kalau ditumpuk — dikelompokkan per tab
         menurut di mana pilihannya dipakai. */
@@ -12891,19 +12909,19 @@ function renderMaster(){
      if(urut==='nama')idx.sort(function(a,b){return String(V[a].nama||'').localeCompare(String(V[b].nama||''));});
      else if(urut==='baru')idx.sort(function(a,b){return String(kp(V[b]).last).localeCompare(String(kp(V[a]).last))||String(V[a].nama||'').localeCompare(String(V[b].nama||''));});
      else if(urut==='sering')idx.sort(function(a,b){return (kp(V[b]).n-kp(V[a]).n)||String(V[a].nama||'').localeCompare(String(V[b].nama||''));});
-     var nAkt=V.filter(vendorAktif).length,nAis=V.filter(function(v){return venAisStatus(v)!=='sama';}).length;
+     var nAkt=V.filter(vendorAktif).length;
      var sc=function(k,l,n){return '<button class="btn '+(stt===k?'':'ghost')+' sm" onclick="ST._venStatus=\''+k+'\';render()">'+l+' <span style="opacity:.7">('+n+')</span></button>';};
      var chip=function(k,n){return '<button class="btn '+(f===k?'':'ghost')+' sm" onclick="venTab(\''+esc(k)+'\')">'+
        esc(k==='ALL'?'Semua':(k==='Tanpa tipe'?k:tipeLabel(k)))+' <span style="opacity:.7">('+n+')</span></button>';};
      return `<div class="rcard"><h3>Vendors (${V.length})</h3>
-     <div style="font-size:10.5px;color:var(--muted);margin-bottom:10px"><b>HUB = daftar induk vendor</b>; AIS (sheet m2 kolom S–Y) ikut lewat 📋 Salin untuk AIS — kolom itu di AIS diisi manual, tak ada rumus yang tertimpa. Vendor ekspedisi / kurir → Tipe <b>Pengiriman</b> (otomatis jadi pilihan ekspedisi di Master → Pengiriman &amp; order); operasional → <b>Non-produk</b>; keduanya tak ditawarkan sebagai vendor produk. Hilangkan centang <b>Dipakai</b> untuk vendor yang sudah tak dipakai: tak ditawarkan lagi di order, tapi tetap ikut ke AIS (PO lama mencarinya). <b>COGS Type</b> mengikuti AIS — menentukan biaya masuk ke Main Product, Packaging, atau Service. Tim live service didaftarkan di sini juga (tipe <b>${esc(tipeLabel('Live Service'))}</b>, COGS <b>Service</b>). Pilihan <b>Tipe</b> &amp; <b>Bank</b> bisa ditambah atau diganti namanya di <b>Opsi form</b> — HUB mengikuti nama yang ada di master.</div>
-     <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px"><button class="btn sm" onclick="venAisSalin(false)"${nAis?'':' disabled'}>📋 Salin untuk AIS — ${nAis} baru / berubah</button><button class="btn ghost sm" onclick="venAisSalin(true)">📋 Salin semua (${V.length})</button>${(ST.master&&ST.master.venAisImpor)?'':'<button class="btn ghost sm" onclick="venAisImpor()" title="sekali jalan — mencocokkan daftar vendor HUB dengan AIS m2; sesudahnya tombol ini hilang">⭳ Impor & cocokkan vendor dari AIS (sekali)</button>'}</div>
+     <div style="font-size:10.5px;color:var(--muted);margin-bottom:10px"><b>HUB = daftar induk vendor</b>. Vendor ekspedisi / kurir → Tipe <b>Pengiriman</b> (otomatis jadi pilihan ekspedisi di Master → Pengiriman &amp; order); operasional → <b>Non-produk</b>; keduanya tak ditawarkan sebagai vendor produk. Hilangkan centang <b>Dipakai</b> untuk vendor yang sudah tak dipakai: tak ditawarkan lagi di order, tapi tetap ikut ke AIS (PO lama mencarinya). <b>COGS Type</b> mengikuti AIS — menentukan biaya masuk ke Main Product, Packaging, atau Service. Tim live service didaftarkan di sini juga (tipe <b>${esc(tipeLabel('Live Service'))}</b>, COGS <b>Service</b>). Pilihan <b>Tipe</b> &amp; <b>Bank</b> bisa ditambah atau diganti namanya di <b>Opsi form</b> — HUB mengikuti nama yang ada di master.</div>
+     <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px"><button class="btn ghost sm" onclick="venSalinSemua()">📋 Salin semua (${V.length})</button></div>
      <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:8px;align-items:center">${sc('aktif','Dipakai',nAkt)}${sc('tidak','Tidak dipakai',V.length-nAkt)}${sc('semua','Semua',V.length)}<label style="margin-left:auto;font-size:10.5px;color:var(--muted)">Urutkan <select class="pin" style="width:auto;font-size:11px;padding:3px 6px" onchange="ST._venUrut=this.value;render()">${[['master','urutan master'],['nama','nama A–Z'],['baru','terakhir dipakai'],['sering','paling sering dipakai']].map(function(o){return '<option value="'+o[0]+'"'+(urut===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')}</select></label></div>
      <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px">${chip('ALL',V.length)}${kat.map(function(k){
        return chip(k,V.filter(function(v){return jenis(v)===k;}).length);}).join('')}</div>
      <div style="display:flex;gap:6px;margin-bottom:8px"><button class="btn ${(ST._venKolom||'ringkas')==='ringkas'?'':'ghost'} sm" onclick="ST._venKolom='ringkas';render()">Ringkas</button><button class="btn ${ST._venKolom==='semua'?'':'ghost'} sm" onclick="ST._venKolom='semua';render()">Semua kolom</button></div>
      ${(idx.length&&(ST._venKolom||'ringkas')==='ringkas')?venRingkasTabel(idx,V,actCell):''}
-     ${(idx.length&&ST._venKolom==='semua')?`<div class="xscroll ven-tbl">${tbl('vendors',[['nama','Nama'],['aktif','Dipakai','venaktif'],['_pakai','Terakhir dipakai','venpakai'],['_ais','AIS','venais'],['tipe','Tipe',tipeOpts()],['jenisAis','Jenis di AIS'],['cogs','COGS Type',listArr('cogs')],['termin','Termin bayar','terminpilih'],['kontak','Contact person'],['hp','No. HP'],['kota','Kota'],['disc','Channel Discord (kosongkan kalau lewat WhatsApp)'],['bank','Bank',listArr('bank')],['rek','No. rekening'],['alamat','Alamat']],idx.map(function(i){return V[i];}),idx)}</div>`:''}
+     ${(idx.length&&ST._venKolom==='semua')?`<div class="xscroll ven-tbl">${tbl('vendors',[['nama','Nama'],['aktif','Dipakai','venaktif'],['_pakai','Terakhir dipakai','venpakai'],['tipe','Tipe',tipeOpts()],['jenisAis','Jenis di AIS'],['cogs','COGS Type',listArr('cogs')],['termin','Termin bayar','terminpilih'],['kontak','Contact person'],['hp','No. HP'],['kota','Kota'],['disc','Channel Discord (kosongkan kalau lewat WhatsApp)'],['bank','Bank',listArr('bank')],['rek','No. rekening'],['alamat','Alamat']],idx.map(function(i){return V[i];}),idx)}</div>`:''}
      ${idx.length?'':'<div style="color:var(--muted);font-size:11px;padding:6px 0">Belum ada vendor pada kategori ini.</div>'}
      <button class="btn ghost sm" style="margin-top:9px" onclick="mAdd('vendors')">＋ Tambah vendor${(f!=='ALL'&&f!=='Tanpa tipe')?(' '+esc(tipeLabel(f))):''}</button>
      ${f!=='ALL'?'<span style="font-size:9.5px;color:var(--muted);margin-left:8px">Vendor baru langsung masuk kategori ini.</span>':''}</div>`;})(),
