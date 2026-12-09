@@ -1144,7 +1144,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261209-151917';
+const VERSI='20261209-155918';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -26131,6 +26131,34 @@ function prodBaru(){
       ST._prodBuka=ST._prodBuka||{};ST._prodBuka[idx]=true;ST._prodKat='*';
       saveMaster();render();
       setTimeout(function(){try{var e=document.querySelector('[data-f="prodEditor"][data-i="'+idx+'"]');if(e)e.scrollIntoView({block:'center'});}catch(x){}},80);}});}
+/* patch264 (9 Des): KATALOG ROVE 2026 — produk yang ada di pricelist Rove 2026 (PDF Classic / reClaimed V1 / reClaimed V2 di
+   Shared Drive) ditandai r.pl26 = {seri, nama, jual:[50,100,300,500 pcs]} = harga jual ke client (termasuk pouch & thank you card).
+   Tampil paling atas di Master Product & pilihan produk order; produk lain (price list Radja, custom client) di kelompok "Produk lain". */
+var PL26_QTY=[50,100,300,500],PL26_SERI=['Classic','Reclaimed V1','Reclaimed V2','Lainnya'];
+function pl26(r){var p=r&&r.pl26;return (p&&typeof p==='object'&&Array.isArray(p.jual))?p:null;}
+function pl26Jual(r,q){var p=pl26(r);if(!p)return 0;q=+q||0;var k=0;for(var j=0;j<PL26_QTY.length;j++)if(q>=PL26_QTY[j])k=j;return +p.jual[k]||0;}
+function pl26Rb(v){v=+v||0;if(v<1000)return String(v);var x=Math.round(v/100)/10;return String(x).replace('.',',')+'rb';}
+function pl26Badge(r){var p=pl26(r);if(!p)return '';
+  return ' <span class="tlabel" data-f="pl26Badge" style="background:#3d4a8a" title="Pricelist Rove 2026 — harga jual '+esc(p.jual.map(pl26Rb).join(' / '))+' (50 / 100 / 300 / 500 pcs)">PL 2026'+(p.seri?(' · '+esc(p.seri)):'')+'</span>';}
+function pl26Urut(L,ambil){ambil=ambil||function(x){return x;};return L.filter(function(x){return !!pl26(ambil(x));}).concat(L.filter(function(x){return !pl26(ambil(x));}));}
+function pl26Sek(t,n,ket){return '<div data-f="pl26Sek" style="font-size:10.5px;font-weight:800;letter-spacing:.4px;color:var(--brand-dark);padding:9px 11px 5px;border-bottom:1px solid var(--line);background:var(--bg)">'+esc(t)+' <span style="font-weight:400;color:var(--muted)">('+n+')'+(ket?(' — '+esc(ket)):'')+'</span></div>';}
+function pl26EdBlok(CT,i){var r=CT[i],p=pl26(r);
+  if(!p)return '<div data-f="pl26Ed" style="font-size:10.5px;color:var(--muted);margin-bottom:8px">Bukan produk pricelist Rove 2026. '+
+    (ST.user==='Holding'?'<a style="cursor:pointer;color:var(--brand);font-weight:700" onclick="pl26Set('+i+',\'baru\')">＋ masukkan ke Katalog Rove 2026</a>':'')+'</div>';
+  var ro=ST.user!=='Holding';
+  return '<div data-f="pl26Ed" style="border:1px solid #c9c4ef;background:#f3f1fd;border-radius:9px;padding:8px 10px;margin-bottom:10px">'+
+    '<b style="font-size:11px">Katalog Rove 2026</b> <span style="font-size:10px;color:var(--muted)">harga jual ke client per pcs, termasuk pouch &amp; thank you card</span>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;align-items:flex-end">'+
+      '<label class="nlbl" style="flex:0 0 130px">Seri<select class="pin" style="margin-top:3px"'+(ro?' disabled':'')+' onchange="pl26Set('+i+',\'seri\',this.value)">'+
+        PL26_SERI.map(function(x){return '<option'+(x===p.seri?' selected':'')+'>'+x+'</option>';}).join('')+'</select></label>'+
+      PL26_QTY.map(function(q,j){return '<label class="nlbl" style="flex:0 0 104px">'+q+' pcs<input class="pin n money" inputmode="numeric" style="margin-top:3px"'+(ro?' disabled':'')+' value="'+moneyInp(p.jual[j])+'" onchange="pl26Set('+i+',\'jual\','+j+',this.value)"></label>';}).join('')+
+      (ro?'':'<button class="btn ghost sm" onclick="pl26Set('+i+',\'keluar\')">keluarkan</button>')+'</div></div>';}
+function pl26Set(i,apa,a,b){var r=((ST.master&&ST.master.catalog)||[])[i];if(!r)return;
+  if(ST.user!=='Holding'){alert('Hanya Holding yang mengatur Katalog Rove 2026.');return;}
+  if(apa==='baru')r.pl26={seri:'Classic',nama:r.name||'',jual:[0,0,0,0]};
+  else if(apa==='keluar'){if(!confirm('Keluarkan "'+(r.name||'')+'" dari Katalog Rove 2026? Harga jualnya ikut dihapus.'))return;delete r.pl26;}
+  else{var p=pl26(r);if(!p)return;if(apa==='seri')p.seri=String(a||'');if(apa==='jual')p.jual[+a]=moneyVal(b);}
+  stampRow(r);saveMaster();render();}
 function prodDaftar(CT){
   var P='hq',CTp=CT;
   var kat=prodKatAktif(),cnt={};CTp.forEach(function(r){var k=prodKat(r);cnt[k]=(cnt[k]||0)+1;});
@@ -26149,17 +26177,20 @@ function prodDaftar(CT){
   if(kat===PROD_KAT_PROYEK&&terselip)h+='<div style="font-size:10.5px;color:var(--brand-dark);background:var(--warn-bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;margin-bottom:9px">'+
     terselip+' produk berjenis Katalog bernama “… for …” — dikelompokkan di sini otomatis. Ubah Jenis-nya ke Custom bila memang produk proyek.</div>';
   var I=[];CT.forEach(function(r,i){if(kat==='*'||prodKat(r)===kat)I.push(i);});
+  I=pl26Urut(I,function(i){return CT[i];});var nPL=I.filter(function(i){return !!pl26(CT[i]);}).length;   // patch264
   h+='<div class="mprod">';
-  I.forEach(function(i){var r=CT[i],buka=!!((ST._prodBuka||{})[i]),W=prodWarnaDaftar(r),H=prodHargaWarna(r);
+  I.forEach(function(i,k){if(nPL&&k===0)h+=pl26Sek('KATALOG ROVE 2026',nPL,'pricelist Classic & reClaimed');
+    if(nPL&&k===nPL)h+=pl26Sek('PRODUK LAIN & CUSTOM CLIENT',I.length-nPL,'price list Radja, produk proyek');
+    var r=CT[i],buka=!!((ST._prodBuka||{})[i]),W=prodWarnaDaftar(r),H=prodHargaWarna(r);
     var uk=r.ukuranTeks||((r.pjg&&r.lbr)?(r.pjg+' x '+r.lbr+(r.tgi?(' x '+r.tgi):'')+' cm'):'');
     h+='<div class="mprod-r'+(r._del?' mprod-del':'')+'" data-f="prodBaris" data-i="'+i+'" onclick="prodBuka('+i+')">'+prodImgKecil(r)+
-      '<div class="mprod-nm"><b>'+esc(r.name||'(tanpa nama)')+'</b>'+((r.jenis||'Katalog')==='Custom'?' <span class="tlabel" style="background:#6a6f8a">Custom</span>':'')+
+      '<div class="mprod-nm"><b>'+esc(r.name||'(tanpa nama)')+'</b>'+pl26Badge(r)+((r.jenis||'Katalog')==='Custom'?' <span class="tlabel" style="background:#6a6f8a">Custom</span>':'')+
         (!prodDijual(r,'au')?' <span class="tlabel" style="background:#6a6f8a">hanya HQ</span>':(!prodDijual(r,'hq')?' <span class="tlabel" style="background:#1c2240">hanya AU</span>':''))+
         ((prodDijual(r,'au')&&String(r.namaAu||'').trim())?('<div class="mgrp-meta">AU: '+esc(r.namaAu)+'</div>'):'')+
         '<div class="mgrp-meta">'+esc(r.material||'—')+'</div></div>'+
       '<div class="mprod-w">'+(W.length?esc(W.slice(0,3).join(', ')+(W.length>3?(' +'+(W.length-3)):'')):'<span class="mgrp-meta">semua warna</span>')+
         (H.length?' <span class="tlabel" style="background:var(--warn)">'+H.length+' harga khusus</span>':'')+'</div>'+
-      '<div class="mprod-uk mgrp-meta">'+esc(uk)+'</div><div class="mprod-rng">'+prodRentang(r.t)+'</div><span class="mgrp-pan">'+(buka?'▾':'▸')+'</span></div>';
+      '<div class="mprod-uk mgrp-meta">'+esc(uk)+'</div><div class="mprod-rng">'+prodRentang(r.t)+(pl26(r)?('<div class="mgrp-meta" data-f="pl26Jual" style="font-weight:700;color:#3d4a8a" title="harga jual pricelist 2026, 50 → 500 pcs">jual '+pl26Rb(pl26(r).jual[0])+'–'+pl26Rb(pl26(r).jual[3])+'</div>'):'')+'</div><span class="mgrp-pan">'+(buka?'▾':'▸')+'</span></div>';
     if(buka)h+=prodEditor(CT,i);});
   return h+'</div>';}
 function prodEditor(CT,i){
@@ -26174,7 +26205,7 @@ function prodEditor(CT,i){
       :'<span style="font-size:9.5px;color:var(--warn);font-weight:700">menunggu Holding</span>')
     :'<button class="btn ghost sm" onclick="mDel(\'catalog\','+i+')">✕ '+(ST.user==='Holding'?'Hapus':'Ajukan hapus')+'</button>';
   var tierHead='<tr><th>Harga</th>'+CATALOG_TIERS.map(function(t){return '<th style="text-align:right;font-size:9px">'+esc(t.label)+'</th>';}).join('')+'<th></th></tr>';
-  return '<div class="mprod-ed" onclick="event.stopPropagation()" data-f="prodEditor" data-i="'+i+'">'+
+  return '<div class="mprod-ed" onclick="event.stopPropagation()" data-f="prodEditor" data-i="'+i+'">'+pl26EdBlok(CT,i)+
     '<div style="display:flex;flex-wrap:wrap;gap:9px;align-items:flex-end">'+
       inp('name','Nama Rove HQ',220)+inp('namaAu','Nama Rove AU',220)+
       '<label class="nlbl" style="flex:0 0 150px">Dijual di<div style="margin-top:6px;font-weight:400;text-transform:none;font-size:11px">'+
@@ -26645,29 +26676,30 @@ function katalogPilihBlok(o){
   if(!(o.type==='Katalog'||o.type==='Mix'))return '';
   var C=catalog().map(function(c,i){return {c:c,i:i};}).filter(function(x){return (x.c.jenis||'Katalog')!=='Custom'&&prodKat(x.c)!==PROD_KAT_PROYEK;});
   if(!C.length)return '';
+  C=pl26Urut(C,function(x){return x.c;});var nPL=C.filter(function(x){return !!pl26(x.c);}).length;   // patch264: Katalog Rove 2026 dulu
   var id=jsArg(o.id),ada=lineProduk(o).length>0,buka=!ada||!!((ST._bkBuka||{})[o.id]);
   var kepala='<button type="button" class="btn '+(buka?'':'ghost ')+'sm" data-f="bkBuka" onclick="bkBuka('+id+')">'+(buka?'▾ ':'＋ ')+'Pilih produk dari katalog</button>';
   if(!buka)return '<div data-f="bkPilih" style="margin-bottom:10px">'+kepala+'</div>';
   var q0=+o.qty||100,dipesan={};lineProduk(o).forEach(function(x){dipesan[String(x.l.produk||'').toLowerCase()]=1;});
   var kel=[];C.forEach(function(x){var k=prodKat(x.c);if(kel.indexOf(k)<0)kel.push(k);});
-  var aktif=ST._bkKel||'*';if(aktif!=='*'&&kel.indexOf(aktif)<0)aktif='*';
+  var aktif=ST._bkKel||(nPL?'★':'*');if(aktif!=='*'&&!(aktif==='★'&&nPL)&&kel.indexOf(aktif)<0)aktif='*';
   var chip=function(k,l2){return '<button type="button" class="btn '+(aktif===k?'':'ghost ')+'sm" data-bk-chip="'+esc(k)+'" onclick="bkKel(this,'+jsArg(k)+')">'+esc(l2)+'</button>';};
   return '<div data-f="bkPilih" style="margin-bottom:12px;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--panel)">'+
     '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+kepala+
       '<input class="pin" data-f="bkCari" style="flex:1 1 170px;max-width:240px" placeholder="cari produk, mis. passport" oninput="bkCari()">'+
       '<label class="nlbl" style="display:flex;align-items:center;gap:6px;margin:0">Jumlah <input class="pin n" type="number" min="1" id="bk_qty_'+esc(o.id)+'" style="width:84px" value="'+q0+'" onchange="bkHargaSegarkan('+id+')"></label>'+
       '<span style="font-size:9.5px;color:var(--muted)">klik produk untuk menambahkannya — HPP mengikuti tingkat jumlah</span></div>'+
-    '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px">'+chip('*','Semua ('+C.length+')')+kel.map(function(k){return chip(k,k);}).join('')+'</div>'+
+    '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px">'+(nPL?chip('★','★ Katalog Rove 2026 ('+nPL+')'):'')+chip('*','Semua ('+C.length+')')+kel.map(function(k){return chip(k,k);}).join('')+'</div>'+
     '<div class="bk-gal" data-f="bkGaleri">'+C.map(function(x){var c=x.c,k=prodKat(c),on=!!dipesan[String(c.name||'').toLowerCase()];
-      return '<div class="bk-tile'+(on?' on':'')+'" data-bk-kel="'+esc(k)+'" data-bk-nama="'+esc(String(c.name||'').toLowerCase())+'" data-bk-i="'+x.i+'"'+
-        (aktif!=='*'&&k!==aktif?' style="display:none"':'')+' onclick="bkTambah('+id+','+x.i+')"><span class="bk-cek">✓</span>'+
+      return '<div class="bk-tile'+(on?' on':'')+'" data-bk-kel="'+esc(k)+'" data-bk-nama="'+esc(String(c.name||'').toLowerCase())+'" data-bk-i="'+x.i+'" data-bk-pl="'+(pl26(c)?1:0)+'"'+
+        ((aktif==='★'?!pl26(c):(aktif!=='*'&&k!==aktif))?' style="display:none"':'')+' onclick="bkTambah('+id+','+x.i+')"><span class="bk-cek">✓</span>'+
         (on?('<span class="bk-batal" data-f="bkBatal" title="batalkan produk ini dari order" onclick="if(window.event)window.event.stopPropagation();bkBatal('+id+','+jsArg(String(c.name||''))+')">✕ batal</span>'):'')+
         '<div class="bk-gb">'+(c.img?imgTag(c.img,'width:100%;height:78px;object-fit:cover',''):'<span style="font:800 18px Georgia,serif;color:#a08a6a">'+esc(String(c.name||'?').split(/\s+/).slice(0,2).map(function(w){return w.charAt(0);}).join('').toUpperCase())+'</span>')+'</div>'+
-        '<div class="bk-tt"><b>'+esc(c.name||'')+'</b>'+esc(k)+'<br><span data-bk-hpp>HPP '+fmt0(catPrice(c,q0))+'</span>/pcs</div></div>';}).join('')+'</div></div>';}
+        '<div class="bk-tt"><b>'+esc(c.name||'')+'</b>'+(pl26(c)?('<span style="color:#3d4a8a;font-weight:700">PL 2026 · '+esc(pl26(c).seri||'')+'</span>'):esc(k))+'<br><span data-bk-hpp>HPP '+fmt0(catPrice(c,q0))+'</span>/pcs'+(pl26(c)?('<br><span data-bk-jual style="color:#3d4a8a">jual '+fmt0(pl26Jual(c,q0))+'</span>'):'')+'</div></div>';}).join('')+'</div></div>';}
 function bkBuka(id){ST._bkBuka=ST._bkBuka||{};var o=ST.orders.find(function(x){return x.id===id;});
   var kini=!lineProduk(o||{}).length||!!ST._bkBuka[id];ST._bkBuka[id]=!kini;render();}
 function bkFilter(){var q=String(((document.querySelector('[data-f="bkCari"]')||{}).value)||'').toLowerCase().trim(),k=ST._bkKel||'*';
-  [].forEach.call(document.querySelectorAll('[data-bk-nama]'),function(t){var ok=(!q||t.getAttribute('data-bk-nama').indexOf(q)>=0)&&(k==='*'||t.getAttribute('data-bk-kel')===k);t.style.display=ok?'':'none';});}
+  [].forEach.call(document.querySelectorAll('[data-bk-nama]'),function(t){var ok=(!q||t.getAttribute('data-bk-nama').indexOf(q)>=0)&&(k==='*'||(k==='★'?t.getAttribute('data-bk-pl')==='1':t.getAttribute('data-bk-kel')===k));t.style.display=ok?'':'none';});}
 function bkCari(){bkFilter();}
 function bkKel(el,k){ST._bkKel=k;[].forEach.call(document.querySelectorAll('[data-bk-chip]'),function(c){c.className='btn '+(c.getAttribute('data-bk-chip')===k?'':'ghost ')+'sm';});bkFilter();}
 function bkHargaSegarkan(id){var q=+((document.getElementById('bk_qty_'+id)||{}).value)||1,C=catalog();
@@ -26760,6 +26792,7 @@ function catRowsHTML(o){
     if(!q)return true;
     return (x.c.name||'').toLowerCase().indexOf(q)>=0||(x.c.material||'').toLowerCase().indexOf(q)>=0;
   });
+  list=pl26Urut(list,function(x){return x.c;});   // patch264
   if(!list.length)return '<div style="padding:16px;color:var(--muted);font-size:11px;text-align:center">Tak ada produk cocok.</div>';
   var GIF='data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
   var st='width:42px;height:42px;object-fit:cover;border-radius:7px;flex:none;background:#e9e4db';
@@ -26768,7 +26801,7 @@ function catRowsHTML(o){
     else if(String(c.img).slice(0,5)==='data:')ih='<img src="'+c.img+'" style="'+st+'">';
     else ih='<img class="catimg" data-imgid="'+c.img+'" src="'+(IMGCACHE[c.img]||GIF)+'" style="'+st+'">';
     return '<div class="catrow" onclick="addFromCatalog(\''+o.id+'\','+x.i+')">'+ih
-      +'<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(c.name)+'</div>'
+      +'<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(c.name)+pl26Badge(c)+'</div>'
       +(c.material?'<div style="font-size:9.5px;color:var(--muted)">'+esc(c.material)+'</div>':'')+'</div>'
       +'<div style="font-weight:700;font-size:12px;white-space:nowrap;color:var(--brand)">'+fmt0(price)+'</div></div>';
   }).join('');
@@ -29953,14 +29986,14 @@ function nolCatRows(){
   var q=($('#f_catsearch')?$('#f_catsearch').value:'').toLowerCase();
   var qty=+($('#f_catqty')?$('#f_catqty').value:0)||0;
   var GIF='data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
-  var list=catalog().map(function(c,i){return {c:c,i:i};}).filter(function(x){if(!q)return true;return (x.c.name||'').toLowerCase().indexOf(q)>=0||(x.c.material||'').toLowerCase().indexOf(q)>=0;});
+  var list=pl26Urut(catalog().map(function(c,i){return {c:c,i:i};}).filter(function(x){if(!q)return true;return (x.c.name||'').toLowerCase().indexOf(q)>=0||(x.c.material||'').toLowerCase().indexOf(q)>=0;}),function(x){return x.c;});   // patch264
   if(!list.length)return '<div style="padding:18px;color:var(--muted);font-size:11px;text-align:center">Tak ada produk cocok.</div>';
   return '<div class="catgrid">'+list.map(function(x){var c=x.c,price=catPrice(c,qty||1),ih;
     if(!c.img)ih='<div class="ci"></div>';
     else if(String(c.img).slice(0,5)==='data:')ih='<img class="ci" src="'+c.img+'">';
     else ih='<img class="ci catimg" data-imgid="'+c.img+'" src="'+(IMGCACHE[c.img]||GIF)+'">';
     return '<div class="catcard" onclick="nolAddFromCat('+x.i+')" title="klik untuk menambahkan '+esc(c.name)+'">'+ih
-      +'<div style="flex:1;min-width:0"><div class="cn">'+esc(c.name)+'</div>'
+      +'<div style="flex:1;min-width:0"><div class="cn">'+esc(c.name)+pl26Badge(c)+'</div>'
       +(c.material?'<div class="cm">'+esc(c.material)+'</div>':'')
       +'<div class="cp" title="HPP dari Master Product">'+fmt0(price)+'<span style="font-weight:400;color:var(--muted)">'+(qty?'/pcs':'')+' HPP</span></div></div></div>';
   }).join('')+'</div>';
@@ -31407,6 +31440,64 @@ if(typeof asliR==='function')window.render=function(){var r=asliR.apply(this,arg
     if(main&&!main.querySelector('.imporFotoC')){var d=document.createElement('div');d.className='imporFotoC';d.style.maxWidth='660px';d.innerHTML=blokImpor();
       var tb=main.querySelector('.topbar');if(tb)tb.after(d);else main.prepend(d);}}}catch(e){console.warn('imporFoto',e);}
   return r;};
+})();
+
+/* ===== patch264 (9 Des): TANDAI KATALOG ROVE 2026 — sekali pakai. Holding memilih berkas "Katalog Rove 2026 - impor.json"
+   (HUB - Sistem & integrasi; disusun dari PDF pricelist 2026 di Shared Drive — harga tak ditanam di kode HUB yang publik).
+   Tiap produk pricelist dipasangkan ke produk Master (ditebak, dicek dulu) atau dibuat baru (HPP diisi kemudian);
+   produk terpasang diberi r.pl26 {seri, nama, jual}. HAPUS setelah user selesai. ===== */
+(function(){
+if(typeof document==='undefined'||window.PL26IMPOR_LIVE)return;window.PL26IMPOR_LIVE=true;
+function bacaTeks(f){return new Promise(function(ok,no){var rd=new FileReader();rd.onload=function(){ok(String(rd.result||''));};rd.onerror=function(){no(rd.error);};rd.readAsText(f);});}
+function tebakSemua(P){var C=ST.master.catalog||[],dipakai={},hasil=[];
+  /* Classic dulu: kalau reClaimed menebak produk yang sama, reClaimed dibuat sebagai produk baru */
+  var urut=P.map(function(p,j){return j;}).sort(function(a,b){return (P[a].seri==='Classic'?0:1)-(P[b].seri==='Classic'?0:1);});
+  urut.forEach(function(j){var p=P[j],i=-1;try{if(typeof fpTebak==='function')i=fpTebak(p.nama,p.seri);}catch(e){}
+    if(i>=0&&(dipakai[i]||!C[i]||C[i]._del))i=-1;
+    if(i>=0)dipakai[i]=1;hasil[j]=i>=0?String(i):'baru';});
+  return hasil;}
+function namaBaru(p){var n=p.nama;if(typeof prodKatalog==='function'&&prodKatalog(n))n+=(p.seri==='Reclaimed V2'?' (reClaimed V2)':' (reClaimed)');
+  if(typeof prodKatalog==='function'&&prodKatalog(n))n+=' 2026';return n;}
+window.pl26ImporMulai=function(){
+  if(ST.user!=='Holding'){alert('Hanya Holding.');return;}
+  var inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';
+  inp.onchange=function(){var f=(inp.files||[])[0];if(!f)return;
+    bacaTeks(f).then(function(t){var D=JSON.parse(t);
+      if(!D||D.jenis!=='rovehub-katalog-2026'||!Array.isArray(D.produk)){alert('Bukan berkas Katalog Rove 2026 — pilih "Katalog Rove 2026 - impor.json".');return;}
+      var P=D.produk.filter(function(p){return p&&p.nama&&Array.isArray(p.jual)&&p.jual.length===4;});
+      var C=ST.master.catalog||[],T=tebakSemua(P);
+      var opsi=[{v:'',l:'— lewati —'},{v:'baru',l:'＋ buat produk baru (HPP diisi nanti)'}].concat(C.map(function(r,i){return {r:r,i:i};}).filter(function(x){return x.r&&!x.r._del&&String(x.r.name||'').trim();})
+        .sort(function(a,b){return String(a.r.name).localeCompare(String(b.r.name));})
+        .map(function(x){return {v:String(x.i),l:x.r.name+(pl26(x.r)?' (sudah PL 2026)':'')};}));
+      var nT=T.filter(function(v){return v!=='baru'&&v!=='';}).length;
+      askForm({judul:'★ Tandai Katalog Rove 2026',sub:P.length+' produk dari pricelist 2026 ('+esc(D.sumber||'')+'). HUB menebak '+nT+' pasangan; sisanya disarankan dibuat baru. Cek tiap baris lalu Simpan.',
+        fields:P.map(function(p,j){return {k:'p'+j,label:p.seri+' · '+p.nama+' — jual '+pl26Rb(p.jual[0])+' … '+pl26Rb(p.jual[3]),type:'select',opts:opsi,val:T[j]};}),
+        ok:function(v){var C2=ST.master.catalog,ada=0,baru=[],kembar={};
+          P.forEach(function(p,j){var x=v['p'+j];if(x===''||x==null)return;
+            var pl={seri:p.seri||'',nama:p.nama,jual:p.jual.map(function(n){return +n||0;})};
+            if(x==='baru'){var r={name:namaBaru(p),material:'',jenis:'Katalog',t:[0,0,0,0,0,0,0],pl26:pl};C2.push(stampRow(r));baru.push(r.name);return;}
+            var r2=C2[+x];if(!r2)return;if(kembar[x])kembar[x].push(p.nama);else kembar[x]=[p.nama];r2.pl26=pl;stampRow(r2);ada++;});
+          var dobel=Object.keys(kembar).filter(function(k){return kembar[k].length>1;}).map(function(k){return C2[+k].name+' ← '+kembar[k].join(' + ');});
+          ST.master.pl26Impor={tgl:nowStr(),oleh:ST.userName||ST.user,pasang:ada,baru:baru.length};
+          saveMaster();render();
+          alert('✓ Katalog Rove 2026: '+ada+' produk Master ditandai'+(baru.length?(', '+baru.length+' produk baru dibuat'):'')+'.'+
+            (dobel.length?('\n\nPerhatian — satu produk Master menerima lebih dari satu baris pricelist (harga terakhir yang dipakai):\n• '+dobel.join('\n• ')):'')+
+            (baru.length?('\n\nProduk baru (HPP masih kosong — isi di Master Product):\n• '+baru.slice(0,25).join('\n• ')):''));}});
+    }).catch(function(e){alert('Berkas tak terbaca: '+e.message);});};
+  unggahMulai(inp);};
+function blok(){if(ST.user!=='Holding')return '';var I=ST.master&&ST.master.pl26Impor;
+  return '<div style="border:1.5px solid #8f84e6;border-radius:10px;padding:11px 13px;margin:0 0 12px;background:#f3f1fd;font-size:11.5px;line-height:1.55">'+
+    '<b>★ Tandai Katalog Rove 2026</b> <span style="color:#5b4fc4">(sekali pakai — 9 Des)</span><br>'+
+    'Produk &amp; harga jual dari pricelist Rove 2026 (Classic, reClaimed V1 &amp; V2 — 53 produk). Pilih berkas <b>HUB - Sistem &amp; integrasi / Katalog Rove 2026 - impor.json</b>; pasangannya dicek dulu.'+
+    '<div style="margin-top:7px"><button class="btn sm" onclick="pl26ImporMulai()">★ Pilih berkas…</button>'+
+    (I?(' <span style="color:#1f8a4c">✓ '+I.pasang+' ditandai'+(I.baru?(', '+I.baru+' baru'):'')+' — '+esc(I.tgl)+'</span>'):'')+'</div></div>';}
+var asliR=window.render;
+if(typeof asliR==='function')window.render=function(){var r=asliR.apply(this,arguments);
+  try{if(ST.user==='Holding'&&ST.view==='tasks'&&!ST.cur){var main=document.getElementById('main');
+    if(main&&!main.querySelector('.pl26C')){var d=document.createElement('div');d.className='pl26C';d.style.maxWidth='660px';d.innerHTML=blok();
+      var tb=main.querySelector('.topbar');if(tb)tb.after(d);else main.prepend(d);}}}catch(e){console.warn('pl26',e);}
+  return r;};
+window.pl26TebakSemua=tebakSemua;
 })();
 
 </script>
