@@ -1144,7 +1144,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261209-111531';
+const VERSI='20261209-131550';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -9305,7 +9305,8 @@ function sketchPanel(o){
     '</div>'+
     sketchTanyaBlok(o)+
     '<div style="border-top:1px solid var(--line);margin-top:13px;padding-top:11px">'+
-      '<div style="font-size:10px;font-weight:800;color:var(--muted);margin-bottom:5px">HASIL SKETSA — unggah preview untuk client</div>'+
+      '<div style="font-size:10px;font-weight:800;color:var(--muted);margin-bottom:5px">HASIL SKETSA — buat di Preview Generator atau unggah file sendiri</div>'+
+      previewGenTombol(o)+
       lampiranBlok(o,'previewFiles','Preview desain yang dikirim ke client')+
       (PR.length?('<div style="font-size:10.5px;color:var(--ok);font-weight:700;margin-top:4px">✓ '+PR.length+' preview siap — tutup fase supaya Sales meminta approval client.</div>'):'')+
     '</div></div></div>';}
@@ -19319,6 +19320,7 @@ function sketchSet(id){
 function refPanel(o){var t=refTiles(o),S=o.sketch||{};
   var ekor='<div style="border-top:1px solid var(--line);margin-top:13px;padding-top:11px">'+
     ((o.sketchReq&&(o.phase||0)<PREVIEW_FASE)?sketchBar(o).replace('margin-top:11px;padding-top:10px','margin:0 0 10px;padding-top:0;border-top:0'):'')+
+    previewGenTombol(o)+
     lampiranBlok(o,'previewFiles','Preview desain yang dikirim ke client')+
     '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">'+
       '<button class="btn '+(S.tgl?'ghost ':'')+'sm" onclick="sketchSet(\'' + o.id + '\')">'+(S.tgl?'↺ Batalkan':'✓ Catat')+'</button>'+
@@ -27321,6 +27323,37 @@ function fileKlienBlok(o){var L=fileKlien(o),id=o.id,n=L.filter(fileKurang).leng
     (n?('<div data-f="fileKurang" style="font-size:10.5px;font-weight:700;color:var(--red);margin-top:5px">'+n+' file belum diberi keterangan — menahan Selesai</div>')
       :(L.length?'<div style="font-size:10px;color:var(--ok);font-weight:700;margin-top:5px">✓ semua file sudah diberi keterangan</div>':'<div style="font-size:9.5px;color:var(--muted)">belum ada file</div>'))+
     '</div>';}
+/* patch262 (9 Des): Preview Generator untuk Creative — dibuka dari Sketch / Referensi dengan data order (client, no. order,
+   nama Creative, produk + warna leather). Tombol "Kirim ke HUB" di generator mengirim PNG ke sini → masuk Preview desain
+   lewat jalur unggah yang sama (diperkecil / ke Drive). Unggah file sendiri tetap bisa. */
+var PREVGEN_URL='https://nrnholding.github.io/rove-hub/preview/',PREVGEN_ASAL='https://nrnholding.github.io';
+function previewGenTombol(o){
+  return '<div data-f="previewGen" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">'+
+    '<button class="btn sm" onclick="previewGenBuka('+jsArg(o.id)+')">🎨 Buat di Preview Generator</button>'+
+    '<span style="font-size:10px;color:var(--muted)">hasilnya langsung masuk ke sini lewat tombol <b>Kirim ke HUB</b> — atau unggah file sendiri di bawah</span></div>';}
+function previewGenData(o){var b=briefGet(o),P=[],u=(typeof userAktif==='function'&&userAktif())||{};
+  try{lineProduk(o).forEach(function(x){var l=x.l||{},sp=l.spek||{},w=sp.mainMatWarna||b.mainMatWarna||'',V=[];
+    try{V=lineVarian(l)||[];}catch(e){}if(!w&&V.length)w=V[0].w||'';P.push({nama:String(l.produk||''),warna:String(w||'')});});}catch(e){}
+  return {id:o.id,client:o.customer||'',order:o.soNo||'',drawn:u.namaLengkap||ST.userName||'',produk:P.slice(0,12),asal:(location.origin||'')};}
+function previewGenBuka(id){var o=(ST.orders||[]).find(function(x){return x.id===id;});if(!o)return;
+  if(typeof btoa!=='function'||typeof window.open!=='function'){alert('Browser ini tak bisa membuka Preview Generator — pakai Chrome / Edge.');return;}
+  var enc=encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(previewGenData(o))))));
+  var w=window.open(PREVGEN_URL+'#hub='+enc,'rovepg_'+o.id);
+  if(!w)alert('Jendela baru diblokir browser — izinkan pop-up untuk HUB, lalu klik lagi.');}
+function previewGenTerima(e){var d=e&&e.data;if(!d||d.type!=='rovehub-preview')return false;
+  if(e.origin!==PREVGEN_ASAL&&e.origin!==location.origin)return false;
+  var balas=function(t,x){try{e.source.postMessage(Object.assign({type:t,id:d.id},x||{}),(e.origin&&e.origin!=='null')?e.origin:'*');}catch(z){}};
+  if(!ST.user){balas('rovehub-preview-gagal',{alasan:'HUB belum login'});return false;}
+  var o=(ST.orders||[]).find(function(x){return x.id===d.id&&!x.deleted;});
+  if(!o){balas('rovehub-preview-gagal',{alasan:'order tak ditemukan di HUB ini'});return false;}
+  if(typeof d.data!=='string'||d.data.indexOf('data:image/png;base64,')!==0){balas('rovehub-preview-gagal',{alasan:'bukan gambar PNG'});return false;}
+  var bin=atob(d.data.slice(d.data.indexOf(',')+1)),u8=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+  var nama=String(d.nama||'preview.png').replace(/[^\w.\- ]+/g,'_').slice(0,90);if(!/\.png$/i.test(nama))nama+='.png';
+  DROP_FILES=[new File([u8],nama,{type:'image/png'})];DROP_SISA=null;
+  lampiranAdd(o.id,'previewFiles');
+  try{logHist(o,'🎨 Preview dari Preview Generator: '+nama);}catch(z){}
+  balas('rovehub-preview-ok');return true;}
+if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('message',previewGenTerima);
 function lampiranBlok(o,slot,judul){
   var a=(briefGet(o)[slot])||[];
   return '<div data-f="'+esc(slot)+'" class="dz" data-dz="lampiranAdd(\''+o.id+'\',\''+slot+'\')" style="margin-bottom:9px">'+
