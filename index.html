@@ -1144,7 +1144,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261209-162503';
+const VERSI='20261209-172401';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -31376,142 +31376,7 @@ window.pulihMasterMulai=function(){
 /* patch261 (9 Des): kotak "Pulihkan Master dari cadangan" di Panel Holding dihapus — pemulihan selesai (ongkir, warna, impor; foto kulit diunggah ulang).
    pulihMasterMulai() tetap ada untuk keadaan darurat (dipanggil dari konsol), tanpa tombol. */
 })();
-/* ===== patch263 (9 Des 2026): IMPOR FOTO PRODUK SEKALI PAKAI — folder "Foto produk untuk Master - 9 Des 2026"
-   (foto pilihan dari Pegangan Harga Sales, maks 6 per produk, sudah 1600 px; daftar-foto.json di dalamnya).
-   Holding memilih foldernya → HUB menebak pasangan produk Master → dicek / dikoreksi → diunggah ke Shared Drive
-   (Master Produk / Rove HQ / kategori / nama). Foto baru jadi foto utama, foto lama tetap di belakang.
-   Yang sudah masuk dicatat di ST.master.imporFotoPhs (bisa dilanjutkan bila terputus). HAPUS setelah user selesai. ===== */
-(function(){
-if(typeof document==='undefined'||window.IMPORFOTO_LIVE)return;window.IMPORFOTO_LIVE=true;
-var H=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
-function fpNorm(s){return String(s||'').toLowerCase().replace(/key\s+case/g,'keycase').replace(/key\s+wallet/g,'keywallet').replace(/key\s+chain/g,'keychain')
-  .replace(/[^a-z0-9]+/g,' ').replace(/\blarge\b/g,'l').replace(/\bmedium\b/g,'m').replace(/\bsmall\b/g,'s').trim();}
-var FP_UMUM=['dog','cat','tiger','pig','goat','horse','snake','mouse','rabbit','dragon','rooster','penguin','animal','card','key','tray','pouch','bag','zodiac','passport','luggage'];
-function fpKata(s){return fpNorm(s).split(' ').filter(function(w){return w&&['the','for','and','of'].indexOf(w)<0;});}
-/* skor pasangan foto ↔ produk Master: semua kata nama foto ada di nama produk = kuat; kalau tidak, nama model (kata pertama) sama = sedang.
-   Koleksi Reclaimed memilih produk Waste / Reclaimed, koleksi lain menghindarinya. */
-function fpSkor(nama,kol,r){var A=fpKata(nama),best=0;if(!A.length||!r)return 0;
-  var kat='';try{kat=katLabel(prodKat(r),'hq');}catch(e){}
-  [r.name,r.namaAu].forEach(function(n){if(!n)return;var B=fpKata(n);if(!B.length)return;
-    var hit=A.filter(function(w){return B.indexOf(w)>=0;}).length,s=0;
-    if(hit===A.length)s=100-(B.length-hit)*4;
-    else if(B.indexOf(A[0])>=0&&(hit>=2||FP_UMUM.indexOf(A[0])<0))s=45+hit*5-(B.length-hit)*2;   // nama model sama (kata umum seperti "dog" tak cukup)
-    else if(/animal keychain/i.test(kol)&&fpNorm(n)==='animal keychain')s=50;   // koleksi Animal Keychain → produk "Animal Keychain"
-    else return;
-    var rec=/waste|reclaimed/.test(fpNorm(n)+' '+fpNorm(kat));
-    if(/reclaimed/i.test(kol))s+=rec?25:-8;else if(rec)s-=25;
-    if(s>best)best=s;});
-  return best;}
-function fpTebak(nama,kol){var C=ST.master.catalog||[],bi=-1,bs=0;
-  C.forEach(function(r,i){if(!r||r._del)return;var s=fpSkor(nama,kol,r);if(s>bs){bs=s;bi=i;}});
-  return bs>=40?bi:-1;}
-window.fpSkor=fpSkor;window.fpTebak=fpTebak;
-function fpKunci(p){return (p.koleksi+'/'+p.nama).toLowerCase();}
-function fpSelesai(){var M=ST.master;if(!M.imporFotoPhs||typeof M.imporFotoPhs!=='object')M.imporFotoPhs={};return M.imporFotoPhs;}
-/* patch263b: foto diambil LANGSUNG dari Shared Drive (folder "Pegangan Harga Sales", foto asli) — tak diunggah ulang.
-   FP_DATA = [koleksi, nama, "id1,id2,…"] foto pilihan (maks 6, urutan = foto utama dulu). HUB menampilkannya lewat
-   foto.ambil (pratinjau kecil Google Drive; dokumen ±800 px) — berkas asli tak pernah ditarik utuh.
-   Foto di luar folder Master Produk tak bisa dipindah / dibuang server (foto.rapikan / foto.buang menolak) → arsip aman. */
-var FP_DATA=[["Animal Keychain","Cat Keychain","1QzPaIkEpJUg40WxFKDNHOjZuHMwNOKtR"],["Animal Keychain","Penguin Keychain","1nA-ptaRAAMaoH1ObHCeRzdxi4gGFGx_o"],["Classic","Wyoming Bag","1q5ll6HMu3UoS0M47QhrGtndZSWJBmeI1,119P8xGoI-s-oWXSD5VnCc80AKqueO6wl,1p4GxoYHxktpDMvQIKR42h4zUZnimd_Mz,1hOPbU9-2-Uu-o1gle5PFeJ6B90OXMZ3g,1XGpriCg9Ss2P8Xbc0SsjW_6CPYn0haFx"],["Classic","Ottawa Book Cover","1QQWaFk7OcPSDUTPJ57AAxp0IQ298pxSS,1-wYe2xCqL8bVL1kstdu_yCdMXDmvJsPn,1mh8m-SImjKzFBVxj5p_LZ93wIGtrH5rW"],["Classic","Gorontalo Compact Wallet","11__Wx2vvn_xacPNIvcGo3CvUvTuciR-S,1UgIupcuzPTa384YpytzeSG39bOUGMmgg,1FS4EXd0vTJYPgz5FsWyIlh2daNaE2y6e,1BF2SSwB4sDGtDgbsmICH-zHm_Ymx5Eyp,1RgvYwkzH28bLpFhm9U_e157JlqMElzuc,1kWSU9RcRpsPyOFWYkMbWjPGeeDQAF0WH"],["Classic","Idaho Card Wallet","1Cw_dngYZMReeteMQGla6ByVUSkvimfyy,1Xo944NjE_iBc87mgc2XqQ4Lvma0tiPVr,18BrNV0L41Dq6cifRyabRoSXabL4M8Pwf,1e9Po2yzdHYEjp3V6jtTn9lxPgzzgG7wc"],["Classic","Iriga Card Wallet","1NDzZJUAzOEccJD3kc0v1scedGSm15ebc,1kgLckwTd21hTdrd_h7CgihhZHCaSjBKT,1gMMuRWSMlizUKplL7YPgzm0rHfcwhz9f,10nXTNdKaGSdu16gTYraNTeIpzYTTaEY-,14XlTHUlrPyC1OWESKSqOdsFDhifecDW9,1_7rJRjT2XT4yV2Fdi5xKd5cY5pddlnrP"],["Classic","Irvine Card Wallet","1FgoOfJJjWk1fkUWZrKBhRFPfwZOIaPdc,1qIdqa7zEd4sNvJ6W0XPIl0AwiOFDusce,1Vf9bG6ZvHUevgGkKgCJB4E1TnOg9igMj"],["Classic","Madiun Clutch","1YTHnUL04c4IhTSMiq8rACdKSbnHLrWI7"],["Classic","Manado Clutch","1Vtyu9cx7U0XwFyRbA9x0Ke-fONqVUQAI,1Lj-d8KHIurxWtr90UKQyNbMg8aihOxsO,1gojEBiN6H6IUZn2h7BRcvqZHxOwbkz1v,1ef2XP5FD82KofPsnRfAG9cuCoPHH6m_n"],["Classic","Jeju Key Wallet","1p_HOO8VnELrSa2MBNsJVEDpyZOnkbcb4,1HkylGvGKe4MnaSeXYrC5U8tL7dn1b2kI,1KE3_tycHyY8A6nj6-DbtILWMPxtHBcyt,14I049QGMS9A1jA9b2O3_DV7gFzhmhYNt,1AeW3RcwGI7TE704jDQSRwH3glL9WiFaS,1ZUYS-KKEVp666PqpALN5v2QK4tnI2nLD"],["Classic","Jena Key Wallet","1Wm36Uu1RiJMUauLRxStiheNYETGwFLje,1t_O5w3UcLT-Icf5osErfUtqkuHaZuUNK,1OB8JuBG71zM0inK14O_f-8sZN8jekisb,1kqmn6BWARIENIgvAwB9ZnMx6ug9SoKGT"],["Classic","Kansas Keycase","1AEw_Fl8xpFjQ916lO_aLOGXprIP96JUp,1eghyOHbbAPUhb-YTfh3qlPIPVgzaIyYm"],["Classic","Dallas Luggage Tag","1sFxZSPIrvOZKC-UfNJY1-3ZUIhjKJAOO,118j16RR3xtlx1qzCoEEXK6c9jqO7REin,1y_jrIEC4eu8cO9gU3I-D5qx_xFVfBT7I,1ks_Cck4SyhCUOvWlkeMm0pM0uzJ1OKLS,1h8YqssmzxDReoEYKuyNEDt4iHdCjDO0g,1KmDVxhcKMnmDn1Bj8xu9ruv0Z2xAoVZh"],["Classic","Denmark Luggage Tag","1zmNPsj0R7k_Jhivh2IRsxx8WAqbNbsJK,1uh_xify2lKIaq6P-wVr-SuzfPwF4EqKt,1uTpu0o5LK5S8UErDEpFkqFBHU7UotR7U,1v3LTbtLPYxO6ShI95HVTPyFtAKs5LO8X,1ix1PCfM-o3HXy-7reiiS2aaMYqTPv2A_"],["Classic","Nara Passport Wallet","1mLHW0Mn326UmOE3WT7PeLy-6A6XxslDG,1s13HeS64-Mdo_AmtFI3C5E47y_LErgfe,1d0wqGRh9SG0GMxSnqIc42eeSQbC0Ahuq,16fVFo5liiURCzxisY_pHi0KcFerxHBS_,1kQJ6-RYcon0l9dLttwILWox3q3PJGBl5,13fim7kYCgPpPENXw3Lr6weeMrH1UGwxR"],["Classic","Neuss Passport Wallet","1oJW0dqcLiXmfIDp6P0kPVUo_0WoUDPqF,1JNCr6gVheLzeJgnBlOjQr4lHOja7cE7y,17ojW5cg68fGKWCvUNNrMLSgYkhvyeXQ5,19Inh4kEgl3tZ_gykXl50_hbB2e-RRf4u,1ciVNrhh5QggqXlIcgPR7wh6Xp8_Rq8-P"],["Classic","Rason Pouch","1IaNkW4vCh2hbUIbJJx5TbpNvVKogrdMy,146znVF4LrRvpYhKF8Inf01GcbujwSld0,1NPjTF2z7Nd4aUy-fMkuzbyzde7FyBIAN,1T8X8v98V-hCkUJkx_YUvxqanEYf2h-ru,12r7Sq5CUeObaUWG7BzItMXb9MHgeYuMD,1asBW8GFEq1LkSrUQz7nLfoOzUpcDZ7P0"],["Classic","Lakewood Travel Wallet","19qqLseshgHIq0ZYaem4ujJIvtIPstzBB,1a3QKNKBRBGbPrsOuQA05wf3Vkg-KxmcA,1X1rAXxcvPMbkJuKEtlNSSYCXetgfl6rN,12RODQek-Ql56XyLMsKTa1Df4NOSzMOPl,17fY6pPDVeST1szgj8e-j7tb3o3ZwfUew,1L52Qs9MUJ07y55hktTFtd-s2Kb_Ay2u0"],["Classic","Larissa Travel Wallet","1EK1ZFgnO29DELO4MdQIw24L7h_rPED0e,1RygmVTQKNAL1dMuWbBdgdJFbl5p49QOG,1G1ZUSeI-O1BlCizpiZ1ClwOwMhI9Vh0a,1Ia8wW5QUBp6cJ6T-2md2u6v_fPaMGC4e,1Q3_2Sw41HxDb4J8gJQk35Si3eh0wtEFG"],["Classic","Ubud Tray Large","1ICywVz_yosqX9aH5qLjC8zAaP77jm4IK,1ZnIuO-OADRoR9_e4kpBb0dPrIaHduoJE"],["Classic","Ubud Tray Medium","1jyaBZXjsqoK71WlGAjcNKRxFoqoeM_Pt"],["Classic","Ubud Tray Set","1gRwaKpOI1-eHYeQgInvsq2nx_EI1E8HM"],["Classic","Ubud Tray Small","1GRxoUGAVEBY5-H-aKtAXKR3NTdQyYlnb,1y5iXnOOmqNCy8h5gjPMrnBw7MS0PZxN4"],["Classic","Ueda Tray Large","1iIgnvFAsmUnPIaLg9wPmN3bswxYG6Vc-"],["Classic","Ueda Tray Medium","1g9JlE9DKYCyjQ99hgqwBIyFtholTVVup,1Chv9qbKGoCcx0EcJBcgmR3weAhFye8A5"],["Reclaimed V1","Queensland Cable Clip","1FepHu7AUAa-GleVnuG_HCZwp2DuymAjw,1MpNRbfkl0kc3RBb-W73-Z3h6IPJaJMGw"],["Reclaimed V1","Hamilton Card Case","1uctAsbLghE7d3nmo9qoasZvis2fCihpP,14-cxi_WYwO5ZH8fcbPGceFTz1yEvaHqy,1t1eArq7Tj_3S2H7c1Lc9ifd27_LmldjU"],["Reclaimed V1","Helsinki Card Case","1Y94zSjxBDvVgEDPt6s-BcXzBPuPkjs0v,1NsEZQkttwfKryTxHN8azEiCtAISNBRtE,17hEYIUw4NNSadbnURgCxNECw8y6aDu8F"],["Reclaimed V1","Irvine Card Wallet","1YzIu8LkkxpreshrPyDV0Drzit00d1mV7,1Zl-t4e3YoKfaFHFl3fGRaJWUjFpIgj82"],["Reclaimed V1","Fiji Coin Pouch","1jG-tpUqkXwyRhd1LE7-SzEGXWhdg27Y3,1VUzAR5b2HtpeyRW9rC6UXcLR_zYzFLUh,1d7-jt_Y6kBOLRBmp-weF4UjgtndjZyQv,17sO8wzD7h-QdnD2Vx16Tgz9nFRNE4zI6"],["Reclaimed V1","Ghana Compact Wallet","1X_yxCVazAP9vwc5dvmnLp-rMYpUhqbe3,1AEZlXh3_kslbqcl1RWU-Quj1k1gt9pjD,1hmjqvHRIsudMxfFP0BEzR5dfF7ENnaPA,1XxsslCvSm8NyXuVbly2UOkz8AUAD1ii0,1naqo0w3UiQWbq0Zxtp-MjHkGNJJ3nECx"],["Reclaimed V1","Kiev Key Case","1b6IAeC2zmJHl6aPrI4IyeM9GfAaByc2m,1F0rFHwUTgz8zoAMVWQjBY2EwTMbCuYGc,1MpmTYuvMIzw8Qi0DPtIww_aO9LhXNntG"],["Reclaimed V1","Jordan Key Wallet","1vbZuyFckqzaC9KP5zPGHHslLFxpbnJlw,18917gK55s1Oeh_QFy4QQ0CqMXrI98AAf,1qsqIw5qqeMb3dDdwmlyaqDSd0vyWET6b,1sZ-x93gwezyawbzkvjAiBiohm0MeJiDX"],["Reclaimed V1","Auckland Keychain","11sjrNIX1mWhtPSUPD7ImCfUQakQbX7pe,10WrkDXeAJPw_wwskahdqjcBPUUTE7q4v,1c2xZWQ0gZUf0oquC-8Bgav2HQ27qbkxT,1bIhbiDU36Nc_HoyI717jxYqr3-yMIEiR"],["Reclaimed V1","Ausburg Keychain","1OTjWvuDN179OP7pesZZWLULLAV1Zn3Uf,1URyRK6rxBQslIzKQM3LCuMX9C5zAyJM4,1uJ5xpinoikZwevIHzAaAWvvyCPY1OGdc"],["Reclaimed V1","Denmark Luggage Tag","1WnhU75tRrd1Ex2H5yBceoiSYaHuW4qp_,1PFQ2wAup0g0VEXTzio8AHQlft7nltsQS,1CPOq4ihuwzNmTvIeLix-De-F-txg_uA9,1pbY0GEvaaCLGcaVX2p5DXMgMbhi8a-mF"],["Reclaimed V1","Denver Luggage Tag","1dSO8bpYsTVfS_GdqNONynIb8Su93geIt,1Z4keSeZjDGzjcxZv-FdxoR953nZ1DIQR,1JOnn8KfMo5iTLvDdROSJFxxPXo5Tq-Xw,1H8S-yqrCeNNhd-UmivPbbHBVpyQawU2Z"],["Reclaimed V1","Nara Passport Cover","1xdbU4fKao4Wb9xSE7JCnlr8j1j4MDVgU,1sdvNEKUuA8mp8vr6afV8qBNIro7cMpbX,1QX557h3cjJzPnVKaTCfxtX6Wx6-gElIx"],["Reclaimed V1","Ueda Tray","19ZQHw8EZ4xbzK8tqea_Mc0MPD1ZO-i1i,1qKhGywLKQ59ljR5y7dLCBsGdwtn8EAhV"],["Reclaimed V1","Utah Tray","1MB1Rb4Zr75H1qw-opFH-0TNEXQElfzp5,1jocDVIvlG-PkuvmLvwZMtxaWeNVRe98I,1H49DVjzoVcxD3Ar4WLJDGUtHkY35AbCs"],["Reclaimed V2","Hungary Card Case","1hv2b9LbQGdLDHdrCdIEBnCBHMO4arsms,1Ia-iUz7YcMGNWX6uTPWdlmd_gnosRz4R,1LpzF2uP5JayVz9TqDSdh1Ou1k0cKQ-t2"],["Reclaimed V2","Ginza Card Wallet","1PnA9dLM5lk1HtdgTfWZucUafSkQv9-c0"],["Reclaimed V2","Ibiza Card Wallet","1B1ZtBCL7gS0qyzV6YZZ_01U9pn5Ld-La"],["Reclaimed V2","Erie ID Tag","1QPNOoOt0p8RAzYB2zN0AmxfFEPJpIjNu"],["Reclaimed V2","Kobe Keycase","1Kb8V1zqsesCiWNdtFuT9KoduQ69nH90a"],["Reclaimed V2","Ankara Keychain","1dTkVZG63S3yDa2EaJ5l9PnLFGYWz58_P"],["Reclaimed V2","Jericho Keyless Wallet","18t22cYHuZq0t4GOzLfqng02DgW6mi5An"],["Reclaimed V2","Dortmund Luggage Tag","1Q15bpvJyUC4LeACzlbiHwmZs5EiLKPMt,1tDOeJq-eb858FH_-pJa6DDkWbb3TamoP"],["Reclaimed V2","Durham Luggage Tag","1QTs-McdEfU9m4ul4Syx5dBvINrRemwwI"],["Reclaimed V2","Nagano Passport Cover","10rvHu5J7P_3-KsmUi3d-8dqbI55bFHxt,15gcIDUJgOPGxYTS5h-ZLlNmByy7bontf"],["Reclaimed V2","Napa Passport Cover","1zzdCx-UeiWPuZldEk_k11f77ZEgNzWc9,1NEQYbyd5RuEUza6CliHcbgLkd59y68Or,1ZucpDcWidhEI7dez8yH1gWSugsZ9h0pL"],["Reclaimed V2","Richmond Pouch","15R9Q8GWYimfo8DaAXKBjSJat-MCv8ILq,10qW9RsbX1FYH9MNOVAQM1o6_SjxVx9mc,1Ir_F23DT___81QiUVI3Z3ppmqhyNHgz-,1nA-3yXR4-_4JG6SUlWC34SXj4QcOQxR-"],["Reclaimed V2","Ube Tray","1axZLYazKRI5ZHJGoC8YrXhEijrAwyaf2,1_vSrHFoCo7JGeyYeOlzZmAxxPJUBmpB9"],["Zodiac Keychain","Dog Zodiac Keychain","1ISuwCfTTB7ZaU7-PuCXdp-d39PpJWk9M"],["Zodiac Keychain","Dragon Zodiac Keychain","1RITUsCSbvLp3lvBcaIYTRfQNpT62aaXD"],["Zodiac Keychain","Goat Zodiac Keychain","1UawmjTOTToS2LocPoyUOwe5_R3Gvz8Se"],["Zodiac Keychain","Horse Zodiac Keychain","1I7Y__WcoCjIJsGrXwzjRH7mPDMiTMoQ4"],["Zodiac Keychain","Rooster Zodiac Keychain","1NWW_5JBKS0-vvaoGGDX66Xr2rTtzz13k"],["Zodiac Keychain","Mouse Zodiac Keychain","1D_VmQZL3qvjAuZKmW45OtHPGLjZnw8bl"],["Zodiac Keychain","Pig Zodiac Keychain","1egedZj7FxJ_qe00WRlG6o7WR-QOcSvpc"],["Zodiac Keychain","Rabbit Zodiac Keychain","1gaMJgXo4k0XL0uboVeW5BwPY9N2JE1oI"],["Zodiac Keychain","Snake Zodiac Keychain","1tpuF4MCLoT9t3fMeUsAon9t51V5f6iWG"],["Zodiac Keychain","Tiger Zodiac Keychain","1E3dujgDNDpOxDpP1MaJ94G2grMQbkeF7"]];
-window.FP_DATA=FP_DATA;
-window.imporFotoMulai=function(){
-  if(ST.user!=='Holding'){alert('Hanya Holding.');return;}
-  var C=ST.master.catalog||[],S=fpSelesai();
-  var P=FP_DATA.map(function(x){return {koleksi:x[0],nama:x[1],ids:String(x[2]||'').split(',').filter(Boolean)};});
-  var opsi=[{v:'',l:'— lewati —'}].concat(C.map(function(r,i){return {r:r,i:i};}).filter(function(x){return x.r&&!x.r._del&&String(x.r.name||'').trim();})
-    .sort(function(a,b){return String(a.r.name).localeCompare(String(b.r.name));})
-    .map(function(x){var n=prodFotoList(x.r,'hq').length;return {v:String(x.i),l:x.r.name+(x.r.namaAu?(' · AU: '+x.r.namaAu):'')+(n?(' ('+n+' foto)'):'')};}));
-  var nTebak=0,nSudah=0;
-  var fields=[{k:'mode',label:'Foto lama di produk itu',type:'select',opts:[{v:'depan',l:'Tetap ada — foto baru jadi foto utama, foto lama di belakang'},{v:'ganti',l:'Diganti — hanya foto baru yang dipakai'}],val:'depan'}]
-    .concat(P.map(function(p,j){var sudah=!!S[fpKunci(p)],tb=sudah?-1:fpTebak(p.nama,p.koleksi);if(tb>=0)nTebak++;if(sudah)nSudah++;
-      return {k:'p'+j,label:p.koleksi+' · '+p.nama+' — '+p.ids.length+' foto'+(sudah?' (sudah dipasang)':''),type:'select',opts:opsi,val:tb>=0?String(tb):''};}));
-  askForm({judul:'⭳ Pasang foto produk dari Drive',sub:P.length+' produk, foto asli di Shared Drive (Pegangan Harga Sales) — tak diunggah ulang. HUB menebak '+nTebak+' pasangan'+(nSudah?(', '+nSudah+' sudah dipasang'):'')+'. Cek tiap baris: pilih produk Master yang benar, atau "— lewati —". Belum ada di Master? Lewati, tambah produknya dulu, lalu jalankan lagi.',
-    fields:fields,ok:function(v){
-      var antre=P.map(function(p,j){return {p:p,i:(v['p'+j]===''||v['p'+j]==null)?-1:+v['p'+j]};}).filter(function(x){return x.i>=0&&C[x.i];});
-      if(!antre.length){alert('Tak ada yang dipilih.');return;}
-      var dobel={};antre.forEach(function(x){dobel[x.i]=(dobel[x.i]||0)+1;});
-      var kembar=antre.filter(function(x){return dobel[x.i]>1;}).map(function(x){return x.p.koleksi+' · '+x.p.nama+' → '+C[x.i].name;});
-      if(kembar.length&&!confirm('Beberapa produk foto menuju produk Master yang sama:\n• '+kembar.slice(0,10).join('\n• ')+'\n\nTetap lanjut (fotonya digabung)?'))return;
-      var ganti=v.mode==='ganti',baruPer={};
-      antre.forEach(function(x){baruPer[x.i]=(baruPer[x.i]||[]).concat(x.p.ids);});
-      var nF=0;Object.keys(baruPer).forEach(function(i){var r=C[+i],lama=ganti?[]:prodFotoList(r,'hq');
-        prodFotoSet(r,'hq',baruPer[i].concat(lama));stampRow(r);nF+=baruPer[i].length;});
-      antre.forEach(function(x){S[fpKunci(x.p)]={tgl:nowStr(),ke:C[x.i].name,n:x.p.ids.length};});
-      saveMaster();render();
-      alert('✓ '+nF+' foto dipasang ke '+Object.keys(baruPer).length+' produk Master (langsung dari Drive, tanpa unggah).\n\nFoto tampil sebagai pratinjau kecil; quotation / PO memakai versi ±800 px.');}});};
-function imporFotoJalan(){}   // patch263b: tak ada unggahan lagi
-window.imporFotoJalan=imporFotoJalan;
-function blokImpor(){if(ST.user!=='Holding')return '';var S=(ST.master&&ST.master.imporFotoPhs)||{},n=Object.keys(S).length;
-  return '<div style="border:1.5px solid #c9a86a;border-radius:10px;padding:11px 13px;margin:0 0 12px;background:#fbf6ea;font-size:11.5px;line-height:1.55">'+
-    '<b>⭳ Pasang foto produk dari Drive</b> <span style="color:#8a6d2b">(sekali pakai — 9 Des)</span><br>'+
-    'Foto pilihan dari Shared Drive <b>Pegangan Harga Sales</b> (64 produk, 176 foto asli) — dipasang langsung, tanpa unggah ulang. Pasangan produknya dicek dulu.'+
-    '<div style="margin-top:7px"><button class="btn sm" onclick="imporFotoMulai()">⭳ Cek &amp; pasang foto…</button>'+
-    (n?' <span style="color:#1f8a4c">✓ '+n+' produk sudah dipasang</span>':'')+'</div></div>';}
-var asliR=window.render;
-if(typeof asliR==='function')window.render=function(){var r=asliR.apply(this,arguments);
-  try{if(ST.user==='Holding'&&ST.view==='tasks'&&!ST.cur){var main=document.getElementById('main');
-    if(main&&!main.querySelector('.imporFotoC')){var d=document.createElement('div');d.className='imporFotoC';d.style.maxWidth='660px';d.innerHTML=blokImpor();
-      var tb=main.querySelector('.topbar');if(tb)tb.after(d);else main.prepend(d);}}}catch(e){console.warn('imporFoto',e);}
-  return r;};
-})();
-
-/* ===== patch264 (9 Des): TANDAI KATALOG ROVE 2026 — sekali pakai. Holding memilih berkas "Katalog Rove 2026 - impor.json"
-   (HUB - Sistem & integrasi; disusun dari PDF pricelist 2026 di Shared Drive — harga tak ditanam di kode HUB yang publik).
-   Tiap produk pricelist dipasangkan ke produk Master (ditebak, dicek dulu) atau dibuat baru (HPP diisi kemudian);
-   produk terpasang diberi r.pl26 {seri, nama, jual}. HAPUS setelah user selesai. ===== */
-(function(){
-if(typeof document==='undefined'||window.PL26IMPOR_LIVE)return;window.PL26IMPOR_LIVE=true;
-function bacaTeks(f){return new Promise(function(ok,no){var rd=new FileReader();rd.onload=function(){ok(String(rd.result||''));};rd.onerror=function(){no(rd.error);};rd.readAsText(f);});}
-function tebakSemua(P){var C=ST.master.catalog||[],dipakai={},hasil=[];
-  /* Classic dulu: kalau reClaimed menebak produk yang sama, reClaimed dibuat sebagai produk baru */
-  var urut=P.map(function(p,j){return j;}).sort(function(a,b){return (P[a].seri==='Classic'?0:1)-(P[b].seri==='Classic'?0:1);});
-  urut.forEach(function(j){var p=P[j],i=-1;try{if(typeof fpTebak==='function')i=fpTebak(p.nama,p.seri);}catch(e){}
-    if(i>=0&&(dipakai[i]||!C[i]||C[i]._del))i=-1;
-    if(i>=0)dipakai[i]=1;hasil[j]=i>=0?String(i):'baru';});
-  return hasil;}
-function namaBaru(p){var n=p.nama;if(typeof prodKatalog==='function'&&prodKatalog(n))n+=(p.seri==='Reclaimed V2'?' (reClaimed V2)':' (reClaimed)');
-  if(typeof prodKatalog==='function'&&prodKatalog(n))n+=' 2026';return n;}
-window.pl26ImporMulai=function(){
-  if(ST.user!=='Holding'){alert('Hanya Holding.');return;}
-  var inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';
-  inp.onchange=function(){var f=(inp.files||[])[0];if(!f)return;
-    bacaTeks(f).then(function(t){var D=JSON.parse(t);
-      if(!D||D.jenis!=='rovehub-katalog-2026'||!Array.isArray(D.produk)){alert('Bukan berkas Katalog Rove 2026 — pilih "Katalog Rove 2026 - impor.json".');return;}
-      var P=D.produk.filter(function(p){return p&&p.nama&&Array.isArray(p.jual)&&p.jual.length===4;});
-      var C=ST.master.catalog||[],T=tebakSemua(P);
-      var opsi=[{v:'',l:'— lewati —'},{v:'baru',l:'＋ buat produk baru (HPP diisi nanti)'}].concat(C.map(function(r,i){return {r:r,i:i};}).filter(function(x){return x.r&&!x.r._del&&String(x.r.name||'').trim();})
-        .sort(function(a,b){return String(a.r.name).localeCompare(String(b.r.name));})
-        .map(function(x){return {v:String(x.i),l:x.r.name+(pl26(x.r)?' (sudah PL 2026)':'')};}));
-      var nT=T.filter(function(v){return v!=='baru'&&v!=='';}).length;
-      askForm({judul:'★ Tandai Katalog Rove 2026',sub:P.length+' produk dari pricelist 2026 ('+esc(D.sumber||'')+'). HUB menebak '+nT+' pasangan; sisanya disarankan dibuat baru. Cek tiap baris lalu Simpan.',
-        fields:P.map(function(p,j){return {k:'p'+j,label:p.seri+' · '+p.nama+' — jual '+pl26Rb(p.jual[0])+' … '+pl26Rb(p.jual[3]),type:'select',opts:opsi,val:T[j]};}),
-        ok:function(v){var C2=ST.master.catalog,ada=0,baru=[],kembar={};
-          P.forEach(function(p,j){var x=v['p'+j];if(x===''||x==null)return;
-            var pl={seri:p.seri||'',nama:p.nama,jual:p.jual.map(function(n){return +n||0;})};
-            if(x==='baru'){var r={name:namaBaru(p),material:'',jenis:'Katalog',t:[0,0,0,0,0,0,0],pl26:pl};C2.push(stampRow(r));baru.push(r.name);return;}
-            var r2=C2[+x];if(!r2)return;if(kembar[x])kembar[x].push(p.nama);else kembar[x]=[p.nama];r2.pl26=pl;stampRow(r2);ada++;});
-          var dobel=Object.keys(kembar).filter(function(k){return kembar[k].length>1;}).map(function(k){return C2[+k].name+' ← '+kembar[k].join(' + ');});
-          ST.master.pl26Impor={tgl:nowStr(),oleh:ST.userName||ST.user,pasang:ada,baru:baru.length};
-          saveMaster();render();
-          alert('✓ Katalog Rove 2026: '+ada+' produk Master ditandai'+(baru.length?(', '+baru.length+' produk baru dibuat'):'')+'.'+
-            (dobel.length?('\n\nPerhatian — satu produk Master menerima lebih dari satu baris pricelist (harga terakhir yang dipakai):\n• '+dobel.join('\n• ')):'')+
-            (baru.length?('\n\nProduk baru (HPP masih kosong — isi di Master Product):\n• '+baru.slice(0,25).join('\n• ')):''));}});
-    }).catch(function(e){alert('Berkas tak terbaca: '+e.message);});};
-  unggahMulai(inp);};
-function blok(){if(ST.user!=='Holding')return '';var I=ST.master&&ST.master.pl26Impor;
-  return '<div style="border:1.5px solid #8f84e6;border-radius:10px;padding:11px 13px;margin:0 0 12px;background:#f3f1fd;font-size:11.5px;line-height:1.55">'+
-    '<b>★ Tandai Katalog Rove 2026</b> <span style="color:#5b4fc4">(sekali pakai — 9 Des)</span><br>'+
-    'Produk &amp; harga jual dari pricelist Rove 2026 (Classic, reClaimed V1 &amp; V2 — 53 produk). Pilih berkas <b>HUB - Sistem &amp; integrasi / Katalog Rove 2026 - impor.json</b>; pasangannya dicek dulu.'+
-    '<div style="margin-top:7px"><button class="btn sm" onclick="pl26ImporMulai()">★ Pilih berkas…</button>'+
-    (I?(' <span style="color:#1f8a4c">✓ '+I.pasang+' ditandai'+(I.baru?(', '+I.baru+' baru'):'')+' — '+esc(I.tgl)+'</span>'):'')+'</div></div>';}
-var asliR=window.render;
-if(typeof asliR==='function')window.render=function(){var r=asliR.apply(this,arguments);
-  try{if(ST.user==='Holding'&&ST.view==='tasks'&&!ST.cur){var main=document.getElementById('main');
-    if(main&&!main.querySelector('.pl26C')){var d=document.createElement('div');d.className='pl26C';d.style.maxWidth='660px';d.innerHTML=blok();
-      var tb=main.querySelector('.topbar');if(tb)tb.after(d);else main.prepend(d);}}}catch(e){console.warn('pl26',e);}
-  return r;};
-window.pl26TebakSemua=tebakSemua;
-})();
+/* patch266 (9 Des): dua alat sekali pakai dihapus — Pasang foto produk dari Drive (patch263/263b) & Tandai Katalog Rove 2026 (patch264); keduanya sudah dijalankan user. */
 
 </script>
 </body>
