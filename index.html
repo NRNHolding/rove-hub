@@ -1144,7 +1144,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261209-131550';
+const VERSI='20261209-135411';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -31325,6 +31325,101 @@ window.pulihMasterMulai=function(){
 /* patch261 (9 Des): kotak "Pulihkan Master dari cadangan" di Panel Holding dihapus — pemulihan selesai (ongkir, warna, impor; foto kulit diunggah ulang).
    pulihMasterMulai() tetap ada untuk keadaan darurat (dipanggil dari konsol), tanpa tombol. */
 })();
+/* ===== patch263 (9 Des 2026): IMPOR FOTO PRODUK SEKALI PAKAI — folder "Foto produk untuk Master - 9 Des 2026"
+   (foto pilihan dari Pegangan Harga Sales, maks 6 per produk, sudah 1600 px; daftar-foto.json di dalamnya).
+   Holding memilih foldernya → HUB menebak pasangan produk Master → dicek / dikoreksi → diunggah ke Shared Drive
+   (Master Produk / Rove HQ / kategori / nama). Foto baru jadi foto utama, foto lama tetap di belakang.
+   Yang sudah masuk dicatat di ST.master.imporFotoPhs (bisa dilanjutkan bila terputus). HAPUS setelah user selesai. ===== */
+(function(){
+if(typeof document==='undefined'||window.IMPORFOTO_LIVE)return;window.IMPORFOTO_LIVE=true;
+var H=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
+function fpNorm(s){return String(s||'').toLowerCase().replace(/key\s+case/g,'keycase').replace(/key\s+wallet/g,'keywallet').replace(/key\s+chain/g,'keychain')
+  .replace(/[^a-z0-9]+/g,' ').replace(/\blarge\b/g,'l').replace(/\bmedium\b/g,'m').replace(/\bsmall\b/g,'s').trim();}
+var FP_UMUM=['dog','cat','tiger','pig','goat','horse','snake','mouse','rabbit','dragon','rooster','penguin','animal','card','key','tray','pouch','bag','zodiac','passport','luggage'];
+function fpKata(s){return fpNorm(s).split(' ').filter(function(w){return w&&['the','for','and','of'].indexOf(w)<0;});}
+/* skor pasangan foto ↔ produk Master: semua kata nama foto ada di nama produk = kuat; kalau tidak, nama model (kata pertama) sama = sedang.
+   Koleksi Reclaimed memilih produk Waste / Reclaimed, koleksi lain menghindarinya. */
+function fpSkor(nama,kol,r){var A=fpKata(nama),best=0;if(!A.length||!r)return 0;
+  var kat='';try{kat=katLabel(prodKat(r),'hq');}catch(e){}
+  [r.name,r.namaAu].forEach(function(n){if(!n)return;var B=fpKata(n);if(!B.length)return;
+    var hit=A.filter(function(w){return B.indexOf(w)>=0;}).length,s=0;
+    if(hit===A.length)s=100-(B.length-hit)*4;
+    else if(B.indexOf(A[0])>=0&&(hit>=2||FP_UMUM.indexOf(A[0])<0))s=45+hit*5-(B.length-hit)*2;   // nama model sama (kata umum seperti "dog" tak cukup)
+    else if(/animal keychain/i.test(kol)&&fpNorm(n)==='animal keychain')s=50;   // koleksi Animal Keychain → produk "Animal Keychain"
+    else return;
+    var rec=/waste|reclaimed/.test(fpNorm(n)+' '+fpNorm(kat));
+    if(/reclaimed/i.test(kol))s+=rec?25:-8;else if(rec)s-=25;
+    if(s>best)best=s;});
+  return best;}
+function fpTebak(nama,kol){var C=ST.master.catalog||[],bi=-1,bs=0;
+  C.forEach(function(r,i){if(!r||r._del)return;var s=fpSkor(nama,kol,r);if(s>bs){bs=s;bi=i;}});
+  return bs>=40?bi:-1;}
+window.fpSkor=fpSkor;window.fpTebak=fpTebak;
+function fpKunci(p){return (p.koleksi+'/'+p.nama).toLowerCase();}
+function fpSelesai(){var M=ST.master;if(!M.imporFotoPhs||typeof M.imporFotoPhs!=='object')M.imporFotoPhs={};return M.imporFotoPhs;}
+function bacaTeks(f){return new Promise(function(ok,no){var rd=new FileReader();rd.onload=function(){ok(String(rd.result||''));};rd.onerror=function(){no(rd.error);};rd.readAsText(f);});}
+window.imporFotoMulai=function(){
+  if(ST.user!=='Holding'){alert('Hanya Holding.');return;}
+  if(typeof fotoKeDrive!=='function'){alert('HUB ini belum bisa mengunggah ke Drive.');return;}
+  var inp=document.createElement('input');inp.type='file';inp.multiple=true;try{inp.webkitdirectory=true;inp.setAttribute('webkitdirectory','');}catch(e){}
+  inp.onchange=function(){var F=Array.prototype.slice.call(inp.files||[]);
+    var man=F.find(function(f){return /(^|\/)daftar-foto\.json$/i.test(f.webkitRelativePath||f.name);});
+    if(!man){alert('daftar-foto.json tak ada — pilih folder "Foto produk untuk Master - 9 Des 2026" (di HUB - Sistem & integrasi).');return;}
+    var akar=String(man.webkitRelativePath||'').replace(/daftar-foto\.json$/i,'');
+    var peta={};F.forEach(function(f){peta[String(f.webkitRelativePath||f.name).slice(akar.length).toLowerCase()]=f;});
+    bacaTeks(man).then(function(t){var D=JSON.parse(t),P=(D.produk||[]).filter(function(p){return p&&p.nama&&(p.foto||[]).length;});
+      if(!P.length){alert('Daftar foto kosong.');return;}
+      var C=ST.master.catalog||[],S=fpSelesai();
+      var opsi=[{v:'',l:'— lewati —'}].concat(C.map(function(r,i){return {r:r,i:i};}).filter(function(x){return x.r&&!x.r._del&&String(x.r.name||'').trim();})
+        .sort(function(a,b){return String(a.r.name).localeCompare(String(b.r.name));})
+        .map(function(x){var n=prodFotoList(x.r,'hq').length;return {v:String(x.i),l:x.r.name+(x.r.namaAu?(' · AU: '+x.r.namaAu):'')+(n?(' ('+n+' foto)'):'')};}));
+      var nTebak=0,nSudah=0;
+      var fields=[{k:'mode',label:'Foto lama di produk itu',type:'select',opts:[{v:'depan',l:'Tetap ada — foto baru jadi foto utama, foto lama di belakang'},{v:'ganti',l:'Diganti — hanya foto baru yang dipakai (foto lama tetap di Drive)'}],val:'depan'}]
+        .concat(P.map(function(p,j){var sudah=!!S[fpKunci(p)],tb=sudah?-1:fpTebak(p.nama,p.koleksi);if(tb>=0)nTebak++;if(sudah)nSudah++;
+          return {k:'p'+j,label:p.koleksi+' · '+p.nama+' — '+p.foto.length+' foto'+(sudah?' (sudah diimpor)':''),type:'select',opts:opsi,val:tb>=0?String(tb):''};}));
+      askForm({judul:'⭳ Impor foto produk ke Master',sub:P.length+' produk dari folder foto. HUB menebak '+nTebak+' pasangan'+(nSudah?(', '+nSudah+' sudah diimpor sebelumnya'):'')+'. Cek tiap baris: pilih produk Master yang benar, atau "— lewati —". Belum ada di Master? Biarkan dilewati, tambah produknya dulu, lalu jalankan lagi.',
+        fields:fields,ok:function(v){
+          var antre=P.map(function(p,j){return {p:p,i:(v['p'+j]===''||v['p'+j]==null)?-1:+v['p'+j]};}).filter(function(x){return x.i>=0&&C[x.i];});
+          var dobel={};antre.forEach(function(x){dobel[x.i]=(dobel[x.i]||0)+1;});
+          var kembar=antre.filter(function(x){return dobel[x.i]>1;}).map(function(x){return x.p.nama+' → '+C[x.i].name;});
+          if(!antre.length){alert('Tak ada yang dipilih.');return;}
+          if(kembar.length&&!confirm('Beberapa folder foto menuju produk yang sama:\n• '+kembar.slice(0,10).join('\n• ')+'\n\nTetap lanjut (fotonya digabung)?'))return;
+          var nFoto=antre.reduce(function(a,x){return a+x.p.foto.length;},0);
+          if(!confirm('Unggah '+nFoto+' foto untuk '+antre.length+' produk ke Shared Drive?\n\nMakan waktu ±'+Math.max(1,Math.round(nFoto*3/60))+' menit — biarkan tab HUB terbuka sampai selesai.'))return;
+          imporFotoJalan(antre,peta,v.mode==='ganti');}});
+    }).catch(function(e){alert('daftar-foto.json tak terbaca: '+e.message);});};
+  unggahMulai(inp);};
+function imporFotoJalan(antre,peta,ganti){var C=ST.master.catalog,S=fpSelesai(),a=0,f=0,gagal=[],nOk=0,nFoto=0,total=antre.reduce(function(s,x){return s+x.p.foto.length;},0),baru=[];
+  var lanjutProduk=function(){
+    if(a>=antre.length){dzProgres('');render();
+      alert('✓ Impor foto selesai: '+nFoto+' foto masuk ke '+nOk+' produk.'+(gagal.length?('\n\nGagal ('+gagal.length+'):\n• '+gagal.slice(0,12).join('\n• ')+'\n\nJalankan lagi untuk mencoba yang gagal (yang sudah masuk dilewati).'):''));return;}
+    var x=antre[a],r=C[x.i],F=x.p.foto;
+    if(f>=F.length){
+      if(baru.length){var lama=ganti?[]:prodFotoList(r,'hq');prodFotoSet(r,'hq',baru.concat(lama));stampRow(r);
+        S[fpKunci(x.p)]={tgl:nowStr(),ke:r.name,n:baru.length};nOk++;saveMaster();}
+      a++;f=0;baru=[];lanjutProduk();return;}
+    var item=F[f++],file=peta[String(item.file||'').toLowerCase()];
+    dzProgres('foto '+(nFoto+gagal.length+1)+'/'+total+' — '+r.name);
+    if(!file){gagal.push(x.p.nama+' / '+item.file+' (berkas tak ada)');lanjutProduk();return;}
+    imgKecilkan(file,function(uri){
+      fotoKeDrive(uri,prodFotoFolder(r,'hq'),prodFotoBerkas(r,'hq',baru.length)+'-baru').then(function(id){baru.push(id);nFoto++;lanjutProduk();},
+        function(e){gagal.push(x.p.nama+' / '+item.file+': '+((e&&e.message)||e));lanjutProduk();});},{mx:1600});};
+  lanjutProduk();}
+window.imporFotoJalan=imporFotoJalan;
+function blokImpor(){if(ST.user!=='Holding')return '';var S=(ST.master&&ST.master.imporFotoPhs)||{},n=Object.keys(S).length;
+  return '<div style="border:1.5px solid #c9a86a;border-radius:10px;padding:11px 13px;margin:0 0 12px;background:#fbf6ea;font-size:11.5px;line-height:1.55">'+
+    '<b>⭳ Impor foto produk ke Master</b> <span style="color:#8a6d2b">(sekali pakai — 9 Des)</span><br>'+
+    'Foto pilihan dari Pegangan Harga Sales (64 produk, 176 foto). Klik, lalu pilih folder <b>HUB - Sistem &amp; integrasi / Foto produk untuk Master - 9 Des 2026</b>. Pasangan produknya dicek dulu sebelum diunggah.'+
+    '<div style="margin-top:7px"><button class="btn sm" onclick="imporFotoMulai()">⭳ Pilih folder foto…</button>'+
+    (n?' <span style="color:#1f8a4c">✓ '+n+' produk sudah diimpor</span>':'')+'</div></div>';}
+var asliR=window.render;
+if(typeof asliR==='function')window.render=function(){var r=asliR.apply(this,arguments);
+  try{if(ST.user==='Holding'&&ST.view==='tasks'&&!ST.cur){var main=document.getElementById('main');
+    if(main&&!main.querySelector('.imporFotoC')){var d=document.createElement('div');d.className='imporFotoC';d.style.maxWidth='660px';d.innerHTML=blokImpor();
+      var tb=main.querySelector('.topbar');if(tb)tb.after(d);else main.prepend(d);}}}catch(e){console.warn('imporFoto',e);}
+  return r;};
+})();
+
 </script>
 </body>
 </html>
