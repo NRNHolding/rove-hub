@@ -1144,7 +1144,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261210-102352';
+const VERSI='20261210-135105';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -30458,6 +30458,22 @@ function dzTempel(F,zAktif,zs){ // ke mana berkas tempelan dikirim: 'aktif' | 's
   if(typeof MutationObserver!=='undefined'&&document.body){var _dzT=null;
     new MutationObserver(function(){if(!DZ_AKTIF_KUNCI)return;clearTimeout(_dzT);_dzT=setTimeout(dzTandaiAktif,30);}).observe(document.body,{childList:true,subtree:true});}
 })();
+/* patch270 (10 Des): Esc — tutup jendela yang terbuka (lightbox, form, dokumen, dialog) lebih dulu; kalau tak ada, keluar dari
+   order / prospek yang sedang dibuka kembali ke pipeline. Saat mengetik di kotak isian, Esc hanya melepas kursor. */
+function escTutup(e){if(!e||e.key!=='Escape'||e.defaultPrevented)return false;
+  var t=e.target,tag=t&&t.tagName;if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(t&&t.isContentEditable)){try{t.blur();}catch(x){}return true;}
+  var lihat=function(id){var el=document.getElementById(id);if(!el)return false;var cs=(window.getComputedStyle?getComputedStyle(el):el.style);return cs.display!=='none'&&cs.visibility!=='hidden';};
+  var punya=function(id,k){var el=document.getElementById(id);return !!(el&&el.classList&&el.classList.contains(k));};
+  if(lihat('lightbox')){closeLB();return true;}
+  if(lihat('fmov')){askClose();return true;}
+  if(lihat('mtov')){try{mutasiTutup();}catch(x){}return true;}
+  if(lihat('txov')){try{evTextClose();}catch(x){}return true;}
+  if(punya('docov','show')){closeDoc();return true;}
+  if(punya('ov','show')){document.getElementById('ov').classList.remove('show');return true;}
+  if(ST.cur){closeOrder();return true;}
+  if(ST._lfokus){lepasFokusProspek();return true;}
+  return false;}
+if(typeof document!=='undefined')document.addEventListener('keydown',function(e){try{if(escTutup(e))e.preventDefault();}catch(x){}});
 document.addEventListener('keydown',function(e){
   if(e.key!=='Enter')return;
   var t=e.target;
