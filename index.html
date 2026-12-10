@@ -1144,7 +1144,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261210-100709';
+const VERSI='20261210-102352';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -3369,9 +3369,9 @@ function leadKatCari(id,v){
   if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}}
 function leadKatalogList(id){
   var q=((ST._lkq||{})[id]||'').toLowerCase();
-  return (catalog()||[]).filter(function(c){
+  return pl26Urut((catalog()||[]).filter(function(c){
     if(!q)return true;
-    return [c.name,c.material].join(' ').toLowerCase().indexOf(q)>=0;});}
+    return [c.name,c.material].join(' ').toLowerCase().indexOf(q)>=0;}));}   // patch269: Katalog Rove 2026 dulu
 
 /* Kategori client — menentukan kolom nama yang muncul nanti di Brief. */
 /* Nama client sebenarnya, kalau sudah diisi — ditampilkan di kartunya. */
@@ -3475,8 +3475,8 @@ function leadKatalogBlok(l){
         return '<button onclick="leadItemAdd(\''+l.id+'\',\''+String(c.name||'').replace(/'/g,"\\'")+'\',\''+String(c.img||'')+'\')" '+
           'style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid var(--line);padding:6px 4px;cursor:pointer;color:var(--ink)">'+
           (c.img?imgTag(c.img,'width:26px;height:26px;object-fit:cover;border-radius:5px;flex:none'):'')+
-          '<span style="font-size:11px;font-weight:700">'+esc(c.name)+'</span>'+
-          '<span style="font-size:9.5px;color:var(--muted);margin-left:auto">'+esc(c.material||'')+'</span></button>';}).join('')
+          '<span style="font-size:11px;font-weight:700">'+esc(c.name)+pl26Badge(c)+'</span>'+
+          '<span style="font-size:9.5px;color:'+(pl26(c)?'#3d4a8a;font-weight:700':'var(--muted)')+';margin-left:auto">'+(pl26(c)?('jual '+pl26Rb(pl26(c).jual[0])+'–'+pl26Rb(pl26(c).jual[3])):esc(c.material||''))+'</span></button>';}).join('')
         :(K.length
             ?'<div style="font-size:10.5px;color:var(--muted);padding:6px">Tak ada produk yang cocok dengan &ldquo;'+esc(q)+'&rdquo;.</div>'
             :'<div style="font-size:10.5px;color:var(--warn);padding:6px">Katalog masih kosong. Isi di Master data → Master Product.</div>'))+
@@ -25280,7 +25280,7 @@ function tipeLabel(kode){if(!kode)return '';var t=tipeVendorList().find(function
 function tipeOpts(){return tipeVendorList().filter(function(t){return (t.kode||t.v);}).map(function(t){return [t.kode||t.v,t.v||t.kode];});}
 function vendorTipe(name){var v=((ST.master&&ST.master.vendors)||[]).find(function(x){return x.nama===name;});return v?v.tipe:'';}
 function vendorProducts(name){var tipe=vendorTipe(name);
-  if(tipe==='Kulit')return catalog().map(function(c){return {name:c.name,img:c.img,tiers:c.t,material:c.material};});
+  if(tipe==='Kulit')return pl26Urut(catalog().slice()).map(function(c){return {name:c.name,img:c.img,tiers:c.t,material:c.material};});   // patch269: Katalog Rove 2026 dulu
   if(!COLLAT_DATA)return [];
   var types=(tipe==='Box')?['Hardbox','Softbox']:(tipe==='Soft Pouch')?['Soft Pouch']:(tipe==='Thank You Card')?['Thank You Card']:[];
   var out=[];types.forEach(function(t){var g=COLLAT_DATA[t]||{};((g.Feature||g.Material||[])).forEach(function(m){out.push({name:(tipe==='Box'?t+' - ':'')+m.v,img:m.img});});});return out;}
