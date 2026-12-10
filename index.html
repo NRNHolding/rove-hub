@@ -1144,7 +1144,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261210-095350';
+const VERSI='20261210-100709';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -31378,54 +31378,7 @@ window.pulihMasterMulai=function(){
 })();
 /* patch266 (9 Des): dua alat sekali pakai dihapus — Pasang foto produk dari Drive (patch263/263b) & Tandai Katalog Rove 2026 (patch264); keduanya sudah dijalankan user. */
 
-/* ===== patch267 (9 Des): ISI HPP PRODUK BARU PL 2026 — sekali pakai. Holding memilih "HPP produk baru PL 2026 - impor.json"
-   (HUB - Sistem & integrasi; dari price list Radja × Rove AU, baris Waste/reClaimed — angka tak ditanam di kode publik).
-   Tiap baris dipasangkan ke produk Master (ditebak dari produk Katalog 2026 yang HPP-nya masih kosong), dicek dulu, lalu r.t diisi.
-   HAPUS setelah user selesai. ===== */
-(function(){
-if(typeof document==='undefined'||window.HPP26_LIVE)return;window.HPP26_LIVE=true;
-var nrm=function(s){return String(s||'').toLowerCase().replace(/key\s+chain/g,'keychain').replace(/key\s+case/g,'keycase').replace(/[^a-z0-9]+/g,' ').trim();};
-function kosong(r){return !(r&&Array.isArray(r.t)&&r.t.some(function(v){return +v>0;}));}
-function tebak(p,C,dipakai){var n=nrm(p.nama),w=n.split(' ')[0],best=-1,sk=0;
-  C.forEach(function(r,i){if(!r||r._del||dipakai[i]||!pl26(r))return;var m=nrm(r.name),s=0;
-    if(m===n)s=50;else if(m.indexOf(n)===0)s=40;else if(m.split(' ')[0]===w&&m.indexOf(n.split(' ').slice(1).join(' '))>=0)s=30;else if(m.split(' ')[0]===w)s=15;else return;
-    if(kosong(r))s+=20;if(/reclaimed/.test(m))s+=10;if(pl26(r).seri===p.seri)s+=10;
-    if(s>sk){sk=s;best=i;}});
-  return best;}
-window.hpp26Mulai=function(){
-  if(ST.user!=='Holding'){alert('Hanya Holding.');return;}
-  var inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';
-  inp.onchange=function(){var f=(inp.files||[])[0];if(!f)return;var rd=new FileReader();
-    rd.onload=function(){var D=null;try{D=JSON.parse(String(rd.result||''));}catch(e){}
-      if(!D||D.jenis!=='rovehub-hpp-pl26'||!Array.isArray(D.produk)){alert('Bukan berkas HPP produk baru PL 2026 — pilih "HPP produk baru PL 2026 - impor.json".');return;}
-      var C=ST.master.catalog||[],dip={},P=D.produk.filter(function(p){return p&&p.nama&&Array.isArray(p.t)&&p.t.length===7;});
-      var T=P.map(function(p){var i=tebak(p,C,dip);if(i>=0)dip[i]=1;return i>=0?String(i):'';});
-      var opsi=[{v:'',l:'— lewati —'}].concat(C.map(function(r,i){return {r:r,i:i};}).filter(function(x){return x.r&&!x.r._del&&String(x.r.name||'').trim();})
-        .sort(function(a,b){return (pl26(b.r)?1:0)-(pl26(a.r)?1:0)||String(a.r.name).localeCompare(String(b.r.name));})
-        .map(function(x){return {v:String(x.i),l:x.r.name+(pl26(x.r)?' (PL 2026)':'')+(kosong(x.r)?' — HPP kosong':' — HPP sudah ada')};}));
-      askForm({judul:'Isi HPP produk baru Katalog 2026',sub:P.length+' produk dari '+esc(D.sumber||'')+'. Pilih produk Master untuk tiap baris; HPP 7 tier produk itu diganti angka dari berkas.',
-        fields:P.map(function(p,j){return {k:'p'+j,label:p.seri+' · '+p.nama+' ('+p.asal+') — '+p.t.map(function(v){return pl26Rb(v);}).join(' / '),type:'select',opts:opsi,val:T[j]};}),
-        ok:function(v){var n=0,isi=[];
-          P.forEach(function(p,j){var x=v['p'+j];if(x===''||x==null)return;var r=C[+x];if(!r)return;
-            r.t=p.t.map(function(z){return +z||0;});r.hppSumber=(D.sumber||'')+' · '+p.asal;stampRow(r);n++;isi.push(r.name);});
-          ST.master.hpp26Impor={tgl:nowStr(),n:n};saveMaster();render();
-          alert('✓ HPP diisi untuk '+n+' produk:\n• '+isi.join('\n• '));}});};
-    rd.readAsText(f);};
-  unggahMulai(inp);};
-function blok(){if(ST.user!=='Holding')return '';var I=ST.master&&ST.master.hpp26Impor;
-  return '<div style="border:1.5px solid #8f84e6;border-radius:10px;padding:11px 13px;margin:0 0 12px;background:#f3f1fd;font-size:11.5px;line-height:1.55">'+
-    '<b>Isi HPP produk baru Katalog 2026</b> <span style="color:#5b4fc4">(sekali pakai — 9 Des)</span><br>'+
-    '5 produk reClaimed yang HPP-nya ada di price list Radja × Rove AU. Pilih berkas <b>HUB - Sistem &amp; integrasi / HPP produk baru PL 2026 - impor.json</b>; pasangannya dicek dulu.'+
-    '<div style="margin-top:7px"><button class="btn sm" onclick="hpp26Mulai()">Pilih berkas…</button>'+
-    (I?(' <span style="color:#1f8a4c">✓ '+I.n+' produk diisi — '+esc(I.tgl)+'</span>'):'')+'</div></div>';}
-var asliR=window.render;
-if(typeof asliR==='function')window.render=function(){var r=asliR.apply(this,arguments);
-  try{if(ST.user==='Holding'&&ST.view==='tasks'&&!ST.cur){var main=document.getElementById('main');
-    if(main&&!main.querySelector('.hpp26C')){var d=document.createElement('div');d.className='hpp26C';d.style.maxWidth='660px';d.innerHTML=blok();
-      var tb=main.querySelector('.topbar');if(tb)tb.after(d);else main.prepend(d);}}}catch(e){console.warn('hpp26',e);}
-  return r;};
-window.hpp26Tebak=tebak;
-})();
+/* patch268 (10 Des): kotak sekali pakai "Isi HPP produk baru Katalog 2026" (patch267) dihapus — sudah dijalankan user. */
 
 </script>
 </body>
