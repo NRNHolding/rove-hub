@@ -1144,7 +1144,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261211-101335';
+const VERSI='20261211-104450';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -17187,14 +17187,21 @@ function renderBoard(){
    ${gabTabsHTML('papan')}${filterBar}${mejaBarHTML(cols)}
    <div class="board">${MEJA.filter(m=>!ST._bmeja||ST._bmeja===m.k).map(m=>mejaPitaHTML(m,cols,(m.k==='penjualan'?(function(){var P=papanProspek();
      if(!can('leads'))return '';
-     return '<div class="col">'+
+     return '<div class="col" data-f="kolProspek">'+
        '<div class="col-h"><span class="cn">0. Project Prospecting</span><span class="ct">'+P.length+'</span></div>'+
        (P.length?P.map(kartuProspek).join('')
                :'<div style="font-size:10.5px;color:var(--muted);padding:8px 2px;line-height:1.55">Belum ada prospek aktif.</div>')+
        '<button class="btn ghost sm" style="width:100%;margin-top:8px;font-size:10px" onclick="leadAdd()">＋ Prospek baru</button>'+
      '</div>';})():'')+mejaKolom(m).map(i=>kolHTML(cols[i])).join(''))).join('')}</div>`;
-  papanPulihkanPosisi();papanCariFokus();
+  papanPulihkanPosisi();papanCariFokus();papanKeProspek();
 }
+/* patch273 (11 Des): menu Prospek dulu cuma menggeser papan ke kiri — kalau papan sudah di kiri tak terjadi apa-apa dan terasa
+   tak bisa diklik. Sekarang kolom Prospek digulir ke layar, disorot, dan menu Prospek ditandai aktif. */
+function papanKeProspek(){if(ST._keProspek!==1)return;ST._keProspek=2;
+  setTimeout(function(){var k=null;try{k=document.querySelector('[data-f="kolProspek"]');}catch(e){}
+    if(!k){try{kilat('Kolom Prospek tak tampil untuk jabatanmu.');}catch(e){}return;}
+    try{var b=document.querySelector('.board');if(b)b.scrollLeft=0;k.scrollIntoView({behavior:'smooth',block:'nearest',inline:'start'});}catch(e){}
+    try{kedip(k);}catch(e){}},40);}
 /* pencarian papan: geser papan ke kartu pertama yang cocok lalu sorot; Enter membukanya */
 /* lompat hanya saat kata cari / meja berubah — kembali dari kartu atau render ulang tidak menarik papan ke hasil pertama lagi */
 function papanCariFokus(){var q=(ST._bq||'').trim();if(!q){ST._bqFokus='';return;}var b=null;try{b=document.querySelector('.board');}catch(e){}
@@ -30804,12 +30811,12 @@ function susunSide(){
         var A=aktif(),L=0,po=0,om=ST._omTab||'board',gt=ST._papanTab||'papan',bOm=ST.view==='board'&&!ST.cur;
         try{L=leadsHidup().filter(function(l){return l.status!=='Jadi order'&&l.status!=='Batal';}).length;}catch(e){}
         try{po=gabKandidat().length;}catch(e){}
-        var S=[['Papan order',A.length,"ST._omTab='board';ST._papanTab='papan'",bOm&&om==='board'&&gt!=='antrean']];
+        var S=[['Papan order',A.length,"ST._keProspek=0;ST._omTab='board';ST._papanTab='papan'",bOm&&om==='board'&&gt!=='antrean'&&!ST._keProspek]];
         /* prospek = kolom 0 papan (bukan tab sendiri): buka papan dari kolom paling kiri, tanpa saringan meja */
-        S.push(['Prospek',L,"ST._omTab='board';ST._papanTab='papan';ST._bmeja='';try{PAPAN_X=0;sessionStorage.setItem('rovehub_papan_x','0');}catch(e){}",false]);
+        S.push(['Prospek',L,"ST._keProspek=1;ST._omTab='board';ST._papanTab='papan';ST._bmeja='';try{PAPAN_X=0;sessionStorage.setItem('rovehub_papan_x','0');}catch(e){}",bOm&&om==='board'&&gt!=='antrean'&&!!ST._keProspek]);
         var gab=false;try{gab=gabBolehLihat();}catch(e){}
-        if(gab)S.push(['Antrean PO vendor',po,"ST._omTab='board';ST._papanTab='antrean'",bOm&&om==='board'&&gt==='antrean']);
-        S.push(['Overview order','',"ST._omTab='ov'",bOm&&om==='ov']);
+        if(gab)S.push(['Antrean PO vendor',po,"ST._keProspek=0;ST._omTab='board';ST._papanTab='antrean'",bOm&&om==='board'&&gt==='antrean']);
+        S.push(['Overview order','',"ST._keProspek=0;ST._omTab='ov'",bOm&&om==='ov']);
         S.forEach(function(x){var e=document.createElement('div');e.className='sbC'+(x[3]?' on':'');
           e.setAttribute('onclick',"ST.cur=null;ST.view='board';"+x[2]+";render()");
           e.innerHTML=H(x[0])+(x[1]!==''&&x[1]!=null?'<em>'+x[1]+'</em>':'');after.after(e);after=e;});}
@@ -30823,7 +30830,7 @@ function bilahAtas(main){
   var o=ST.cur?(ST.orders||[]).find(function(x){return x.id===ST.cur;}):null,a,b;
   var omN=(ST.user==='Holding'||ST.user==='Direktur Utama')?'Semua order':'Order Management';   /* patch255: sama dengan menu kiri pimpinan */
   if(o){a=omN;b=o.customer||'';}
-  else if(ST.view==='board'){a=omN;b={ov:'Overview order',tasks:'Tugas saya',leads:'Prospek'}[ST._omTab]||((ST._papanTab==='antrean')?'Antrean PO vendor':'Papan order');}
+  else if(ST.view==='board'){a=omN;b={ov:'Overview order',tasks:'Tugas saya',leads:'Prospek'}[ST._omTab]||((ST._papanTab==='antrean')?'Antrean PO vendor':(ST._keProspek?'Prospek':'Papan order'));}
   else if(ST.view==='tasks'&&ST.user==='Holding'){a='Pengaturan';b='Panel Holding';}
   else{a=NAMAV[ST.view]||'';b='';}
   var t=document.createElement('div');t.className='topC';
