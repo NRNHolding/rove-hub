@@ -1149,7 +1149,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261211-105314';
+const VERSI='20261211-114538';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -8523,7 +8523,7 @@ const CONTOH_ISI=[
    T.jawab={ada:'ya',orang:1,fee:2250000,tgl:t,catatan:'tinta emas, 1 kaligrafer + meja',oleh:'eve'};},
  /* 2 Penentuan harga jual — Sales: tanggal Radja, biaya lain, ongkir, margin, harga jasa, setuju */
  function(o){var K=CONTOH_W,t=hariIni();
-   o.po=o.po||{};o.po.deadline=contohHari(45);if(!o.po.tglPOMax)o.po.tglPOMax=contohHari(10);
+   o.po=o.po||{};o.po.deadline=contohHari(45);o.po.deadlineAcc={oleh:'PM',tgl:contohHari(0),nilai:o.po.deadline};if(!o.po.tglPOMax)o.po.tglPOMax=contohHari(10);
    biayaList(o).push({kat:BIAYA_KAT[0],nama:'Ongkir alat kaligrafi PP Surabaya',nominal:150000});
    o.pricing.margin=35;
    (o.pricing.lines||[]).forEach(function(l){var d=(+l.hpp||0);if(d>0)l.jual=Math.round(d*1.35/500)*500;});
@@ -8561,7 +8561,7 @@ const CONTOH_ISI=[
  function(o){var K=CONTOH_W,t=hariIni(),p=o.po=o.po||{},b=briefGet(o),d=new Date();
    p.tim='Tim A';p.warna=K.warna;
    if(!p.mainMaterial)p.mainMaterial=((lineProduk(o)[0]||{}).l||{}).bahan||'Chromium-Tanned Leather';
-   if(!p.deadline)p.deadline=contohHari(45);
+   if(!p.deadline)p.deadline=contohHari(45);if(!p.deadlineAcc)p.deadlineAcc={oleh:'PM',tgl:contohHari(0),nilai:p.deadline};
    p.deboss='Ya';p.groover='1,5mm';p.stitch='Machine';p.prong='Diamond';p.ukProng='3,5mm';p.jangka='3,5mm';
    p.benang='Galaces';p.ukBenang='0,45';p.warnaBenang=K.benang;p.finishing='Burnish';p.chemical='Tokonole';
    p.logos=[{milik:'Rove',jenis:'Foil',warna:'Emas',rgb:'#c8a24a'}];
@@ -17646,7 +17646,7 @@ const PH_CHECK=[
   {auto:function(o){var L=(((o.pricing||{}).lines)||[]).filter(function(l){return (l.qty||0)>0;});
      return L.length>0&&L.every(function(l){return lineHppVendor(l)>0||(+l.hppFix||0)>0;});},
    k:'hpp', t:'Kumpulkan HPP tiap item dari Radja atau katalog', en:'Collect the cost of every item from Radja or the catalogue', guna:'supaya harga jual dihitung dari biaya nyata, bukan kira-kira', gunaEn:'so the selling price is built on real cost, not a guess', pic:'PM', w:true},
-  {auto:function(o){return !!((o.po||{}).deadline);},
+  {auto:function(o){return deadlineDisepakati(o);},
    jika:'adaKulit', k:'deadlineProd', t:'Tanyakan deadline produksi ke Radja', en:'Ask Radja for the production deadline', guna:'supaya tanggal janji ke client bukan tebakan', gunaEn:'so the date promised to the client is not a guess', pic:'PM', w:true},
   {auto:function(o){return !!((o.po||{}).tglPOMax);},
    jika:'adaKulit', k:'tglPOMax', t:'Tanyakan tanggal paling lambat PO boleh turun ke Radja', en:'Ask Radja the latest date the PO can still be issued', guna:'supaya ketahuan lebih awal kalau PO terancam lewat tanggal', gunaEn:'so it shows early if the PO risks missing that date', pic:'PM', w:true},
@@ -17983,6 +17983,8 @@ function liveTambahBlok(o,baca){if(!adaLive(o))return '';var L=liveTambahList(o)
 try{PH_CHECK[0].unshift({auto:function(o){var L=liveList(o.liveSvc);return !!o.customer&&L.length>0&&L.every(function(n){return !!jasaTeknikOrder(o,n);});},
   jika:'liveSaja',k:'liveJasa',t:'Pilih live service & teknik tiap jasa',en:'Pick the live services and the technique of each',
   guna:'supaya Event Management tahu alat & operator yang disiapkan',gunaEn:'so Event Management knows which tools & operators to prepare',pic:'Sales',w:true});}catch(e){}
+try{Object.assign(EN,{'Logo 2':'Logo 2','＋ Logo kedua':'＋ Second logo','− Logo kedua':'− Second logo'});}catch(e){}
+try{Object.assign(EN,{'terisi otomatis (impor / chat) — belum dipastikan ke vendor':'filled automatically (import / chat) — not yet confirmed with the vendor','✓ sudah dipastikan':'✓ confirmed'});}catch(e){}
 try{Object.assign(EN,{'Nyalakan notifikasi':'Turn on notifications','Nyalakan':'Turn on','— tiap ada order baru yang masuk ke tugasmu, muncul pemberitahuan di taskbar Windows / layar HP walau HUB sedang di belakang.':'— whenever a new order lands in your tasks, a notification appears on the Windows taskbar / phone screen even when HUB is in the background.'});}catch(e){}
 try{Object.assign(EN,{'Live service':'Live service','jasa di acara saja — tanpa produk & collateral':'on-site service only — no product & collateral',
   'LIVE SERVICE YANG DIPESAN':'LIVE SERVICES ORDERED','— tanpa produk & collateral; boleh lebih dari satu':'— no product & collateral; more than one is fine',
@@ -22654,7 +22656,7 @@ function rfqSpekBarisAsli(o,l){
   if(tglIkutAktif(o))tambah('Tanggal','client mengikuti waktu tercepat dari tim produksi');
   tambah('Tanggal acara client',tglID(o.eventDate||b.tglAcara));
   tambah('Tanggal kirim diminta client',tglID(b.tglKirim));
-  if(o.po&&o.po.deadline&&!tglIkutAktif(o))tambah('Deadline produksi yang sudah disepakati',tglID(o.po.deadline));
+  if(o.po&&o.po.deadline&&!tglIkutAktif(o)&&deadlineDisepakati(o))tambah('Deadline produksi yang sudah disepakati',tglID(o.po.deadline));   // patch275
   return S;}
 /* Tanggal yang dipakai vendor menghitung mundur. */
 function rfqPatokan(o){
@@ -23237,6 +23239,7 @@ function radjaSet(id,f,v){
   if(!o.po)o.po={};
   var lama=o.po[f]||'';
   o.po[f]=v;
+  if(f==='deadline'){if(v)o.po.deadlineAcc={oleh:(ST.userName||ST.user||''),tgl:hariIni(),nilai:v};else delete o.po.deadlineAcc;}   // patch275: diisi orang = sudah ditanyakan
   if(lama!==v){
     var label=(f==='deadline'?'Deadline produksi':'Batas tanggal PO turun');
     logHist(o,label+': '+(v||'(dikosongkan)'));
@@ -23248,6 +23251,16 @@ function radjaSet(id,f,v){
   }
   o._m=Date.now();save();render();}
 /* Sudah lewat batas PO turun? Kalau ya, deadline produksinya sudah tak realistis. */
+/* patch275 (11 Des): user: "kok bisa sudah ada? padahal kan belum ditanyakan ke radja?" — deadline produksi dari impor kartu Discord /
+   konfirmasi PM ikut tercetak "sudah disepakati" di permintaan harga. Kini disepakati = diisi orang di tabel Info dari vendor
+   (o.po.deadlineAcc, atau riwayat lama "Deadline produksi: <tgl>"), atau PO sudah turun. */
+function deadlineDisepakati(o){var P=(o&&o.po)||{},d=P.deadline;if(!d)return false;
+  if(P.deadlineAcc&&P.deadlineAcc.nilai===d)return true;
+  if(P.generated||(+(o.phase||0))>=11)return true;
+  return ((o.hist)||[]).some(function(h){return h&&String(h.txt||'')==='Deadline produksi: '+d;});}
+function radjaDeadlineAcc(id){var o=ST.orders.find(function(x){return x.id===id;});if(!o||!(o.po||{}).deadline)return;
+  o.po.deadlineAcc={oleh:(ST.userName||ST.user||''),tgl:hariIni(),nilai:o.po.deadline};
+  logHist(o,'Deadline produksi '+tglID(o.po.deadline)+' dipastikan ke '+kulitVendorNama());o._m=Date.now();save();render();}
 function poLewat(o){
   var t=(o.po||{}).tglPOMax;if(!t)return null;
   if((o.po||{}).generated)return null;               // PO sudah turun, batasnya tak relevan lagi
@@ -23262,7 +23275,9 @@ function radjaBlok(o){
     '<div class="xscroll"><table class="rtable mstack" data-f="tglVendor"><thead><tr><th>Vendor</th><th style="width:170px">Deadline produksi</th><th style="width:170px">Paling lambat PO turun</th><th style="width:150px"></th></tr></thead><tbody>'+
       (orderNonProduk(o)?'':   // greeting card saja: tak ada produk kulit, jadi tak ada tanggal Radja
       '<tr><td><b>'+esc(kulitVendorNama())+'</b><div style="font-size:9px;color:var(--muted)">produk utama</div></td>'+
-        '<td data-l="Deadline produksi"><input type="date" class="pin" style="width:100%" value="'+esc(P.deadline||'')+'" onchange="radjaSet(\''+o.id+'\',\'deadline\',this.value)"></td>'+
+        '<td data-l="Deadline produksi"><input type="date" class="pin" style="width:100%" value="'+esc(P.deadline||'')+'" onchange="radjaSet(\''+o.id+'\',\'deadline\',this.value)">'+
+          ((P.deadline&&!deadlineDisepakati(o))?('<div data-f="deadlineBelumAcc" style="font-size:9px;color:var(--warn);font-weight:700;margin-top:3px;line-height:1.4">terisi otomatis (impor / chat) — belum dipastikan ke vendor '+
+            '<button class="btn ghost sm" style="font-size:9px;padding:1px 6px" data-f="deadlineAccBtn" onclick="radjaDeadlineAcc('+jsArg(o.id)+')">✓ sudah dipastikan</button></div>'):'')+'</td>'+
         '<td data-l="Paling lambat PO turun"><input type="date" class="pin" style="width:100%" value="'+esc(P.tglPOMax||'')+'" onchange="radjaSet(\''+o.id+'\',\'tglPOMax\',this.value)"></td>'+
         '<td style="font-size:10px;font-weight:800;color:'+warna+'">'+esc(ket)+'</td></tr>')+
       poVendors(o).map(function(v){var T=vendorTglGet(o,v),dv=T.tglPOMax?dLeft(T.tglPOMax):null;
@@ -23290,8 +23305,8 @@ function dirBaris(k,v,tebal){
 /* ================= REVISI DI TENGAH PIPELINE =================
    fase: indeks tujuan mundur; null = tak perlu mundur, cukup dihitung ulang. */
 const REVISI_SEBAB=[
-  {k:'qty',    t:'Qty berubah',                                   fase:1},
-  {k:'item',   t:'Produk atau collateral ditambah / dikurangi',   fase:1},
+  {k:'qty',    t:'Qty berubah',                                   fase:0},   // 11 Des 2026 (patch277): qty diubah Sales di kartu produk Inquiry; harga vendor (tier qty) ditanyakan ulang di Project Costing
+  {k:'item',   t:'Produk atau collateral ditambah / dikurangi',   fase:0},   // patch277: produk / collateral juga diisi di Inquiry
   {k:'bahan',  t:'Ganti bahan atau spesifikasi produk',           fase:0},   // 16 Okt: diubah di Brief (Inquiry); kartu susulan → Project Costing
   {k:'jasa',   t:'Live service atau add-on ditambah / dibatalkan',fase:2},
   {k:'harga',  t:'Margin atau diskon diubah',                     fase:2},
@@ -23362,6 +23377,7 @@ function revisiOrder(id){
       ringkas.push(ke===null?'Order TETAP di fase '+PH[dari].n+' — cukup dihitung ulang di tempat.'
                             :'Order mundur ke fase '+PH[ke].n+'.');
       if(S.k==='bahan'&&ke===0)ringkas.push('Ubah spesifikasinya (bahan, warna, accessories) di Brief, lalu Selesai — di Project Costing harga vendor ditanyakan ulang.');
+      if((S.k==='qty'||S.k==='item')&&ke===0)ringkas.push(S.k==='qty'?'Ubah qty di kartu produk Inquiry, lalu Selesai — di Project Costing harga vendor (tier qty) ditanyakan ulang.':'Tambah / kurangi produk atau collateral di Inquiry, lalu Selesai — di Project Costing harga vendor ditanyakan ulang.');
       if(S.k==='tanggal'&&ke===0)ringkas.push('Ubah tanggal acara & tanggal kirim di Brief, lalu Selesai — di Project Costing deadline produksi & batas PO tiap vendor dipastikan ulang.');
       if(poRev)ringkas.push('PO sudah turun ke vendor — akan jadi PO REVISI yang butuh konfirmasi Radja dan approval Direktur.');
       if(tbhBoleh(o)&&(S.k==='qty'||S.k==='item'||S.k==='jasa'))ringkas.push('Kalau ini TAMBAHAN (bukan pengurangan), lebih tepat lewat ＋ Tambahan order di panel Produksi — order tak perlu mundur.');
@@ -23385,7 +23401,7 @@ function revisiOrder(id){
         sebab:S.t,catatan:v.catatan,dari:dari,ke:(ke===null?dari:ke),poRev:poRev});
       if(anakRev&&ke!==null&&o.susulan)o.susulan.mulai='costing';   // kartu susulan kembali ke Project Costing: harga & timeline ditanyakan ulang
       if(ke!==null){o.phase=ke;o._faseSejak=Date.now();o.ingatOtomatis={};}
-      if(S.k==='bahan'&&ke!==null&&ke<=1)o._kembaliPV={t:Date.now(),sebab:'Revisi spesifikasi: '+v.catatan,dari:PH[dari].n};   // pengingat tanya ulang harga vendor
+      if((S.k==='bahan'||S.k==='qty'||S.k==='item')&&ke!==null&&ke<=1)o._kembaliPV={t:Date.now(),sebab:(S.k==='bahan'?'Revisi spesifikasi: ':('Revisi '+S.t.toLowerCase()+': '))+v.catatan,dari:PH[dari].n};   // pengingat tanya ulang harga vendor
       logHist(o,'✎ Revisi ('+S.t+'): '+v.catatan+
         (ke===null?' — tetap di fase '+PH[dari].n:' — mundur ke fase '+PH[ke].n)+
         (gugur.length?('. Gugur: '+gugur.join(', ')):'')+
@@ -29266,6 +29282,7 @@ function inqKartu(o,l,li,no){
   if((ST._inqTabel||{})[key])return '<div class="inq-alih"><button type="button" class="btn ghost sm" data-f="inqForm_'+li+'" onclick="inqTabel('+id+','+li+')">← kembali ke form ringkas</button></div>'+tplKartu(o,l,li);
   var D=tplData(o,l),V=lineVarian(l),multi=V.length>=2,std=spekStd(l),kat=!!prodKatalog(l.produk),q=+l.qty||0;
   var cm=inqKolom(o,l,'mat'),cw=inqKolom(o,l,'warna'),cp=inqKolom(o,l,'pTek'),cl=inqKolom(o,l,'lTek'),cb=inqKolom(o,l,'benang');
+  var cl2=inqKolom(o,l,'l2Tek');   // patch276: logo kedua di form ringkas (mis. deboss foil + printing)
   var cA=tplKolom(o,l).filter(function(c){return c.aks!=null;});
   var kos=inqKosong(o,l,li),buka=inqTerbuka(o,li,kos),tot=D.rows.reduce(function(a,r){return a+(+r.q||0);},0);
   var kepala=inqKepala(o,li,no,l.produk,kat?'katalog':'custom',q,kos,buka,(multi&&tot!==q)?('<span class="inq-st ku">'+tot+' / '+q+' pcs</span>'):'');
@@ -29274,6 +29291,7 @@ function inqKartu(o,l,li,no){
       if(cb&&tplNyata(r.vals.benang))p.push('benang '+r.vals.benang);
       cA.forEach(function(c){if(tplNyata(r.vals[c.k]))p.push(c.l+' '+r.vals[c.k]);});
       if(cp)p.push(tplNyata(r.vals.pTek)?inqJasaLabel(r.vals.pTek):'tanpa personalisasi');if(cl)p.push(tplNyata(r.vals.lTek)?inqJasaLabel(r.vals.lTek):'tanpa logo');
+      if(cl2&&tplNyata(r.vals.l2Tek))p.push('logo 2: '+inqJasaLabel(r.vals.l2Tek));
       return p.filter(tplNyata).map(esc).join(' · ');}).join(' &nbsp;|&nbsp; ')+(String(l.ukuranCm||'').trim()?(' · '+esc(l.ukuranCm)):'');
     return '<div class="inq-prod" data-f="inqProd_'+li+'">'+kepala+'<div class="inq-ring" data-f="inqRing_'+li+'">'+ring+'</div></div>';}
   var opM=inqOpsi(cm),opW=inqOpsi(cw),opP=inqOpsi(cp),opL=inqOpsi(cl),tdM=inqTanda(cm);
@@ -29306,12 +29324,15 @@ function inqKartu(o,l,li,no){
             :inqChipLain(inqOpsi(c).filter(function(x){return x!=='—';}),cur,function(x){return a(c.k,x===cur?'':x);},
               'inqSet('+id+','+li+','+k+','+jsArg(c.k)+',this.value)',k===0?('inqAks_'+li+'_'+c.aks):'','inqDlA_'+li+'_'+k+'_'+c.aks))+'</div>';}).join('')+
       (cp?('<div class="inq-f"><span>Personalisasi</span>'+jasa('pTek',opP,r.vals.pTek)+'</div>'):'')+
-      (cl?('<div class="inq-f"><span>Logo</span>'+jasa('lTek',opL,r.vals.lTek)+'</div>'):'')+'</div>';};
+      (cl?('<div class="inq-f"><span>Logo</span>'+jasa('lTek',opL,r.vals.lTek)+'</div>'):'')+
+      (cl2?('<div class="inq-f" data-f="inqLogo2_'+li+'_'+k+'"><span>Logo 2</span>'+jasa('l2Tek',inqOpsi(cl2),r.vals.l2Tek)+'</div>'):'')+'</div>';};
   var dlW='<datalist id="inqDlW_'+li+'">'+opW.map(function(x){return '<option value="'+esc(x)+'">';}).join('')+'</datalist>';
   return '<div class="inq-prod" data-f="inqProd_'+li+'">'+kepala+'<div class="inq-pb">'+D.rows.map(baris).join('')+dlW+
     '<div class="inq-alat"><button type="button" class="btn ghost sm" data-f="inqKombTambah_'+li+'" onclick="tplBaris('+id+','+li+')">＋ Warna / kombinasi lain</button>'+
       (multi?('<button type="button" class="btn ghost sm" onclick="tplRata('+id+','+li+')">⇵ Bagi qty rata</button>'):'')+
       (std?'':('<button type="button" class="btn ghost sm" data-f="inqAksTambah_'+li+'" onclick="inqAksTambah('+id+','+li+')">＋ Accessory</button>'))+
+      (cl?(tplLogo2(o)?((o.logo2&&!tplLogo2Isi(o)&&!tplLogo2File(o))?('<button type="button" class="btn ghost sm" data-f="inqLogo2Off_'+li+'" onclick="tplLogo2Set('+id+',false)">− Logo kedua</button>'):'')
+        :('<button type="button" class="btn ghost sm" data-f="inqLogo2On_'+li+'" title="mis. deboss foil + printing di barang yang sama" onclick="tplLogo2Set('+id+',true)">＋ Logo kedua</button>')):'')+
       '<span class="inq-sp"></span><button type="button" class="xrow inq-tabel" data-f="inqTabel_'+li+'" title="tabel lengkap: semua kolom, tempel dari Excel, logo kedua" onclick="inqTabel('+id+','+li+')">⋯ tabel lengkap</button></div>'+
     ((!kat||String(l.ukuranCm||'').trim())?ukuranBriefBlok(o,l,li):'')+inqCatatBlok(o,l,li)+'</div></div>';}
 /* item non-produk (greeting card dll.): spesifikasi dari Kombinasi harga — sama dengan nonSpekSet di pricing */
@@ -29689,7 +29710,7 @@ function spekPanelBaca(o){
 /* USULAN pemetaan tujuan — menunggu konfirmasi pemilik proses */
 const SPEK_REVISI_KE=[
   {v:'bahan',l:'Bahan / warna / accessories / spesifikasi — kembali ke Inquiry (diubah di Brief), lalu harga vendor ditanyakan ulang',ke:0},
-  {v:'qty',l:'Jumlah / item berubah — kembali ke Project Costing (harga vendor ditanyakan ulang)',ke:1},
+  {v:'qty',l:'Jumlah / item berubah — kembali ke Inquiry (diubah di kartu produk), lalu harga vendor ditanyakan ulang',ke:0},   // patch277
   {v:'desain',l:'Desain / logo / peletakan — kembali ke Product Sketch Processing',ke:8}];
 function spekRevisi(id){
   var o=ST.orders.find(function(x){return x.id===id;});if(!o)return;
