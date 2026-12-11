@@ -3,6 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#13213b">
+<link rel="apple-touch-icon" href="ikon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ROVE HUB">
 <title>ROVE HUB — App Prototype</title>
 <style>
   :root{
@@ -1144,7 +1149,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261211-104450';
+const VERSI='20261211-105314';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -13338,6 +13343,22 @@ function setFavicon(url){
    ordernya), judul tab berkedip di taskbar sampai dilihat, dan angka di ikon aplikasi (kalau HUB dipasang sebagai aplikasi).
    Hanya saat HUB tak sedang dilihat — perubahan karena kerja sendiri tak perlu diberitahukan. Syarat: HUB terbuka di tab
    (boleh di belakang / diperkecil) dan notifikasi dinyalakan sekali di perangkat itu. */
+/* patch274 (11 Des): notifikasi juga di HP. User: "adakan juga notif untuk HP, bila kerja melalui hp".
+   Android Chrome menolak new Notification() dari halaman — wajib lewat service worker (sw.js di situs HUB). iPhone: notifikasi
+   web hanya untuk HUB yang dipasang ke Layar Utama (iOS 16.4+). Semua notifikasi HUB kini lewat hubNotif(): service worker
+   kalau ada, new Notification kalau tidak. Klik notifikasi → HUB terbuka di order itu. */
+var _swReg=null;
+function swDaftar(){
+  try{if(typeof navigator==='undefined'||!navigator.serviceWorker||typeof location==='undefined'||!/^https:$/.test(location.protocol))return;
+    navigator.serviceWorker.register('sw.js').then(function(r){_swReg=r;}).catch(function(){});
+    navigator.serviceWorker.addEventListener('message',function(e){var d=e&&e.data;if(d&&d.hub==='bukaOrder'&&d.id){try{openOrder(d.id);}catch(x){}}});}catch(e){}}
+function hubNotif(judul,opsi,klikId){
+  opsi=opsi||{};opsi.icon=opsi.icon||'ikon-192.png';opsi.badge=opsi.badge||'ikon-192.png';opsi.data={order:klikId||''};
+  try{if(_swReg&&_swReg.showNotification){_swReg.showNotification(judul,opsi).catch(function(){});return true;}}catch(e){}
+  try{var N=new Notification(judul,opsi);N.onclick=function(){try{window.focus();}catch(x){}if(klikId){try{openOrder(klikId);}catch(x){}}try{N.close();}catch(x){}};return true;}catch(e){return false;}}
+function hpIos(){try{return /iPhone|iPad|iPod/i.test(navigator.userAgent||'');}catch(e){return false;}}
+function hpTerpasang(){try{return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;}catch(e){return false;}}
+try{swDaftar();}catch(e){}
 var _tugasKunci=null,_kedipT=null;
 function tugasKunciDari(L){var M={};(L||[]).forEach(function(x){if(!x||!x.o)return;var k=x.o.id+':'+x.fase;if(!M[k])M[k]={o:x.o,fase:x.fase,it:x.it,n:0};M[k].n++;});return M;}
 function hubDilihat(){try{return !document.hidden&&(typeof document.hasFocus!=='function'||document.hasFocus());}catch(e){return true;}}
@@ -13360,35 +13381,36 @@ function notifTugasBaru(B,n){
   kedipJudul(judul);
   if(!notifBoleh()||typeof Notification==='undefined'||Notification.permission!=='granted')return;
   var isi=B.slice(0,3).map(function(x){return nm(x)+(x.it?(' · '+chkT(x.it)):'');}).join('\n')+(B.length>3?('\n+'+(B.length-3)+' lainnya'):'')+'\nMenunggu '+(myRoles().join(' / ')||'kamu')+': '+n;
-  try{var N=new Notification('ROVE HUB — '+judul,{body:isi,tag:'rovehub-'+B[0].o.id+'-'+B[0].fase});
-    N.onclick=function(){try{window.focus();}catch(e){}try{openOrder(B[0].o.id);}catch(e){}try{N.close();}catch(e){}};}catch(e){}}
+  hubNotif('ROVE HUB — '+judul,{body:isi,tag:'rovehub-'+B[0].o.id+'-'+B[0].fase},B[0].o.id);}
 /* judul tab berkedip — itu yang terlihat di taskbar / pratinjau jendela; berhenti begitu HUB dilihat lagi */
 function kedipJudul(t){if(_kedipT)clearInterval(_kedipT);var k=0;
   _kedipT=setInterval(function(){if(hubDilihat()){clearInterval(_kedipT);_kedipT=null;document.title=(_tandaN>0?('('+_tandaN+') '):'')+JUDUL_ASLI;return;}
     k++;document.title=(k%2)?('🔔 '+t):((_tandaN>0?('('+_tandaN+') '):'')+JUDUL_ASLI);},1200);}
 /* ajakan menyalakan notifikasi di Tugas saya — tanpanya tak ada yang sampai ke taskbar */
 function notifAjakBlok(){
-  if(typeof Notification==='undefined'||notifBoleh())return '';
+  if(notifBoleh())return '';
+  if(typeof Notification==='undefined'){if(!hpIos()||hpTerpasang())return '';
+    return '<div data-f="notifAjakIos" style="border:1px solid #d9d7fb;background:#f3f2ff;border-radius:11px;padding:10px 13px;margin-bottom:12px;font-size:11px;line-height:1.55">🔔 <b>Notifikasi di iPhone</b> — pasang HUB ke Layar Utama dulu: di Safari ketuk <b>Bagikan</b> → <b>Tambah ke Layar Utama</b>, lalu buka HUB dari ikon itu dan ketuk Nyalakan di sini.</div>';}
   var tolak=(Notification.permission==='denied');
   return '<div data-f="notifAjak" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid #d9d7fb;background:#f3f2ff;border-radius:11px;padding:10px 13px;margin-bottom:12px;font-size:11px">'+
-    '<span style="font-size:16px">🔔</span><span style="flex:1;min-width:220px;line-height:1.5"><b>Nyalakan notifikasi</b> — tiap ada order baru yang masuk ke tugasmu, muncul pemberitahuan di taskbar Windows walau HUB sedang di tab belakang.'+
+    '<span style="font-size:16px">🔔</span><span style="flex:1;min-width:220px;line-height:1.5"><b>Nyalakan notifikasi</b> — tiap ada order baru yang masuk ke tugasmu, muncul pemberitahuan di taskbar Windows / layar HP walau HUB sedang di belakang.'+
     (tolak?' <span style="color:var(--warn)">Browser ini sedang menolak notifikasi — izinkan lewat ikon gembok di address bar, lalu klik tombol ini.</span>':'')+'</span>'+
     '<button class="btn sm" data-f="notifNyalakan" onclick="notifToggle()">Nyalakan</button></div>';}
 /* Notifikasi sistem — hanya kalau pemakainya sendiri yang menyalakan. */
 function notifBoleh(){return LS.getItem('rovehub_notif')==='1';}
 function notifBrowser(n){
   if(!notifBoleh()||typeof Notification==='undefined'||Notification.permission!=='granted')return;
-  try{new Notification('ROVE HUB',{body:n+' tugas menunggu '+(myRoles().join(' / ')||'kamu')+'.',tag:'rovehub-tugas'});}catch(e){}}
+  hubNotif('ROVE HUB',{body:n+' tugas menunggu '+(myRoles().join(' / ')||'kamu')+'.',tag:'rovehub-tugas'});}
 function notifTombol(){
   var on=notifBoleh();
   return '<button class="btn ghost sm" style="width:100%;margin-top:6px;font-size:9.5px" onclick="notifToggle()">'+
     (on?'🔔 Notifikasi browser: nyala':'🔕 Nyalakan notifikasi browser')+'</button>';}
 function notifToggle(){
   if(notifBoleh()){LS.removeItem('rovehub_notif');render();return;}
-  if(typeof Notification==='undefined'){alert('Browser ini tak mendukung notifikasi sistem.');return;}
+  if(typeof Notification==='undefined'){alert(hpIos()?'Di iPhone, notifikasi hanya bisa untuk HUB yang dipasang ke Layar Utama:\n\n1. Buka HUB di Safari\n2. Ketuk Bagikan (kotak panah ke atas) → Tambah ke Layar Utama\n3. Buka HUB dari ikon itu, masuk, lalu ketuk Nyalakan lagi.':'Browser ini tak mendukung notifikasi sistem.');return;}
   Notification.requestPermission().then(function(izin){
     if(izin==='granted'){LS.setItem('rovehub_notif','1');
-      try{new Notification('ROVE HUB',{body:'Notifikasi dinyalakan. Tiap order baru yang masuk ke tugasmu akan muncul di taskbar.'});}catch(e){}}
+      hubNotif('ROVE HUB',{body:'Notifikasi dinyalakan. Tiap order baru yang masuk ke tugasmu akan muncul di sini.'});}
     else alert('Izin notifikasi ditolak browser. Nyalakan lewat ikon gembok di address bar kalau berubah pikiran.');
     render();});}
 
@@ -17961,7 +17983,7 @@ function liveTambahBlok(o,baca){if(!adaLive(o))return '';var L=liveTambahList(o)
 try{PH_CHECK[0].unshift({auto:function(o){var L=liveList(o.liveSvc);return !!o.customer&&L.length>0&&L.every(function(n){return !!jasaTeknikOrder(o,n);});},
   jika:'liveSaja',k:'liveJasa',t:'Pilih live service & teknik tiap jasa',en:'Pick the live services and the technique of each',
   guna:'supaya Event Management tahu alat & operator yang disiapkan',gunaEn:'so Event Management knows which tools & operators to prepare',pic:'Sales',w:true});}catch(e){}
-try{Object.assign(EN,{'Nyalakan notifikasi':'Turn on notifications','Nyalakan':'Turn on','— tiap ada order baru yang masuk ke tugasmu, muncul pemberitahuan di taskbar Windows walau HUB sedang di tab belakang.':'— whenever a new order lands in your tasks, a notification appears on the Windows taskbar even when HUB is in a background tab.'});}catch(e){}
+try{Object.assign(EN,{'Nyalakan notifikasi':'Turn on notifications','Nyalakan':'Turn on','— tiap ada order baru yang masuk ke tugasmu, muncul pemberitahuan di taskbar Windows / layar HP walau HUB sedang di belakang.':'— whenever a new order lands in your tasks, a notification appears on the Windows taskbar / phone screen even when HUB is in the background.'});}catch(e){}
 try{Object.assign(EN,{'Live service':'Live service','jasa di acara saja — tanpa produk & collateral':'on-site service only — no product & collateral',
   'LIVE SERVICE YANG DIPESAN':'LIVE SERVICES ORDERED','— tanpa produk & collateral; boleh lebih dari satu':'— no product & collateral; more than one is fine',
   'TEKNIK PER JASA':'TECHNIQUE PER SERVICE','— pilih teknik —':'— pick technique —','JAM STANDBY':'STANDBY HOURS','JUMLAH TAMU (PAX)':'GUESTS (PAX)','VENUE & KOTA':'VENUE & CITY',
