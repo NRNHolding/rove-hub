@@ -1144,7 +1144,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261210-135105';
+const VERSI='20261211-101335';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -3262,8 +3262,8 @@ function leadSpecRingkas(l){
 
 
 /* ---- item katalog di prospek ---- */
-const LEAD_JENIS_KET={Katalog:'produk yang sudah ada — harga dari master',Custom:'dibuat dari nol — harga ditanya ke vendor',Mix:'katalog + custom','Non-produk':'collateral saja — tanpa produk kulit'};
-const LEAD_JENIS=['Katalog','Custom','Mix','Non-produk'];   // Non-produk = collateral saja (box, pouch, kartu), tanpa produk kulit (6 Okt; label 9 Nov)
+const LEAD_JENIS_KET={Katalog:'produk yang sudah ada — harga dari master',Custom:'dibuat dari nol — harga ditanya ke vendor',Mix:'katalog + custom','Non-produk':'collateral saja — tanpa produk kulit','Live service':'jasa di acara saja — tanpa produk & collateral'};
+const LEAD_JENIS=['Katalog','Custom','Mix','Non-produk','Live service'];   // patch271: Live service = jasa di acara saja   // Non-produk = collateral saja (box, pouch, kartu), tanpa produk kulit (6 Okt; label 9 Nov)
 function leadItems(l){if(!Array.isArray(l.items))l.items=[];return l.items;}
 /* Ringkasan prospek — dipakai kartu di papan DAN kirimKeInquiry, supaya
    kartunya tak pernah menjanjikan sesuatu yang lain dari yang lahir. */
@@ -3278,6 +3278,7 @@ function leadProdukBersih(l){
   return (m&&+m[2]===q&&m[1].trim())?m[1].trim().replace(/[\s,\u2014-]+$/,''):t;}
 function leadNonItems(l){if(!Array.isArray(l.nonItems))l.nonItems=[];return l.nonItems;}
 function leadBaris(l){
+  if(l.jenis==='Live service'&&leadLiveBaca(l).jasa.length)return leadLiveBaca(l).jasa.map(function(j){return {nama:j.nama,qty:0};});   // patch271
   if(l.jenis==='Non-produk'&&leadNonItems(l).length)return leadNonItems(l).map(function(x){return {nama:x.produk,qty:+x.qty||0};});
   var out=leadItems(l).map(function(it){return {nama:it.nama,qty:+it.qty||0};});
   if(!out.length)out.push({nama:leadProdukBersih(l)||'(belum dirinci)',qty:+l.qty||0});
@@ -3290,6 +3291,7 @@ function leadQty(l){
      Sales yang dipakai, bukan nol */
   return n||(+l.qty||0);}
 function leadColl(l){var c={others:''};
+  if(l.jenis==='Live service')return {others:'',box:false,pouch:false,card:false};   // patch271: tanpa collateral
   ['box','pouch','card'].forEach(function(k){
     c[k]=leadSpec(l,k).ada||leadItems(l).some(function(it){
       var x=(it.coll||{})[k];return !!(x&&x.ada);})||(l.jenis==='Non-produk'&&leadNonItems(l).some(function(x){return x.coll===k;}));});
@@ -3503,6 +3505,7 @@ function leadRawBlok(l){
 
 /* Berapa bagian yang sudah terisi — dipakai badge di kartu papan. */
 function leadIsiN(l){
+  if(l.jenis==='Live service')return leadLiveBaca(l).jasa.length;   // patch271
   if(l.jenis==='Non-produk')return leadNonItems(l).length;
   if(l.jenis==='Katalog')return leadItems(l).length;
   if(l.jenis==='Mix')return leadItems(l).length+leadSpecN(l);
@@ -3510,6 +3513,7 @@ function leadIsiN(l){
 function leadIsiKet(l){
   if(!l.jenis)return 'jenis belum dipilih';
   var n=leadIsiN(l);
+  if(l.jenis==='Live service')return n?(n+' live service'):'belum ada live service';   // patch271
   if(l.jenis==='Non-produk')return n?(n+' item non-produk'):'belum ada item';
   if(l.jenis==='Katalog')return n?(n+' produk'):'belum ada produk';
   if(l.jenis==='Mix')return n?(leadItems(l).length+' produk · '+leadSpecN(l)+' catatan'):'belum diisi';
@@ -3524,7 +3528,8 @@ function leadSpekBlok(l){
   var isi=leadPilihJenis(l)+
     ((l.jenis==='Katalog'||l.jenis==='Mix')?leadKatalogBlok(l):'')+
     ((l.jenis==='Custom'||l.jenis==='Mix')?leadRawBlok(l):'')+
-    ((l.jenis==='Non-produk')?leadNonBlok(l):'');
+    ((l.jenis==='Non-produk')?leadNonBlok(l):'')+
+    ((l.jenis==='Live service')?leadLiveBlok(l):'');   // patch271
   return kepala+'<div style="background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:11px 12px;margin-top:6px">'+
     '<div style="font-size:9.5px;font-weight:800;color:var(--muted);letter-spacing:.04em">BRIEF SINGKAT UNTUK PM</div>'+
     isi+'</div>';}
@@ -3612,7 +3617,7 @@ function leadLengkapiBlok(l){var buka=!!((ST._lspek||{})[l.id]),n=leadLengkapN(l
   var sub=function(t){return '<div style="font-size:10px;font-weight:800;color:var(--brand);letter-spacing:.04em;margin:12px 0 6px;border-top:1px dashed var(--line);padding-top:10px">'+t+'</div>';};
   /* jenis order dipilih di Prospek baru. Centang + catatan saja — produk katalog dipilih PM di Inquiry (produk katalog
      prospek lama tetap terlihat); Non-produk tetap memilih item greeting card di sini: hanya di sini & Order baru item itu bisa ditambah */
-  var produk=(l.jenis==='Non-produk')?leadNonBlok(l):((leadItems(l).length?leadKatalogBlok(l):'')+leadRawBlok(l));
+  var produk=(l.jenis==='Live service')?leadLiveBlok(l):(l.jenis==='Non-produk')?leadNonBlok(l):((leadItems(l).length?leadKatalogBlok(l):'')+leadRawBlok(l));   // patch271
   return bingkai('<div style="border-top:1px solid var(--line);padding:2px 12px 12px">'+
     sub('A. PRODUK, KEMASAN &amp; PERSONALISASI')+produk+
     sub('B. FILE DARI CLIENT')+leadRefBlok(l)+'</div>');}
@@ -3825,13 +3830,15 @@ function kirimKeInquiry(id){
   /* jenis order tak wajib lagi (12 Okt): kosong → Custom, PM bisa mengubahnya ke Mix. Yang wajib di sini: kebutuhan barang
      (No. HP sudah wajib saat prospek dibuat, dan item "kontak" di Inquiry menahan fase sampai terisi). */
   if(l.jenis==='Non-produk'&&!leadNonItems(l).length){alert('Tambahkan dulu item non-produknya (mis. Greeting Card) di "Lengkapi untuk pricing".');return;}
-  if(l.jenis!=='Non-produk'&&!String(l.produk||'').trim()&&!leadItems(l).length){alert('Isi kebutuhan barangnya dulu — cukup kata client, mis. "souvenir pouch + thank you card".');return;}
+  var liveSaja=(l.jenis==='Live service');   // patch271: order live service saja
+  if(liveSaja&&!leadLiveBaca(l).jasa.length){alert('Pilih dulu live service yang dipesan di "Lengkapi untuk pricing".');return;}
+  if(l.jenis!=='Non-produk'&&!liveSaja&&!String(l.produk||'').trim()&&!leadItems(l).length){alert('Isi kebutuhan barangnya dulu — cukup kata client, mis. "souvenir pouch + thank you card".');return;}
 
   /* baris pricing dari produk katalog yang sudah ditunjuk Sales */
   var lines=[];
   /* prospek Non-produk: hanya item non-produknya — harga dihitung ulang dari Kombinasi harga hari ini */
   if(l.jenis==='Non-produk')leadNonItems(l).forEach(function(x){var c=JSON.parse(JSON.stringify(x));nonProdukHarga(c,MARGIN_BAWAAN);lines.push(c);});
-  else leadItems(l).forEach(function(it){
+  else if(!liveSaja)leadItems(l).forEach(function(it){
     var K=(catalog()||[]).find(function(c){return c.name===it.nama;});
     var q=+it.qty||0, hpp=K?catPrice(K,q||1):0;
     lines.push({produk:it.nama,bahan:(K&&K.material)||'',sumber:'Radja Leather',qty:q,
@@ -3845,7 +3852,7 @@ function kirimKeInquiry(id){
          inilah yang tercetak di PO ke vendor */
       perso:'-',fixed:!!(K&&hpp>0)});});
   /* custom belum punya produk bernama — satu baris kosong supaya PM tak mulai dari nol */
-  if(!lines.length)lines.push({produk:l.produk||'(belum dirinci)',bahan:'',
+  if(!lines.length&&!liveSaja)lines.push({produk:l.produk||'(belum dirinci)',bahan:'',
     sumber:vendorNames()[0]||'Radja Leather',qty:+l.qty||0,hpp:0,jual:0,
     img:'',imgs:[],detail:'dari prospek — belum dirinci',perso:'-',fixed:false,
     ukuranCm:leadUkuranPerlu(l)?String(l.ukuran||'').trim():''});
@@ -3857,7 +3864,7 @@ function kirimKeInquiry(id){
   var judul=leadJudul(l);
   var o=mk({prefix:leadPrefix(l),kategori:leadKategori(l),
     type:(l.jenis==='Non-produk'?'Collateral':(l.jenis||'Custom')),customer:l.nama||'Order Baru',product:judul,
-    qty:qtyTotal,mat:lines[0].bahan||'',date:today(),
+    qty:qtyTotal,mat:(lines[0]||{}).bahan||'',date:today(),
     phone:l.kontak||'',sales:l.pic||(ST.userName||ST.user||''),
     status:'Inquiry',coll:coll});
   o.pricing={margin:MARGIN_BAWAAN,lines:lines};
@@ -3867,6 +3874,7 @@ function kirimKeInquiry(id){
   /* kemasan & jasa yang diminta client ikut jadi baris, supaya vendornya
      masuk antrean "Minta harga vendor" — bukan baru ketahuan di Profitability Checking */
   o.coll=coll;
+  if(liveSaja)liveSajaDariProspek(o,l);   // patch271
   try{barisVendorLengkapi(o);}catch(e){}
   o.brief=Object.assign({fitur:['','','']},o.brief||{});
   try{nonProdukKeKemasan(o);}catch(e){}   // greeting card: spesifikasi kartu satu sumber
@@ -3896,7 +3904,7 @@ function kirimKeInquiry(id){
   if(vipMinta(l))o.vipMinta=JSON.parse(JSON.stringify(l.vipMinta));  // pengajuan ikut juga
   o.dariSales={dari:l.nama,channel:l.channel,pic:l.pic,catatan:l.catatan||'',ukuran:leadUkuranPerlu(l)?String(l.ukuran||'').trim():'',
     jenis:l.jenis||'',spec:JSON.parse(JSON.stringify(l.spec||{})),
-    items:(l.jenis==='Non-produk')?[]:JSON.parse(JSON.stringify(l.items||[])),tgl:hariIni()};   // sisa item katalog dari jenis sebelumnya tak ikut
+    items:(l.jenis==='Non-produk'||liveSaja)?[]:JSON.parse(JSON.stringify(l.items||[])),tgl:hariIni()};   // sisa item katalog dari jenis sebelumnya tak ikut
   o.fromLead=l.id;o.dcTunda=true;   // channel Discord dibuat saat Inquiry selesai — lanjut Project Costing (29 Okt)
   o._faseSejak=Date.now();o.ingatOtomatis={};
 
@@ -8784,6 +8792,7 @@ function dokItemDaftar(o){
   /* biaya di luar HPP dilebur ke produk utama (dibagi menurut qty) — tak jadi baris */
   var tagih=0;try{tagih=biayaTagih(o);}catch(e){}
   if(tagih>0){var Pd=out.filter(function(x){return x.jenis==='produk';});
+    if(!Pd.length)Pd=out.filter(function(x){return x.jenis==='live';}).slice(0,1);   // patch271: order live service saja — dilebur ke live service pertama
     if(Pd.length){var bobot=Pd.reduce(function(s,x){return s+(x.qty||0);},0)||Pd.length,sisa=tagih;
       Pd.forEach(function(x,k){var bagi=(k===Pd.length-1)?sisa:Math.round(tagih*(x.qty||1)/bobot);sisa-=bagi;x.amount+=bagi;x.biayaLain=bagi;});}}
   return out;}
@@ -9652,6 +9661,7 @@ function hargaOpsiBlok(o,s,baca){
       ((edit&&!utama)?('<button class="btn ghost sm" style="margin-left:auto;font-size:9.5px" onclick="opsiHapus('+jsArg(o.id)+','+jsArg(opId)+')">✕ Hapus opsi</button>'):'')+'</div>'+
     hargaOpsiTabel(o,s,baca)+diskonTotalBlok(o,s,baca)+ongkirOpsiBlok(o,s,baca||!ongkirBoleh())+((baca||ongkirBoleh())?'':isiOlehTeks('ongkirPic','Packing &amp; Shipping'))+
     ((baca||!biayaBoleh())?biayaBacaBlok(oc):biayaBlok(o,opId))+((baca||biayaBoleh())?'':isiOlehTeks('biayaPic','PM'))+
+    (utama?liveTambahBlok(o,baca):'')+   // patch271
     '<div style="margin-top:10px;border-top:1px dashed var(--line);padding-top:8px;font-size:11px;text-align:right;line-height:1.7">Sub total <b>'+fmt0(T.sub)+'</b>'+
       (T.disc?('<br>Diskon dari total <b style="color:var(--warn)">−'+fmt0(T.disc)+'</b>'+((oc.pricing||{}).discKet?(' <span class="kecil">('+esc(oc.pricing.discKet)+')</span>'):'')):'')+(T.ship?('<br>Ongkir <b>'+fmt0(T.ship)+'</b>'):'')+(T.ppn?('<br>PPN <b>'+fmt0(T.ppn)+'</b>'):'')+
       '<br><span style="font-size:12.5px">Grand total <b style="color:var(--brand)">'+fmt0(T.grand)+'</b></span></div></div>';}
@@ -12351,7 +12361,7 @@ function barisVendorLengkapi(o){
     liveList(o[x[0]]).forEach(function(n){
       /* live service yang dikerjakan tim sendiri tak berbaris vendor —
          biayanya fee operator. Yang punya vendor di master tetap dibuatkan. */
-      if(x[1]==='Live service'&&jasaSendiri(n))return;
+      if(x[1]==='Live service'&&(jasaSendiri(n)||orderLiveSaja(o)))return;   // patch271: order live service saja tanpa PO vendor
       var nama=x[1]+' — '+n;
       if(ada(nama))return;
       /* Kalau tak ada yang tahu vendornya, dikosongkan — bukan diisi vendor
@@ -12421,7 +12431,7 @@ function barisLiveSendiri(l){
 /* Order ini memakai live service yang dikerjakan tim sendiri? Itu yang
    menentukan perlu-tidaknya daftar operator — bukan sekadar ada live service. */
 function orderPakaiOperator(o){
-  try{return liveList((o||{}).liveSvc).some(jasaSendiri);}catch(e){return false;}}
+  try{if(orderLiveSaja(o)&&adaLive(o))return true;return liveList((o||{}).liveSvc).some(jasaSendiri);}catch(e){return false;}}
 /* Letak pekerjaan pada produknya. Daftarnya saran, bukan kurungan — bentuk
    produk Rove bermacam-macam dan yang tak terduga harus tetap bisa ditulis. */
 const LETAK_SARAN=['Depan — tengah','Depan — kanan bawah','Depan — kiri atas',
@@ -13298,7 +13308,7 @@ function delOrder(id){var o=ST.orders.find(function(x){return x.id===id;});if(!o
    terlihat tanpa harus berpindah tab. */
 const JUDUL_ASLI='ROVE HUB — App Prototype';
 var _tandaN=-1, _faviconAsli=null;
-function tugasMenungguku(){
+function tugasMenungguku(Ltugas){
   if(!ST.user)return 0;
   /* chkTugasSaya sudah memakai myRoles() di dalamnya — cukup sekali panggil,
      kalau per jabatan hasilnya terhitung ganda. */
@@ -13306,7 +13316,7 @@ function tugasMenungguku(){
   try{if(myRoles().indexOf('Marketing')>=0)b+=konTugasDaftar().length;}catch(e){}
   try{b+=tbhTugasDaftar().length;}catch(e){}
   try{b+=gabHitungMenunggu();}catch(e){}
-  try{return chkTugasSaya(ST.user).length+tanyaUntukku().length+b;}catch(e){return b;}}
+  try{return (Ltugas||chkTugasSaya(ST.user)).length+tanyaUntukku().length+b;}catch(e){return b;}}
 /* Favicon digambar sendiri: bulatan cokelat berisi angka. Tak perlu berkas
    tambahan, jadi app tetap satu file. */
 function gambarFavicon(n){
@@ -13323,14 +13333,47 @@ function setFavicon(url){
   if(!l){l=document.createElement('link');l.rel='icon';document.head&&document.head.appendChild(l);}
   if(_faviconAsli===null)_faviconAsli=l.href||'';
   l.href=url||_faviconAsli||'';}
+/* patch272 (11 Des): notifikasi per PIC di taskbar. User: "ketika ada update pekerjaan per pic, tampilkan notifikasi di taskbarnya".
+   Tiap order yang BARU masuk ke tugas jabatanku (order × fase) → notifikasi Windows berisi nama order & fasenya (klik = buka
+   ordernya), judul tab berkedip di taskbar sampai dilihat, dan angka di ikon aplikasi (kalau HUB dipasang sebagai aplikasi).
+   Hanya saat HUB tak sedang dilihat — perubahan karena kerja sendiri tak perlu diberitahukan. Syarat: HUB terbuka di tab
+   (boleh di belakang / diperkecil) dan notifikasi dinyalakan sekali di perangkat itu. */
+var _tugasKunci=null,_kedipT=null;
+function tugasKunciDari(L){var M={};(L||[]).forEach(function(x){if(!x||!x.o)return;var k=x.o.id+':'+x.fase;if(!M[k])M[k]={o:x.o,fase:x.fase,it:x.it,n:0};M[k].n++;});return M;}
+function hubDilihat(){try{return !document.hidden&&(typeof document.hasFocus!=='function'||document.hasFocus());}catch(e){return true;}}
 function perbaruiTanda(){
-  var n=tugasMenungguku();
-  if(n===_tandaN)return;                       // jangan sentuh DOM kalau angkanya sama
-  var naik=(_tandaN>=0&&n>_tandaN);
-  _tandaN=n;
-  document.title=(n?('('+n+') '):'')+JUDUL_ASLI;
-  setFavicon(n?gambarFavicon(n):null);
-  if(naik)notifBrowser(n);}
+  var L=[];if(ST.user){try{L=chkTugasSaya(ST.user);}catch(e){L=[];}}
+  var n=tugasMenungguku(L),M=tugasKunciDari(L),awal=(_tandaN<0)||!_tugasKunci,baru=[];
+  if(!awal)Object.keys(M).forEach(function(k){if(!_tugasKunci[k])baru.push(M[k]);});
+  _tugasKunci=ST.user?M:null;
+  if(n!==_tandaN){
+    var naik=(_tandaN>=0&&n>_tandaN);
+    _tandaN=n;
+    if(!_kedipT)document.title=(n?('('+n+') '):'')+JUDUL_ASLI;
+    setFavicon(n?gambarFavicon(n):null);
+    try{if(typeof navigator!=='undefined'&&navigator.setAppBadge){if(n)navigator.setAppBadge(n);else if(navigator.clearAppBadge)navigator.clearAppBadge();}}catch(e){}
+    if(naik&&!baru.length&&!hubDilihat())notifBrowser(n);}
+  if(baru.length&&!awal&&!hubDilihat())notifTugasBaru(baru,n);}
+function notifTugasBaru(B,n){
+  var nm=function(x){return (x.o.customer||'Order')+' — '+(((PH[x.fase]||{}).n)||'');};
+  var judul=(B.length===1)?('Tugas baru: '+(B[0].o.customer||'Order')):(B.length+' tugas baru');
+  kedipJudul(judul);
+  if(!notifBoleh()||typeof Notification==='undefined'||Notification.permission!=='granted')return;
+  var isi=B.slice(0,3).map(function(x){return nm(x)+(x.it?(' · '+chkT(x.it)):'');}).join('\n')+(B.length>3?('\n+'+(B.length-3)+' lainnya'):'')+'\nMenunggu '+(myRoles().join(' / ')||'kamu')+': '+n;
+  try{var N=new Notification('ROVE HUB — '+judul,{body:isi,tag:'rovehub-'+B[0].o.id+'-'+B[0].fase});
+    N.onclick=function(){try{window.focus();}catch(e){}try{openOrder(B[0].o.id);}catch(e){}try{N.close();}catch(e){}};}catch(e){}}
+/* judul tab berkedip — itu yang terlihat di taskbar / pratinjau jendela; berhenti begitu HUB dilihat lagi */
+function kedipJudul(t){if(_kedipT)clearInterval(_kedipT);var k=0;
+  _kedipT=setInterval(function(){if(hubDilihat()){clearInterval(_kedipT);_kedipT=null;document.title=(_tandaN>0?('('+_tandaN+') '):'')+JUDUL_ASLI;return;}
+    k++;document.title=(k%2)?('🔔 '+t):((_tandaN>0?('('+_tandaN+') '):'')+JUDUL_ASLI);},1200);}
+/* ajakan menyalakan notifikasi di Tugas saya — tanpanya tak ada yang sampai ke taskbar */
+function notifAjakBlok(){
+  if(typeof Notification==='undefined'||notifBoleh())return '';
+  var tolak=(Notification.permission==='denied');
+  return '<div data-f="notifAjak" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid #d9d7fb;background:#f3f2ff;border-radius:11px;padding:10px 13px;margin-bottom:12px;font-size:11px">'+
+    '<span style="font-size:16px">🔔</span><span style="flex:1;min-width:220px;line-height:1.5"><b>Nyalakan notifikasi</b> — tiap ada order baru yang masuk ke tugasmu, muncul pemberitahuan di taskbar Windows walau HUB sedang di tab belakang.'+
+    (tolak?' <span style="color:var(--warn)">Browser ini sedang menolak notifikasi — izinkan lewat ikon gembok di address bar, lalu klik tombol ini.</span>':'')+'</span>'+
+    '<button class="btn sm" data-f="notifNyalakan" onclick="notifToggle()">Nyalakan</button></div>';}
 /* Notifikasi sistem — hanya kalau pemakainya sendiri yang menyalakan. */
 function notifBoleh(){return LS.getItem('rovehub_notif')==='1';}
 function notifBrowser(n){
@@ -13345,7 +13388,7 @@ function notifToggle(){
   if(typeof Notification==='undefined'){alert('Browser ini tak mendukung notifikasi sistem.');return;}
   Notification.requestPermission().then(function(izin){
     if(izin==='granted'){LS.setItem('rovehub_notif','1');
-      try{new Notification('ROVE HUB',{body:'Notifikasi dinyalakan. Kamu akan diberi tahu kalau ada tugas baru.'});}catch(e){}}
+      try{new Notification('ROVE HUB',{body:'Notifikasi dinyalakan. Tiap order baru yang masuk ke tugasmu akan muncul di taskbar.'});}catch(e){}}
     else alert('Izin notifikasi ditolak browser. Nyalakan lewat ikon gembok di address bar kalau berubah pikiran.');
     render();});}
 
@@ -13552,6 +13595,7 @@ ${muatDcSitusUji()?contohBawaanPanelHTML():`       <div style="margin-top:16px;b
   }
   $('#main').innerHTML=`
    <div class="topbar"><h1>Tugas saya</h1><span class="demo">${role}</span><div class="sp"></div></div>
+   ${notifAjakBlok()}
    ${tabNote('Hanya order yang <b>menunggu tindakan jabatanmu ('+role+')</b>. Klik kartu → kerjakan langkah yang tertulis → klik <b>✓ Selesai — lanjut fase</b>. Order akan hilang dari sini setelah berpindah ke PIC lain.')}
    ${akuDirektur?bayarAjuDirekturBlok():((myRoles().indexOf('Finance')>=0||myRoles().indexOf('Purchasing')>=0)?bayarAjuFinanceBlok():'')}${adminTugasBlok()}
    ${myRoles().indexOf('Marketing')>=0?konTugasBlok():''}${tbhTugasBlok()}${gabTugasBlok()}${inqIngatBlok()}${poSusulBlok()}${stkTugasBlok()}
@@ -14129,7 +14173,7 @@ function wajibFase(o,i){
      yang kurang. Sisanya sudah dijaga item masing-masing. */
   if(i===0){
     if(!ada(o.customer))w.push('Nama customer');
-    if(!L.length)w.push('Minimal satu baris pesanan dengan qty (produk atau collateral)');
+    if(!L.length&&!orderLiveSaja(o))w.push('Minimal satu baris pesanan dengan qty (produk atau collateral)');
   }
   else if(i===1){
     /* sama dengan item checklist 'harga': jasa berbiaya tetap (hppFix) sudah berharga */
@@ -17497,7 +17541,7 @@ const PH_CHECK=[
    pic:'Sales', w:true},
   {auto:function(o){return nonProdukSpekLengkap(o);}, jika:'nonProduk', k:'specNon', t:'Lengkapi spesifikasi & jumlah tiap item non-produk (kertas, coating, finishing, potongan, ukuran)', en:'Complete the spec and quantity of every non-product item (paper, coating, finishing, cut, size)', guna:'supaya vendor kartu bisa memberi harga & mencetak tanpa menebak', gunaEn:'so the card vendor can quote and print without guessing', pic:'Sales', w:true},
   {auto:function(o){return !!(o.phone&&String(o.phone).trim());}, k:'kontak', t:'Catat nama PIC client beserta nomor HP-nya', en:'Record the client PIC and their phone number', guna:'supaya semua komunikasi order punya tujuan yang jelas', gunaEn:'so every message about this order has somewhere to go',                 pic:'Sales', w:true},
-  {auto:function(o){var b=o.brief||{};return (!!o.eventDate&&!!b.tglKirim)||(!!o.tglIkut&&(!adaLive(o)||!!o.eventDate));},
+  {auto:function(o){var b=o.brief||{};if(orderLiveSaja(o))return !!o.eventDate;return (!!o.eventDate&&!!b.tglKirim)||(!!o.tglIkut&&(!adaLive(o)||!!o.eventDate));},
    k:'acara', t:'Tanyakan tanggal acara dan tanggal kirim yang diminta', en:'Ask for the event date and the requested ship date', guna:'supaya seluruh hitung mundur produksi punya acuan', gunaEn:'so the whole production countdown has a reference', pic:'Sales', w:true},
   {auto:function(o){var b=o.brief||{};return !!String(b.venue||o.venue||'').trim();},
    k:'kota', t:'Isi kota dan venue acara', en:'Fill in the event city and venue', guna:'supaya tarif ongkir ketemu dan operator live tak salah kota', gunaEn:'so the shipping rate can be found and live operators go to the right city',              pic:'Sales', w:true},
@@ -17777,13 +17821,156 @@ const PH_CHECK=[
 ];
 /* Sebagian item hanya berlaku pada kondisi tertentu — mis. daftar nama tamu
    cuma relevan kalau personalisasinya beda tiap pcs. */
+/* ================= patch271 (10 Des 2026): ORDER LIVE SERVICE SAJA =================
+   User: "kalau misalnya ada order live stamp saja gimana nanti cara masukkannya? tanpa product bahkan collaterals".
+   Jenis order baru "Live service": jasa di acara saja (live stamping / calligraphy …) tanpa produk & collateral.
+   - Prospek: pilih jasa (dari Master → Jasa jenis Live service), teknik per jasa (dropdown), warna, jam, pax, venue.
+   - Fase produk dilewati otomatis: sketsa + approval, PO, pembayaran vendor 1 & 2, produksi, QC & packing,
+     dokumentasi produk, pengiriman barang. Project Costing tetap PM (PM menanyai tim live service / Event Management),
+     Project Pricing & Profitability Checking tetap jalan — harga bisa disesuaikan Sales.
+   - Event Management hanya memilih operator. Operator tambahan, tambahan jam, biaya perjalanan = diisi Sales
+     sebagai "Tambahan tagihan live service" (o.liveTambah) — ditagih ke client sebagai baris live service.
+   - Tanpa PO ke vendor: live service di order ini selalu dikerjakan operator (tak dibuatkan baris vendor). */
+function leadLiveBaca(l){var L=(l&&l.live)||{};return {jasa:Array.isArray(L.jasa)?L.jasa:[],jam:L.jam||'',pax:L.pax||'',venue:L.venue||''};}
+function leadLive(l){if(!l.live||typeof l.live!=='object')l.live={};if(!Array.isArray(l.live.jasa))l.live.jasa=[];return l.live;}
+/* pilihan teknik satu jasa live: kunci teknik jasa itu (Master → Jasa / Peta teknik) → semua teknik live → teknik tunggal jasanya */
+function liveTekPilihan(nama){var L=[];try{L=jasaTekList(nama).slice();}catch(e){}
+  if(!L.length)try{L=teknikNamaUntuk('Live service').slice();}catch(e){}
+  if(!L.length){var t='';try{t=jasaTeknik(nama);}catch(e){}if(t&&t!=='-')L=[t];}
+  return L;}
+const LIVE_WARNA_SARAN=['Emas','Silver','Rose gold','Hitam','Putih','Tanpa warna (blind)'];
+function liveWarnaDl(){return '<datalist id="liveWarnaDl">'+LIVE_WARNA_SARAN.map(function(x){return '<option value="'+esc(x)+'">';}).join('')+'</datalist>';}
+function liveHargaTeks(n){var H={fix:0,perPc:0};try{H=jasaHargaOrder(null,n);}catch(e){}
+  return (H.fix>0?(fmt0(H.fix)+'/event'):'')+(H.perPc>0?((H.fix>0?' + ':'')+fmt0(H.perPc)+'/pcs'):'');}
+function leadLiveBlok(l){var L=leadLiveBaca(l),id=jsArg(l.id),opts=[];try{opts=jasaByJenis('Live service');}catch(e){}
+  var dipilih=L.jasa.map(function(j){return j.nama;});
+  dipilih.forEach(function(n){if(opts.indexOf(n)<0)opts.push(n);});
+  var chip=opts.length?opts.map(function(n){var on=dipilih.indexOf(n)>=0,hr=liveHargaTeks(n);
+      return '<button type="button" class="inq-chip'+(on?' on':'')+'" data-f="leadLiveJasa_'+esc(n)+'" onclick="leadLiveJasa('+id+','+jsArg(n)+')">'+(on?'✓ ':'')+esc(n)+
+        (hr?(' <span style="font-weight:400;opacity:.75">· '+esc(hr)+'</span>'):'')+'</button>';}).join('')
+    :'<div style="font-size:10.5px;color:var(--warn)">Belum ada live service di Master data → Jasa.</div>';
+  var tek=L.jasa.map(function(j){var P=liveTekPilihan(j.nama);if(j.teknik&&P.indexOf(j.teknik)<0)P=[j.teknik].concat(P);
+    return '<div data-f="leadLiveTek_'+esc(j.nama)+'" style="display:grid;grid-template-columns:minmax(110px,1fr) 1fr 1fr;gap:7px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:7px 9px;margin-bottom:6px">'+
+      '<b style="font-size:11px">'+esc(j.nama)+'</b>'+
+      '<select class="pin" data-f="leadLiveTekSel_'+esc(j.nama)+'" style="font-size:11px" title="teknik" onchange="leadLiveTek('+id+','+jsArg(j.nama)+',\'teknik\',this.value)">'+
+        '<option value="">— pilih teknik —</option>'+P.map(function(t){return '<option'+(t===j.teknik?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select>'+
+      '<input class="pin" list="liveWarnaDl" style="font-size:11px" placeholder="warna foil / tinta" value="'+esc(j.warna||'')+'" onchange="leadLiveTek('+id+','+jsArg(j.nama)+',\'warna\',this.value)"></div>';}).join('');
+  var inp=function(k,lbl,ph,tipe){return '<label style="font-size:9.5px;font-weight:800;color:var(--muted);display:block">'+lbl+
+    '<input class="pin" data-f="leadLive_'+k+'" '+(tipe?('type="'+tipe+'" '):'')+'style="font-size:11px;margin-top:3px" placeholder="'+ph+'" value="'+esc(L[k]||'')+'" onchange="leadLiveSet('+id+',\''+k+'\',this.value)"></label>';};
+  return '<div data-f="leadLiveBlok" style="margin-top:11px">'+
+    '<div style="font-size:9.5px;font-weight:800;color:var(--brand);letter-spacing:.04em;margin-bottom:6px">LIVE SERVICE YANG DIPESAN <span style="color:var(--muted);font-weight:400">— tanpa produk &amp; collateral; boleh lebih dari satu</span></div>'+
+    '<div class="inq-chips">'+chip+'</div>'+
+    (L.jasa.length?('<div style="font-size:9.5px;font-weight:800;color:var(--muted);margin:9px 0 5px">TEKNIK PER JASA</div>'+tek):'')+liveWarnaDl()+
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px">'+
+      inp('jam','JAM STANDBY','mis. 17.00 – 20.00')+inp('pax','JUMLAH TAMU (PAX)','mis. 400','number')+inp('venue','VENUE & KOTA','mis. Hotel Mulia, Jakarta')+'</div>'+
+    '<div style="font-size:9.5px;color:var(--muted);margin-top:6px;line-height:1.5">Pilihan teknik dari Master data → Jasa (Peta teknik). Operator tambahan, tambahan jam &amp; biaya perjalanan diisi Sales di Project Pricing; operatornya dipilih Event Management.</div></div>';}
+function leadLiveJasa(id,nama){var l=leadsAll().find(function(x){return x.id===id;});if(!l)return;
+  var L=leadLive(l),k=L.jasa.map(function(j){return j.nama;}).indexOf(nama);
+  if(k>=0)L.jasa.splice(k,1);
+  else{var P=liveTekPilihan(nama);L.jasa.push({nama:nama,teknik:(P.length===1?P[0]:''),warna:''});}
+  l.touch=new Date().toISOString().slice(0,10);l._m=Date.now();saveLeads();render();}
+function leadLiveTek(id,nama,k,v){var l=leadsAll().find(function(x){return x.id===id;});if(!l)return;
+  var j=leadLive(l).jasa.filter(function(x){return x.nama===nama;})[0];if(!j)return;
+  j[k]=String(v==null?'':v).trim();l._m=Date.now();saveLeads();render();}
+function leadLiveSet(id,k,v){var l=leadsAll().find(function(x){return x.id===id;});if(!l)return;
+  var L=leadLive(l);L[k]=(k==='pax')?(Math.max(0,+v||0)||''):String(v==null?'':v).trim();
+  l._m=Date.now();saveLeads();render();}
+/* prospek → order: isian live service ikut ke order */
+function liveSajaDariProspek(o,l){var L=leadLiveBaca(l);
+  o.liveSvc=L.jasa.map(function(j){return j.nama;});
+  o.svcTeknik=o.svcTeknik||{};o.liveWarna=o.liveWarna||{};
+  L.jasa.forEach(function(j){if(j.teknik)o.svcTeknik[j.nama]=j.teknik;if(j.warna)o.liveWarna[j.nama]=j.warna;});
+  var pax=+L.pax||0;if(pax>0){o.livePax=pax;if(!(+o.qty>0))o.qty=pax;}
+  if(!o.event||typeof o.event!=='object')o.event={};
+  if(L.venue){o.event.venue=L.venue;o.brief=o.brief||{};o.brief.venue=L.venue;o.venue=L.venue;}
+  if(L.jam)o.event.time=L.jam;
+  o.coll={others:''};
+  logHist(o,'🎪 Order live service saja — '+L.jasa.map(function(j){return j.nama+(j.teknik?(' ('+j.teknik+(j.warna?(', '+j.warna):'')+')'):'');}).join(', ')+
+    (pax?(' · '+pax+' pax'):'')+' — fase produk dilewati otomatis');}
+/* order live service saja: jenisnya Live service DAN tak ada baris produk / collateral ber-qty.
+   Begitu produk ditambahkan, fase produk otomatis hidup lagi. */
+function orderLiveSaja(o){if(!o||o.type!=='Live service')return false;
+  return !((((o.pricing||{}).lines)||[]).some(function(l){return l&&!l.svcFee&&lineJenis(l)!=='jasa'&&(+l.qty||0)>0;}));}
+const LIVE_SAJA_LEWAT=/^(Product Sketch|Purchase Order Issuing|Vendor Payment Processing [12]$|Production Process|QC & Packing|Product Documentation|Product Shipping)/;
+function faseLiveSajaLewat(o,i){var ph=PH[i];return !!ph&&LIVE_SAJA_LEWAT.test(String(ph.n||''))&&orderLiveSaja(o);}
+/* checklist yang tak berlaku untuk order tanpa produk (kunci unik per fase — dicek 10 Des) */
+const LIVE_SAJA_CHK_LEPAS=['brief','ref','logoLetak','harga','hpp','ongkir','kirimData','margin','evalVendor','tglTerima','bukti','alamat','resi','kirimSemua'];
+/* Inquiry order live service saja: jasa + teknik + warna + jam + pax + venue (ganti tabel produk) */
+function liveWarnaSet(id,n,v){var o=ST.orders.find(function(x){return x.id===id;});if(!o)return;
+  o.liveWarna=o.liveWarna||{};var t=String(v==null?'':v).trim();if(t)o.liveWarna[n]=t;else delete o.liveWarna[n];
+  logHist(o,'Warna '+n+': '+(t||'—'));o._m=Date.now();save();render();}
+function liveSajaSet(id,k,v){var o=ST.orders.find(function(x){return x.id===id;});if(!o)return;var t=String(v==null?'':v).trim();
+  if(k==='pax'){var lama=+o.livePax||0,p=Math.max(0,+t||0);o.livePax=p;if(!(+o.qty>0)||(+o.qty||0)===lama)o.qty=p;logHist(o,'Jumlah tamu: '+(p||'—')+' pax');}
+  else if(k==='time'){if(!o.event||typeof o.event!=='object')o.event={};o.event.time=t;logHist(o,'Jam standby: '+(t||'—'));}
+  else if(k==='venue'){o.brief=o.brief||{};o.brief.venue=t;o.venue=t;logHist(o,'Venue: '+(t||'—'));}
+  o._m=Date.now();save();render();}
+function liveSajaInqBlok(o){var id=jsArg(o.id),W=o.liveWarna||{},kunci=false;try{kunci=spekKunci(o);}catch(e){}
+  var L=liveList(o.liveSvc),b=o.brief||{};
+  var baris=L.map(function(n,i){var hr=liveHargaTeks(n);
+    return '<div data-f="liveSajaJasa_'+esc(n)+'" style="display:grid;grid-template-columns:minmax(120px,1.2fr) 1fr 1fr auto;gap:7px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:7px 9px;margin-bottom:6px">'+
+      '<div><b style="font-size:11px">'+esc(n)+'</b>'+(hr?('<div style="font-size:9px;color:var(--muted)">'+esc(hr)+'</div>'):'')+'</div>'+
+      (kunci?('<span style="font-size:10.5px">'+esc(jasaTeknikOrder(o,n)||'—')+'</span>'):liveTekSel(o,n))+
+      '<input class="pin" list="liveWarnaDl" data-f="liveWarna_'+esc(n)+'" style="font-size:11px" value="'+esc(W[n]||'')+'" placeholder="warna foil / tinta" '+(kunci?'disabled ':'')+'onchange="liveWarnaSet('+id+','+jsArg(n)+',this.value)">'+
+      (kunci?'<span></span>':('<button class="xrow" title="hapus" onclick="ordSvcDel('+id+',\'Live service\','+i+')">✕</button>'))+'</div>';}).join('');
+  var inp=function(k,lbl,val,ph,tipe){return '<label style="font-size:9.5px;font-weight:800;color:var(--muted);display:block">'+lbl+
+    '<input class="pin" data-f="liveSaja_'+k+'" '+(tipe?('type="'+tipe+'" '):'')+'style="font-size:11px;margin-top:3px" placeholder="'+ph+'" value="'+esc(val||'')+'" onchange="liveSajaSet('+id+',\''+k+'\',this.value)"></label>';};
+  return '<div data-f="liveSajaInq" class="inq-blok">'+
+    '<div style="font-size:10.5px;color:var(--muted);margin-bottom:8px;line-height:1.55">🎪 <b>Order live service saja</b> — tanpa produk &amp; collateral. Fase sketsa, PO, pembayaran vendor 1 &amp; 2, produksi, QC &amp; packing, dokumentasi produk, dan pengiriman barang dilewati otomatis.</div>'+
+    (baris||'<div class="inq-kosong"><span>Belum ada live service. Klik</span> <b>＋ Live service</b>.</div>')+liveWarnaDl()+
+    (kunci?'':('<div class="inq-tbl"><button type="button" class="btn ghost sm" data-f="liveSajaTambah" onclick="ordSvcAdd('+id+',\'Live service\')">＋ Live service</button></div>'))+
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px">'+
+      inp('time','JAM STANDBY',((o.event||{}).time||''),'mis. 17.00 – 20.00')+inp('pax','JUMLAH TAMU (PAX)',(o.livePax||''),'mis. 400','number')+inp('venue','VENUE & KOTA',(b.venue||o.venue||''),'mis. Hotel Mulia, Jakarta')+'</div></div>';}
+/* dropdown teknik satu jasa di order live service saja — menulis ke o.svcTeknik lewat ordSvcTeknik */
+function liveTekSel(o,n){var P=liveTekPilihan(n),cur=jasaTeknikOrder(o,n)||'';if(cur&&P.indexOf(cur)<0)P=[cur].concat(P);
+  return '<select class="pin" data-f="liveTek_'+esc(n)+'" style="font-size:11px" title="teknik" onchange="ordSvcTeknik('+jsArg(o.id)+','+jsArg(n)+',this.value);render()">'+
+    '<option value="">— pilih teknik —</option>'+P.map(function(t){return '<option'+(t===cur?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select>';}
+/* Tambahan tagihan live service — diisi Sales di Project Pricing; ditagih ke client sebagai baris live service (lewat jasaBaris) */
+const LIVE_TAMBAH_SARAN=['Operator tambahan','Tambahan jam','Biaya perjalanan'];
+function liveTambahList(o){return (o&&Array.isArray(o.liveTambah))?o.liveTambah:[];}
+function liveTambahAdd(id,ket){var o=ST.orders.find(function(x){return x.id===id;});if(!o)return;
+  if(!Array.isArray(o.liveTambah))o.liveTambah=[];o.liveTambah.push({ket:String(ket||''),jual:0});o._m=Date.now();save();render();}
+function liveTambahSet(id,i,k,v){var o=ST.orders.find(function(x){return x.id===id;});if(!o)return;var t=liveTambahList(o)[i];if(!t)return;
+  if(k==='jual')t.jual=Math.max(0,moneyVal(v));else t.ket=String(v==null?'':v).trim();
+  if(k==='jual')logHist(o,'Tambahan tagihan live service — '+(t.ket||'tanpa nama')+': '+fmt0(t.jual));
+  o._m=Date.now();save();render();}
+function liveTambahDel(id,i){var o=ST.orders.find(function(x){return x.id===id;});if(!o)return;var L=liveTambahList(o),t=L[i];if(!t)return;
+  L.splice(i,1);logHist(o,'Tambahan tagihan live service dihapus: '+(t.ket||'tanpa nama'));o._m=Date.now();save();render();}
+function liveTambahBlok(o,baca){if(!adaLive(o))return '';var L=liveTambahList(o),id=jsArg(o.id);
+  if(baca&&!L.length)return '';
+  var tot=L.reduce(function(s,t){return s+(+t.jual||0);},0);
+  return '<div data-f="liveTambah" style="border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin-top:10px">'+
+    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:11px">🎪 Tambahan tagihan live service</b>'+
+      '<span style="font-size:9.5px;color:var(--muted)">diisi Sales — operator tambahan, tambahan jam, biaya perjalanan (kota di luar Surabaya / Bali / Jakarta). Ditagih ke client sebagai baris live service.</span>'+
+      (tot?('<b style="margin-left:auto;font-size:11px">'+fmt0(tot)+'</b>'):'')+'</div>'+
+    L.map(function(t,i){return baca
+      ?('<div style="font-size:10.5px;display:flex;gap:8px;padding:3px 0"><span style="flex:1">'+esc(t.ket||'')+'</span><b>'+fmt0(+t.jual||0)+'</b></div>')
+      :('<div style="display:flex;gap:7px;align-items:center;margin-top:6px">'+
+        '<input class="pin" data-f="liveTambahKet_'+i+'" style="flex:1;font-size:11px" value="'+esc(t.ket||'')+'" placeholder="mis. Operator tambahan (400 pax)" onchange="liveTambahSet('+id+','+i+',\'ket\',this.value)">'+
+        '<input class="pin n money" inputmode="numeric" data-f="liveTambahJual_'+i+'" style="width:130px" value="'+moneyInp(+t.jual||0)+'" onchange="liveTambahSet('+id+','+i+',\'jual\',this.value)">'+
+        '<button class="xrow" title="hapus" onclick="liveTambahDel('+id+','+i+')">✕</button></div>');}).join('')+
+    (baca?'':('<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px">'+LIVE_TAMBAH_SARAN.map(function(s){
+      return '<button class="btn ghost sm" style="font-size:10px" data-f="liveTambahAdd_'+esc(s)+'" onclick="liveTambahAdd('+id+','+jsArg(s)+')">＋ '+esc(s)+'</button>';}).join('')+'</div>'))+'</div>';}
+/* checklist Inquiry khusus order live service saja */
+try{PH_CHECK[0].unshift({auto:function(o){var L=liveList(o.liveSvc);return !!o.customer&&L.length>0&&L.every(function(n){return !!jasaTeknikOrder(o,n);});},
+  jika:'liveSaja',k:'liveJasa',t:'Pilih live service & teknik tiap jasa',en:'Pick the live services and the technique of each',
+  guna:'supaya Event Management tahu alat & operator yang disiapkan',gunaEn:'so Event Management knows which tools & operators to prepare',pic:'Sales',w:true});}catch(e){}
+try{Object.assign(EN,{'Nyalakan notifikasi':'Turn on notifications','Nyalakan':'Turn on','— tiap ada order baru yang masuk ke tugasmu, muncul pemberitahuan di taskbar Windows walau HUB sedang di tab belakang.':'— whenever a new order lands in your tasks, a notification appears on the Windows taskbar even when HUB is in a background tab.'});}catch(e){}
+try{Object.assign(EN,{'Live service':'Live service','jasa di acara saja — tanpa produk & collateral':'on-site service only — no product & collateral',
+  'LIVE SERVICE YANG DIPESAN':'LIVE SERVICES ORDERED','— tanpa produk & collateral; boleh lebih dari satu':'— no product & collateral; more than one is fine',
+  'TEKNIK PER JASA':'TECHNIQUE PER SERVICE','— pilih teknik —':'— pick technique —','JAM STANDBY':'STANDBY HOURS','JUMLAH TAMU (PAX)':'GUESTS (PAX)','VENUE & KOTA':'VENUE & CITY',
+  'Order live service saja':'Live-service-only order','🎪 Tambahan tagihan live service':'🎪 Extra live service charges',
+  '＋ Operator tambahan':'＋ Extra operator','＋ Tambahan jam':'＋ Extra hours','＋ Biaya perjalanan':'＋ Travel cost',
+  'Pilih live service & teknik tiap jasa':'Pick the live services and the technique of each','order live service saja — tanpa produk':'live-service-only order — no product',
+  'Belum ada live service. Klik':'No live service yet. Click','＋ Live service':'＋ Live service'});}catch(e){}
 function chkBerlaku(o,it){
+  if(it.jika==='liveSaja')return orderLiveSaja(o);   // patch271
+  if(orderLiveSaja(o)&&LIVE_SAJA_CHK_LEPAS.indexOf(it.k)>=0)return false;
   /* order tanpa produk kulit (greeting card saja, 6 Okt): langkah khusus kulit / Radja tak berlaku */
-  if(it.jika==='adaKulit')return !orderNonProduk(o);
+  if(it.jika==='adaKulit')return !orderNonProduk(o)&&!orderLiveSaja(o);
   if(it.jika==='nonProduk')return orderNonProduk(o);
   if(it.jika==='tglIkut')return !!o.tglIkut;
   if(it.jika==='tglRoveTelat')return tglRoveTelat(o);
-  if(it.jika==='collKulit')return ['box','pouch','card'].some(function(k){return (o.coll||{})[k];})&&!orderNonProduk(o);
+  if(it.jika==='collKulit')return ['box','pouch','card'].some(function(k){return (o.coll||{})[k];})&&!orderNonProduk(o)&&!orderLiveSaja(o);
   if(it.jika==='perPcs')return persoPerPcs(o);
   if(it.jika==='custom')return String(o.type||'Custom')!=='Katalog';   // order Katalog acuannya foto katalog
   if(it.jika==='ppn')return !!pajakGet(o).kena;
@@ -18024,7 +18211,7 @@ const CHK_SUMBER={'14.fotoProduk':'panel Dokumentasi produk → Foto produk jadi
   '5.quoAcc':'panel Jawaban client atas quotation → Deal','9.sketsaAcc':'panel Jawaban client atas sketsa → Deal','7.dpMasuk':'panel Pembayaran → Catat DP masuk',
   '3.dirAcc':'panel Ringkasan untuk Direktur',
   '0.terjemah':'Brief → Material utama, Personalization, dan spesifikasi tiap collateral',
-  '0.brief':'form order baru / panel Pricing','0.kontak':'Brief Inquiry','0.acara':'Brief Inquiry','0.ref':'Brief → File dari client (label Referensi desain)','0.kota':'Brief → Venue / kota tujuan','0.hpWo':'Brief → WO / EO phone','1.rfq':'panel Minta harga vendor','1.kulit':'panel Minta harga vendor → ketersediaan kulit','1.harga':'panel Minta harga vendor → Catat jawaban','1.konfKatalog':'panel Minta harga vendor → baris harga master → tombol ✓ Catat jawaban','1.liveTanya':'panel Minta harga vendor → kartu Tim live service → Serahkan ke Event Management','2.hpp':'panel Penentuan harga jual','2.margin':'panel Penentuan harga jual','2.ongkir':'panel Penentuan harga jual → Ongkir','2.biayaLain':'panel Penentuan harga jual → Biaya di luar HPP (diisi PM)','2.arahanQuo':'panel Penentuan harga jual → Arahan quotation untuk Finance','2.deadlineProd':'panel Penentuan harga jual → Info dari Radja','2.tglPOMax':'panel Penentuan harga jual → Info dari Radja','2.operator':'panel Minta harga vendor → Operator yang berangkat (atau tab Live service)','10.opFix':'tab Live service → order ini → Operator → ✓ Sudah fix',
+  '0.liveJasa':'Brief → Live service yang dipesan (jasa, teknik, warna)','0.brief':'form order baru / panel Pricing','0.kontak':'Brief Inquiry','0.acara':'Brief Inquiry','0.ref':'Brief → File dari client (label Referensi desain)','0.kota':'Brief → Venue / kota tujuan','0.hpWo':'Brief → WO / EO phone','1.rfq':'panel Minta harga vendor','1.kulit':'panel Minta harga vendor → ketersediaan kulit','1.harga':'panel Minta harga vendor → Catat jawaban','1.konfKatalog':'panel Minta harga vendor → baris harga master → tombol ✓ Catat jawaban','1.liveTanya':'panel Minta harga vendor → kartu Tim live service → Serahkan ke Event Management','2.hpp':'panel Penentuan harga jual','2.margin':'panel Penentuan harga jual','2.ongkir':'panel Penentuan harga jual → Ongkir','2.biayaLain':'panel Penentuan harga jual → Biaya di luar HPP (diisi PM)','2.arahanQuo':'panel Penentuan harga jual → Arahan quotation untuk Finance','2.deadlineProd':'panel Penentuan harga jual → Info dari Radja','2.tglPOMax':'panel Penentuan harga jual → Info dari Radja','2.operator':'panel Minta harga vendor → Operator yang berangkat (atau tab Live service)','10.opFix':'tab Live service → order ini → Operator → ✓ Sudah fix',
 '2.jualJasa':'panel Penentuan harga jual → kolom Harga jual baris jasa (atau blok Live service tim sendiri)','2.accJual':'panel Penentuan harga jual → Persetujuan harga jual','4.gen':'panel Quotation → Generate Quotation','4.kirim':'panel Quotation → status quotation','4.follow':'panel Pricing → tandai Approved','4.email':'Master data → Customers (atau Brief → Email client kalau order ini beda)','4.kirimData':'panel Quotation → Ekspedisi (kota dari Alamat kirim di Brief)','4.alamatKantor':'Brief → Alamat client / kantor','4.ppn':'panel Quotation → Status PPN','8.logoCl':'Brief → lampiran Logo client','8.logoPch':'Brief → lampiran Logo soft pouch','8.logoBox':'Brief → lampiran Logo box','8.logoCard':'Brief → lampiran Logo thank you card','8.daftarNama':'Brief → daftar nama tamu','8.preview':'panel Referensi gambar → lampiran preview','8.approve':'panel Referensi gambar → tombol approval sketsa','6.inv':'panel Invoice DP → Generate Invoice DP','6.kirim':'panel Invoice DP → status invoice','6.dp':'panel Pembayaran → Catat DP masuk','6.faktur':'panel Invoice DP → blok PPN & faktur pajak','10.spec':'Form PO Radja','10.appr':'Form PO Radja → approval margin','10.poR':'Form PO Radja → Generate PO','10.poV':'panel PO vendor lain','10.trello':'terbentuk saat PO Radja di-generate (panel Form PO Radja)','10.spare':'Form PO Radja → Qty spare produksi','10.warnaLogo':'Form PO Radja → warna logo','12.sample':'panel Produksi → sample disetujui','12.progres':'panel Produksi → catatan progres','12.qc':'panel Produksi → tahap 3 QC (foto dari Radja)','16.fotoJadi':'panel Produksi → foto QC & packing','12.pack':'panel Produksi → tahap 4 Packing (foto dari Radja)','12.fotoPotong':'panel Produksi → tahap 2 Setelah potong','13.terima':'panel QC & Packing → qty diterima & collateral ikut','13.terimaFoto':'panel QC & Packing → foto saat diterima','12.coll':'panel Produksi → collateral yang sudah terkirim ke Radja','16.invP':'panel Invoice pelunasan → Generate Invoice Pelunasan','16.fotoJadiLama':'panel Produksi','17.lunas':'panel Pembayaran → Catat pelunasan','18.alamat':'Brief → Alamat kirim','18.penerima':'panel Pengiriman barang','18.resi':'panel Pengiriman barang → pengiriman (resi)','18.kirimSemua':'panel Pengiriman barang → ringkasan qty terkirim / sisa','22.tglTerima':'panel Pengiriman barang → Tanggal diterima','22.bukti':'panel Pengiriman barang → foto serah terima','22.testi':'panel Komplain & kepuasan','22.arsip':'panel Komplain & kepuasan → Arsipkan channel Discord','11.bayarV1':'panel Pembayaran vendor — tahap 1','15.bayarV2':'panel Pembayaran vendor — tahap 2','19.liveSiap':'panel Live Event','20.vendorLunas':'panel Pembayaran vendor — tahap 3','21.tutupLengkap':'panel Laporan penutupan','21.evalVendor':'panel Laporan penutupan → evaluasi vendor'};
 
 /* "Brief → lampiran Logo client" diterjemahkan per potong, bukan sebagai satu
@@ -18161,7 +18348,7 @@ function jasaHargaIsi(o){
 /* kunci item bisa dipakai dua fase (kirim: quotation di fase 4, invoice di
    fase 6) — entri berawalan '<fase>.' menang atas entri umum */
 function chkPanelDari(fase,k){return CHK_PANEL[fase+'.'+k]||CHK_PANEL[k];}
-const CHK_PANEL={sampleCst:'brief',jualJasa:'_master',stkRetur:'stk',operator:'rfq',opFix:'liveOps','18.alamat':'kirimTujuan',logoLetak:'brief',fileKet:'brief',
+const CHK_PANEL={liveJasa:'brief',sampleCst:'brief',jualJasa:'_master',stkRetur:'stk',operator:'rfq',opFix:'liveOps','18.alamat':'kirimTujuan',logoLetak:'brief',fileKet:'brief',
   brief:'brief', bahanWarna:'brief', bahanDetail:'brief', ukuranProduk:'brief', kontak:'brief', acara:'brief', kota:'brief', hpWo:'brief', ref:'brief',
   rfq:'rfq', kulit:'rfq', harga:'rfq', konfKatalog:'rfq', liveTanya:'rfq',
   hpp:'profit', margin:'profit', ongkir:'profit', biayaLain:'profit', arahanQuo:'profit',
@@ -19194,6 +19381,9 @@ function jasaBaris(o){
       var qty=jasaQtyOrder(o,nama);
       out.push({nama:nama,jenis:pair[0],teknik:j.teknik||'-',qty:qty,
         perPc:perPc,fix:fix,amount:fix+perPc*qty,sendiri:H.sendiri});});});
+  /* patch271: tambahan tagihan live service dari Sales (operator tambahan, tambahan jam, biaya perjalanan) */
+  try{liveTambahList(o).forEach(function(t){var v=Math.max(0,+t.jual||0);if(!(v>0))return;
+    out.push({nama:String(t.ket||'').trim()||'Tambahan live service',jenis:'Live service',teknik:'-',qty:1,perPc:0,fix:v,amount:v,sendiri:true,tambahan:true});});}catch(e){}
   return out;}
 function jasaTotal(o){return jasaBaris(o).reduce(function(s,x){return s+x.amount;},0);}
 /* Satu produk = satu baris dokumen; collateral menempel padanya.
@@ -20005,8 +20195,8 @@ function adaLive(o){var n=0;try{n=liveList((o||{}).liveSvc).length;}catch(e){}re
 /* patch217: Vendor Payment 1 & 2 dilewati bila tak ada lagi yang perlu dibayar ke vendor (semua sudah lunas / tak ada tagihan) */
 function faseBayarVendor(i){var n=(PH[i]||{}).n||'';return /^Vendor Payment Processing [12]$/.test(n);}
 function faseVendorTakPerlu(o,i){if(!faseBayarVendor(i))return false;try{return vendorTagihan(o).length>0&&bvLunasSemua(o);}catch(e){return false;}}   // tanpa tagihan vendor tercatat: tak dilewati (datanya belum lengkap, bukan berarti lunas)
-function faseDilewati(o,i){if(susulanInduk(o)&&faseSusulanLewat(o,i))return true;if(faseVendorTakPerlu(o,i))return true;return i===faseLiveEvent()&&!adaLive(o);}
-function faseDilewatiSebab(o,i){return (susulanInduk(o)&&faseSusulanLewat(o,i))?'kartu susulan':(faseVendorTakPerlu(o,i)?'tak ada pembayaran vendor yang tersisa':'order tanpa live service');}
+function faseDilewati(o,i){if(faseLiveSajaLewat(o,i))return true;if(susulanInduk(o)&&faseSusulanLewat(o,i))return true;if(faseVendorTakPerlu(o,i))return true;return i===faseLiveEvent()&&!adaLive(o);}
+function faseDilewatiSebab(o,i){return faseLiveSajaLewat(o,i)?'order live service saja — tanpa produk':(susulanInduk(o)&&faseSusulanLewat(o,i))?'kartu susulan':(faseVendorTakPerlu(o,i)?'tak ada pembayaran vendor yang tersisa':'order tanpa live service');}
 function liveEventPanel(o){
   if(!adaLive(o))return '<div class="card actcard" style="margin-top:14px"><div class="ch"><span class="ico" style="background:#7a5cc4">🎪</span><div><div class="t">Live Event</div><div class="s">TANPA LIVE SERVICE</div></div></div>'+
     '<div class="body" style="font-size:10.5px;color:var(--muted)">Order ini tidak memakai live service — fase Live Event Organization dilewati otomatis.</div></div>';
@@ -29114,6 +29304,7 @@ function inqNonKartu(o,x,no){var l=x.l,li=x.i,id=jsArg(o.id),k=kombKeyLine(l),se
     (sec?('<div class="inq-hpp" style="color:'+(r?'var(--ok)':'var(--warn)')+'">'+(r?('HPP '+fmt0(packPriceT(r.t,+l.qty||0))+'/pcs dari Kombinasi harga'):'kombinasi ini belum ada — tanyakan ke vendor')+'</div>'):'')+
     inqCatatBlok(o,l,li)+'</div></div>';}
 function inqProdukBlok(o){var id=jsArg(o.id),t=o.type||'';
+  if(orderLiveSaja(o))return liveSajaInqBlok(o);   // patch271
   if(t==='Collateral'||orderNonProduk(o)){var N=nonProdukBaris(o);
     return '<div data-f="inqBlok" class="inq-blok"><div class="inq-tbl"><button type="button" class="btn ghost sm" data-f="inqNonTambah" onclick="inqNonTambah('+id+')">＋ Item non-produk</button></div>'+
       (N.length?('<div data-f="nonSpek">'+N.map(function(x,n){return inqNonKartu(o,x,n+1);}).join('')+'</div>'):'<div class="inq-kosong"><span>Belum ada item non-produk. Klik</span> <b>＋ Item non-produk</b>.</div>')+'</div>';}
