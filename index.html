@@ -1195,7 +1195,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261217-155610';
+const VERSI='20261217-161945';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -14152,24 +14152,32 @@ var _gsU={},_gsT=null,_gsLead=Date.now();
 function gsAktif(){var c=ST.cfg||{};return !!(c.live&&c.url&&ST.user&&ST._gsBisa!==false);}
 function gsTandai(id){if(!gsAktif())return;_gsU[id]=1;clearTimeout(_gsT);_gsT=setTimeout(gsDorong,15000);}
 function gsTandaiLead(){if(!gsAktif())return;var n=0;(ST.leads||[]).forEach(function(l){if((+l._m||0)>=_gsLead){_gsU['L|'+l.id]=1;n++;}});if(n){clearTimeout(_gsT);_gsT=setTimeout(gsDorong,15000);}}
-function gsCek(){return backendTanya('sheets.daftar').then(function(j){ST._gsBisa=!!(j&&j.ok&&Array.isArray(j.daftar));ST._gsDaftar=ST._gsBisa?j.daftar:null;ST._gsGalat=ST._gsBisa?'':((j&&j.error)||'');return ST._gsBisa;});}
+/* patch283: tiga sebab yang berbeda, tiga pesan yang berbeda — dulu semuanya ditulis "Pasang Code.gs 3.8" dan tak dicoba lagi sampai halaman dimuat ulang.
+   Hanya server lama (aksinya diabaikan) yang membuat _gsBisa=false; sesi habis & koneksi putus dilempar sebagai galat dan boleh dicoba lagi. */
+function gsCek(){return backendTanya('sheets.daftar').then(function(j){
+  if(j&&j.ok&&Array.isArray(j.daftar)){ST._gsBisa=true;ST._gsDaftar=j.daftar;ST._gsGalat='';ST._gsPutus='';return true;}
+  if(j&&j.diabaikan){ST._gsBisa=false;ST._gsDaftar=null;ST._gsPutus='';return false;}
+  throw new Error((j&&j.perluLogin)?'sesi login di perangkat ini sudah habis':((j&&j.error)||'server tidak menjawab'));});}
+function gsCoba(){ST._gsBisa=undefined;ST._gsPutus='';render();}
 function gsDorong(){var U=Object.keys(_gsU);if(!U.length||!gsAktif()||ST._gsJalan)return;
   ST._gsJalan=1;var kirim=function(){var O=(ST.orders||[]).filter(function(o){return _gsU[o.id];}),L=(ST.leads||[]).filter(function(l){return _gsU['L|'+l.id];}),K=gsPaket(O,L);_gsU={};_gsLead=Date.now();
       if(!K.length)return null;return backendTanya('sheets.tulis',{paket:K}).then(function(j){if(!j||!j.ok){U.forEach(function(x){_gsU[x]=1;});throw new Error((j&&j.error)||'gagal');}ST._gsKirim=Date.now();ST._gsGalat='';});};
-  (ST._gsBisa===undefined?gsCek():Promise.resolve(ST._gsBisa)).then(function(b){return b?kirim():null;}).catch(function(e){ST._gsGalat=String((e&&e.message)||e);}).then(function(){ST._gsJalan=0;});}
+  (ST._gsBisa===undefined?gsCek():Promise.resolve(ST._gsBisa)).then(function(b){return b?kirim():null;}).catch(function(e){ST._gsGalat=String((e&&e.message)||e);}).then(function(){ST._gsJalan=0;if(Object.keys(_gsU).length&&ST._gsBisa!==false){clearTimeout(_gsT);_gsT=setTimeout(gsDorong,120000);}});}   /* yang gagal terkirim dicoba lagi 2 menit kemudian */
 /* Holding: membuat berkasnya & mengisi ulang semuanya */
 function gsSemua(){if(ST.user!=='Holding')return;if(ST._gsBisa!==true){alert('Server belum memakai Code.gs 3.8. Pasang dulu versinya, lalu muat ulang halaman ini.');return;}
-  if(!confirm('Buat '+GS_PROSES.length+' Google Sheets (satu file tiap proses) lalu isi dengan semua prospek dan order?'))return;
+  askForm({judul:'Buat '+GS_PROSES.length+' Google Sheets?',sub:'Satu file tiap proses, lalu diisi dengan semua prospek dan order. File yang sudah ada tidak dibuat dua kali.',tanpaDraf:true,fields:[],ok:function(){gsSemuaJalan();}});}
+function gsSemuaJalan(){if(ST._gsIsi)return Promise.resolve();ST._gsIsi=1;
   var L=GS_PROSES.slice(),K=[],n=0,O=(ST.orders||[]).slice(),Ld=(ST.leads||[]).slice();
   var buat=function(){var p=L.shift();if(!p)return Promise.resolve();dzProgres('menyiapkan Google Sheets '+(++n)+' dari '+GS_PROSES.length+'…');return backendTanya('sheets.siapkan',{p:p[0]}).then(function(j){if(!j||!j.ok)throw new Error((j&&j.error)||'gagal membuat '+p[1]);return buat();});};
   for(var i=0;i<Math.max(O.length,1);i+=40)K.push(gsPaket(O.slice(i,i+40),i?[]:Ld));
   var tot=K.length,isi=function(){var k=K.shift();if(!k)return Promise.resolve();dzProgres('mengisi Google Sheets '+(tot-K.length)+' dari '+tot+'…');return backendTanya('sheets.tulis',{paket:k,paksa:true}).then(function(j){if(!j||!j.ok)throw new Error((j&&j.error)||'gagal mengisi');return isi();});};
-  return buat().then(isi).then(gsCek).then(function(){dzProgres('');kilat('✓ Semua Google Sheets terisi');render();},function(e){dzProgres('');alert('Belum selesai: '+((e&&e.message)||e)+'\n\nJalankan lagi, yang sudah jadi tidak dibuat dua kali.');render();});}
+  return buat().then(isi).then(gsCek).then(function(){ST._gsIsi=0;dzProgres('');kilat('✓ Semua Google Sheets terisi');render();},function(e){ST._gsIsi=0;dzProgres('');alert('Belum selesai: '+((e&&e.message)||e)+'\n\nJalankan lagi, yang sudah jadi tidak dibuat dua kali.');render();});}
 function gsHalaman(){var c=ST.cfg||{},h='<h1>Google Sheets</h1><p class="mj-m">Tiap proses punya file sendiri, terisi otomatis dari HUB. Ubah datanya di HUB, bukan di Sheets.</p>';
   if(!c.live||!c.url)return h+'<div class="mj-kt"><p class="mj-m">Sinkron cloud sedang mati di perangkat ini.</p></div>';
-  if(ST._gsBisa===undefined){if(!ST._gsTanya){ST._gsTanya=1;gsCek().catch(function(e){ST._gsBisa=false;ST._gsGalat=String((e&&e.message)||e);}).then(function(){ST._gsTanya=0;if(ST.view==='meja'&&ST._mjP==='sheets')render();});}return h+'<div class="mj-kt"><p class="mj-m">Memeriksa…</p></div>';}
+  if(ST._gsBisa===undefined&&ST._gsPutus)return h+'<div class="mj-wn" data-f="gsPutus">Belum tersambung: '+esc(ST._gsPutus)+'. '+(/login/.test(ST._gsPutus)?'Keluar dari HUB, lalu masuk lagi.':'Periksa koneksi, lalu coba lagi.')+'</div><div class="mj-ak"><button type="button" class="mj-t1" data-f="gsCoba" onclick="gsCoba()">Coba lagi</button>'+(/login/.test(ST._gsPutus)?'<button type="button" class="mj-t2" onclick="logout()">Keluar</button>':'')+'</div>';
+  if(ST._gsBisa===undefined){if(!ST._gsTanya){ST._gsTanya=1;gsCek().catch(function(e){ST._gsPutus=String((e&&e.message)||e).replace(/^Failed to fetch$/,'koneksi ke server terputus');}).then(function(){ST._gsTanya=0;if(ST.view==='meja'&&ST._mjP==='sheets')render();});}return h+'<div class="mj-kt"><p class="mj-m">Memeriksa…</p></div>';}
   var D={};(ST._gsDaftar||[]).forEach(function(x){D[x.p]=x;});
-  return h+(ST._gsBisa?'':'<div class="mj-wn">Belum tersambung. '+(ST.user==='Holding'?'Pasang Code.gs 3.8 dulu, lalu muat ulang halaman ini.':'Timo atau Holding perlu memasang versi server yang baru dulu.')+'</div>')+(ST._gsGalat&&ST._gsBisa?('<div class="mj-wn">Kiriman terakhir gagal: '+esc(ST._gsGalat)+'. Dicoba lagi otomatis.</div>'):'')+
+  return h+(ST._gsBisa?'':'<div class="mj-wn">Server masih memakai versi lama. '+(ST.user==='Holding'?'Pasang Code.gs 3.8 dulu, lalu muat ulang halaman ini.':'Timo atau Holding perlu memasang versi server yang baru dulu.')+'</div>')+(ST._gsGalat&&ST._gsBisa?('<div class="mj-wn">Kiriman terakhir gagal: '+esc(ST._gsGalat)+'. Dicoba lagi otomatis.</div>'):'')+
     (ST.user==='Holding'&&ST._gsBisa?'<div class="mj-ak"><button type="button" class="mj-t1" data-f="gsSemua" onclick="gsSemua()">Buat dan isi semua</button></div>':'')+
     '<div class="mj-kt">'+GS_PROSES.map(function(p){var x=D[p[0]];return '<div class="mj-b nf"><div><b>'+esc(p[1])+'</b><small>'+p[2].length+' kolom: '+esc(p[2].slice(0,5).join(', '))+' …</small></div>'+(x&&x.link?('<a class="mj-t2" target="_blank" rel="noopener" href="'+esc(x.link)+'">Buka</a>'):'<span class="mj-m">belum dibuat</span>')+'</div>';}).join('')+'</div>';}
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Meja kerja':'My desk','Dashboard Sales':'Sales dashboard','Kerjaan':'Work','Semua order':'All orders','+ Prospek baru':'+ New lead','HUB lengkap':'Full HUB','harus dikerjakan':'to do','menunggu client':'waiting for client','sedang di tim':'with the team','Kerjakan sekarang':'Do it now','Lihat detailnya':'See details','Berikutnya':'Next','Jadwal terdekat':'Coming up','Menunggu client':'Waiting for client','Semua order sampai mana':'Where every order is','Kerjakan':'Do it','Catat':'Record','Lanjut':'Next','Periksa':'Review','Kembali':'Back','Selesai':'Done','boleh kosong':'optional','Sudah benar?':'All correct?','Tampilkan semua isian':'Show all fields','Satu per satu':'One at a time','Lengkapi detail pesanan':'Complete the order details','Tentukan harga jual':'Set the selling price','Kirim quotation ke client':'Send the quotation to the client','Catat jawaban quotation':'Record the quotation answer','Kirim invoice DP':'Send the deposit invoice','Catat DP dari client':'Record the client deposit','Tanyakan letak logo':'Ask for the logo position','Catat jawaban sketsa':'Record the sketch answer','Minta daftar nama tamu':'Ask for the guest name list','Pastikan alamat kirim':'Confirm the delivery address','Minta testimoni':'Ask for a testimonial','Follow-up prospek':'Follow up the lead'});}catch(e){}

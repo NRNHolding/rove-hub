@@ -1,1 +1,1 @@
-proses|Perbaikan sambungan Google Sheets
+live|Perbaikan sambungan Google Sheets
