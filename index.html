@@ -177,6 +177,8 @@
   .wk-tile{display:inline-flex;flex-direction:column;align-items:center;gap:4px;margin:0 10px 8px 0;font-size:11px;font-weight:700;vertical-align:top}
   .wk-tile .wk-g{width:58px;height:58px;border-radius:10px;border:1px solid var(--line);overflow:hidden;display:block;cursor:pointer}
   .wk-tile .wk-g img{width:100%;height:100%;object-fit:cover;display:block}
+  .wk-c{width:26px;height:18px;border:1px solid var(--line);border-radius:5px;padding:0;background:none;cursor:pointer}.wk-c::-webkit-color-swatch-wrapper{padding:1px}.wk-c::-webkit-color-swatch{border:0;border-radius:3px}
+  .wk-ls{width:132px;margin:0 8px 12px 0}.wk-ls .wk-g{width:100%;height:70px}.wk-nm{display:flex;gap:3px;align-items:center;width:100%}.wk-nm i{cursor:grab;color:var(--muted);font-style:normal;user-select:none}.wk-nm input.pin{min-width:0;width:100%;font-size:11px;padding:4px 6px}
   .wk-tile .wk-a{display:flex;gap:4px;align-items:center;font-size:10px}
   .wk-tile .wk-a button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:1px 6px;font-size:10px;cursor:pointer;color:var(--brand);font-weight:700;font-family:inherit}
   .inq-chip:hover{border-color:var(--gold)}.inq-chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
@@ -1167,7 +1169,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261217-122114';
+const VERSI='20261217-133815';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -12890,15 +12892,17 @@ function mkDua(a){return '<div class="mk-dua">'+a.join('')+'</div>';}
 const WARNA_JENIS=[['leather','Leather'],['warnafaux','Faux'],['warnafabric','Fabric'],['benang','Benang'],['liningwarna','Lining'],['warnadye','Finishing / dye'],['warnakemasan','Collaterals'],['warnaaks','Accessories']];
 const WARNA_KET={leather:'Muncul saat materialnya Leather. Foto kulit tampil di tombol warna Inquiry.',warnafaux:'Muncul saat materialnya Faux.',warnafabric:'Muncul saat materialnya Fabric.',
   benang:'Pilihan warna benang di Inquiry.',liningwarna:'Pilihan warna lining.',warnadye:'Warna finishing / dye. “Senada kulit” selalu ada.',warnakemasan:'Untuk box, soft pouch, dan kartu.',warnaaks:'Warna logam: snap button, D-ring, zipper, dan lainnya. Warna yang boleh per barang diatur di tab Accessories.'};
-function warnaJenisSiap(k){var M=ST.master;if(!M||k==='leather')return;if(Array.isArray(M[k]))return;
-  if(OPSI_BARU.indexOf(k)>=0){opsiSemai(k);return;}
-  if(k==='warnaaks'){M[k]=AKS_WARNA_BAWAAN.map(function(v){return {v:v};});return;}
-  /* di memori saja — tersimpan saat daftarnya benar-benar diubah orang */
-  M[k]=((M.warna)||[]).filter(function(r){return r&&String(r.v||'').trim();}).map(function(r){return {v:r.v};});}
+/* isi awal Faux / Fabric / Finishing / Accessories. patch279: TIDAK dititipkan ke ST.master hanya karena dilihat — kalau dititipkan,
+   warna yang dihapus di satu perangkat hidup lagi dari perangkat lain yang belum pernah menerima daftarnya. */
+function warnaBibit(k){if(k==='warnaaks')return AKS_WARNA_BAWAAN.map(function(v){return {v:v};});
+  return ((ST.master&&ST.master.warna)||[]).filter(function(r){return r&&String(r.v||'').trim();}).map(function(r){return {v:r.v};});}
+function warnaBarisList(k){var M=ST.master;if(!M)return [];if(OPSI_BARU.indexOf(k)>=0&&!Array.isArray(M[k]))opsiSemai(k);return Array.isArray(M[k])?M[k]:warnaBibit(k);}
+function warnaJenisSiap(k){var M=ST.master;if(!M||k==='leather'||Array.isArray(M[k]))return;
+  if(OPSI_BARU.indexOf(k)>=0){opsiSemai(k);return;}M[k]=warnaBibit(k);}
 /* daftar warna yang baru ada di memori bisa hilang saat master dari server masuk di sela mengetik — disiapkan lagi sebelum diubah */
 function daftarSiap(sec){if(/^warna(faux|fabric|dye|aks|kemasan)$/.test(sec)||sec==='benang'||sec==='liningwarna')warnaJenisSiap(sec);}
 function warnaJenisNama(k){if(k==='leather')return warnaKatalog().map(function(w){return String(w.nama||'').trim();}).filter(Boolean);
-  warnaJenisSiap(k);return ((ST.master&&ST.master[k])||[]).map(function(r){return String((r&&r.v)||'').trim();}).filter(Boolean);}
+  return warnaBarisList(k).map(function(r){return String((r&&r.v)||'').trim();}).filter(Boolean);}
 function warnaGabung(){var out=[],ada={};Array.prototype.slice.call(arguments).forEach(function(L){(L||[]).forEach(function(x){var v=String(x||'').trim(),k=v.toLowerCase();if(!v||ada[k])return;ada[k]=1;out.push(v);});});return out;}
 /* semua warna material (dipakai bila materialnya belum dipilih / artikel Radja) — urutan lama dipertahankan */
 function warnaSemua(){var M=ST.master||{};return warnaGabung((M.warna||[]).map(function(r){return r&&r.v;}),Array.isArray(M.warnafaux)?warnaJenisNama('warnafaux'):[],Array.isArray(M.warnafabric)?warnaJenisNama('warnafabric'):[]);}
@@ -12909,10 +12913,63 @@ function warnaUntukMaterial(mat,prod){var P=prod?prodWarnaDaftar(prod):[],j=mate
   if(j==='leather')return prod?warnaKatalogNama():warnaJenisNama('leather');
   if(j)return warnaJenisNama(j);return warnaGabung(warnaJenisNama('leather'),warnaSemua());}
 function warnaJenisSet(k){ST._warnaJenis=k;render();}
-function warnaPanel(tbl){var k=ST._warnaJenis;if(!WARNA_JENIS.some(function(w){return w[0]===k;}))k='leather';warnaJenisSiap(k);var nama=WARNA_JENIS.find(function(w){return w[0]===k;})[1];
+function warnaPanel(actCell){var k=ST._warnaJenis;if(!WARNA_JENIS.some(function(w){return w[0]===k;}))k='leather';var nama=WARNA_JENIS.find(function(w){return w[0]===k;})[1];
   return '<div class="mk-jenis" data-f="warnaJenis">'+WARNA_JENIS.map(function(w){return '<button type="button" class="'+(w[0]===k?'on':'')+'" data-f="wj_'+w[0]+'" onclick="warnaJenisSet(\''+w[0]+'\')">'+esc(w[1])+' <span>'+warnaJenisNama(w[0]).length+'</span></button>';}).join('')+'</div>'+
-    mkKartu('Warna '+esc(nama.toLowerCase()),esc(WARNA_KET[k]||''),k==='leather'?warnaKatalogBlok()
-      :('<div class="xscroll">'+tbl(k,[['v','Nama warna']],(ST.master&&ST.master[k])||[])+'</div><button class="btn ghost sm" style="margin-top:8px" data-f="warnaTambah" onclick="mAdd(\''+k+'\')">＋ Warna '+esc(nama.toLowerCase())+'</button>'),'warnaKartu');}
+    mkKartu('Warna '+esc(nama.toLowerCase()),esc(WARNA_KET[k]||''),k==='leather'?warnaKatalogBlok():warnaListBlok(k,nama,actCell),'warnaKartu');}
+/* ===== patch279 (17 Des): Faux … Accessories sama seperti Leather — foto asli atau tone warna =====
+   User: "harusnya faux - accessories itu sama seperti leather. bisa cantumkan foto atau tone warna".
+   Baris daftar {v, hex, img}. hex kosong → tone dikira dari nama umumnya (Black, Coklat tua …); nama yang tak dikenal = belum ada tone. */
+const WARNA_TONE={'black,hitam':'#1c1c1e','white,putih':'#f7f5f0','broken white,off white':'#f1ece0','cream,krem':'#efe3cb','ivory':'#f3ead6','beige':'#d9c4a1','natural':'#d8bd94','dark brown,coklat tua,cokelat tua':'#3f2a1f',
+  'light brown,coklat muda,cokelat muda':'#a9784f','brown,coklat,cokelat':'#6b4429','tan':'#b5814f','camel':'#b98a56','khaki':'#b5a379','taupe':'#8b7d70','mocca,mocha,moka':'#7d5a45','navy,biru dongker,biru tua':'#1f2a44','blue,biru':'#2f5d9b',
+  'light blue,biru muda,baby blue':'#a9c8e3','tosca,turquoise':'#3f9c98','maroon,marun':'#5e1f2a','burgundy':'#58202c','red,merah':'#b3262e','pink':'#e7a8b5','dusty pink':'#cfa09c','dark grey,dark gray,abu tua':'#4a4c50','light grey,light gray,abu muda':'#c9cbce',
+  'grey,gray,abu,abu abu':'#8a8d91','green,hijau':'#3c7a4b','dark green,bottle green,hijau botol,hijau tua':'#1f3d2f','olive,hijau olive':'#5f6238','army,hijau army':'#4b5236','sage,sage green':'#9caf94','purple,ungu':'#5d3f7a','lilac,lavender':'#b9a6d3',
+  'yellow,kuning':'#e5bf45','mustard':'#c4962c','orange,oranye':'#d9762b','terracotta,terakota':'#b55d3f','gold,emas':'#c9a24b','antique gold':'#8f6f35','light gold':'#e2c98a','rose gold':'#c98f7a','silver,perak':'#bfc3c7','nickel,nikel':'#a9acaf','black nickel':'#3d3f42','gunmetal':'#4b4e53','antique silver':'#8b8d8e','copper,tembaga':'#b06a43','bronze,antique brass':'#7d5c34','brass,kuningan':'#b5973f'};
+var _toneNama=null;
+function warnaTone(n){if(!_toneNama){_toneNama={};Object.keys(WARNA_TONE).forEach(function(k){k.split(',').forEach(function(x){_toneNama[x]=WARNA_TONE[k];});});}
+  return _toneNama[String(n||'').toLowerCase().replace(/[-_\/]+/g,' ').replace(/\s+/g,' ').trim()]||'';}
+/* foto & tone sebuah warna menurut jenisnya; nama yang sama di jenis lain (Navy kulit vs Navy benang) tak tertukar */
+function warnaInfo(n,jenis){var t=String(n||'').trim().toLowerCase(),cari=function(k){return k==='leather'?warnaKatalog().find(function(w){return w&&String(w.nama||'').trim().toLowerCase()===t;}):warnaBarisList(k).find(function(r){return r&&String(r.v||'').trim().toLowerCase()===t;});};
+  if(!t)return {img:'',hex:''};var L=(typeof jenis==='string'&&jenis)?[jenis]:['leather','warnafaux','warnafabric'],w=null;L.some(function(k){w=cari(k);return !!w;});
+  return {img:(w&&w.img)||'',hex:(w&&w.hex)||warnaTone(n)};}
+/* pita tone di tepi sel tabel lengkap (Lining, Benang, Finishing, Accessories, warna material) */
+function warnaPita(n,jenis){var h=tplNyata(n)?warnaInfo(n,jenis).hex:'';return h?(' style="box-shadow:inset 6px 0 0 '+esc(h)+';padding-left:11px"'):'';}
+function warnaKolomJenis(c,vals){if(c.aks!=null)return 'warnaaks';return {warna:materialJenis(vals.mat)||true,liningW:'liningwarna',benang:'benang',finW:'warnadye'}[c.k]||'';}
+/* kotak foto / tone yang sama untuk Leather & jenis lain */
+function warnaKotak(img,hex,nama,klik){var t=hex||warnaTone(nama);
+  return img?('<span class="wk-g" title="klik untuk perbesar">'+imgTag(img,'width:100%;height:100%;object-fit:cover','onclick="openLB(this.src)"')+'</span>')
+    :('<span class="wk-g" title="'+(t?'belum ada foto — klik untuk unggah':'belum ada foto & tone — klik untuk unggah foto, atau pilih tone')+'" onclick="'+klik+'" style="background:'+(t?esc(t):'repeating-linear-gradient(45deg,#eee,#eee 6px,#ddd 6px,#ddd 12px)')+'"></span>');}
+function warnaAlat(img,hex,nama,foto,tanpa,tone){return '<button type="button" onclick="'+foto+'" title="unggah foto asli">📷 '+(img?'ganti':'unggah')+'</button>'+
+  (img?('<button type="button" onclick="'+tanpa+'" title="lepas foto, kembali ke tone warna" style="color:var(--muted)">lepas</button>')
+    :('<input type="color" value="'+esc(hex||warnaTone(nama)||'#cccccc')+'" title="pilih tone warna" class="wk-c" onchange="'+tone+'">'));}
+function warnaListBlok(k,nama,actCell){var L=warnaBarisList(k);
+  return '<div data-f="wlBlok" style="border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--bg)">'+
+    '<div style="font-size:10px;color:var(--muted);margin-bottom:9px">📷 = foto asli (tarik / tempel juga bisa). Belum ada foto: kotak di sebelahnya = tone warna, klik untuk mengubah. Seret ⣿ untuk mengurutkan.</div>'+
+    L.map(function(r,i){r=r||{};var a=k+"',"+i,del=actCell(k,i,r).replace(/^<td[^>]*>/,'').replace(/<\/td>$/,'');
+      return '<span class="wk-tile wk-ls dz" data-f="wl_'+i+'" data-dz="wlFoto(\''+a+')" data-dz-label="Foto '+esc(nama.toLowerCase()+' '+(r.v||''))+'" ondragover="mSeretLewat(event)" ondrop="mSeretJatuh(\''+a+',event)"'+(r._del?' style="opacity:.6"':'')+'>'+
+        warnaKotak(r.img,r.hex,r.v,'wlFoto(\''+a+')')+
+        '<span class="wk-nm"><i draggable="true" ondragstart="mSeretMulai(\''+a+',event)" title="seret untuk mengubah urutan">⣿</i><input class="pin" value="'+esc(r.v||'')+'" placeholder="nama warna" onchange="wlNama(\''+a+',this.value)"></span>'+
+        '<span class="wk-a">'+warnaAlat(r.img,r.hex,r.v,'wlFoto(\''+a+')','wlLepas(\''+a+')','wlTone(\''+a+',this.value)')+del+'</span></span>';}).join('')+
+    '<div><button type="button" class="btn ghost sm" data-f="warnaTambah" onclick="wlTambah(\''+k+'\')">＋ Warna '+esc(nama.toLowerCase())+'</button></div></div>';}
+function wlBaris(k,i){daftarSiap(k);return ((ST.master&&ST.master[k])||[])[i]||null;}
+function wlSimpan(r){stampRow(r);saveMaster();render();}
+function wlNama(k,i,v){var r=wlBaris(k,i);if(!r){render();return;}r.v=String(v||'').trim();wlSimpan(r);}
+function wlTone(k,i,v){var r=wlBaris(k,i);if(!r){render();return;}r.hex=String(v||'');wlSimpan(r);}
+function wlLepas(k,i){var r=wlBaris(k,i);if(!r||!confirm('Lepas foto warna "'+(r.v||'')+'"? Yang tampil kembali tone warnanya.'))return;delete r.img;wlSimpan(r);}
+function wlTambah(k){var nama=(WARNA_JENIS.find(function(w){return w[0]===k;})||[])[1]||'';
+  askForm({judul:'＋ Warna '+nama.toLowerCase(),sub:'Fotonya diunggah sesudah warnanya tersimpan.',tanpaDraf:true,fields:[{k:'nama',label:'Nama warna',req:true,ph:'mis. Olive'},{k:'hex',label:'Tone warna',type:'color',val:'#cccccc'}],
+    ok:function(v){var n=String(v.nama||'').trim();if(!n)return;daftarSiap(k);var L=ST.master[k];
+      if(L.some(function(r){return r&&String(r.v||'').trim().toLowerCase()===n.toLowerCase();})){alert('Warna "'+n+'" sudah ada.');return;}
+      var r={v:n};if(v.hex&&v.hex!=='#cccccc')r.hex=String(v.hex);L.push(r);wlSimpan(r);}});}
+/* barisnya dicari lagi menurut nama sesudah unggahan selesai: master dari server bisa masuk di sela-selanya */
+function warnaUnggah(folder,nama,cari){var inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+  inp.onchange=function(){var f=inp.files[0];if(!f)return;
+    imgKecilkan(f,function(uri){dzProgres('mengunggah foto warna ke Drive…');
+      fotoKeDrive(uri,folder,nama||'warna').then(function(id){dzProgres('');var r=cari();if(!r){alert('Warna "'+nama+'" sudah tidak ada di daftar — fotonya tidak dipasang.');return;}r.img=id;wlSimpan(r);},
+        function(e){dzProgres('');alert('Foto belum tersimpan — gagal mengunggah ke Drive: '+((e&&e.message)||e));});},{mx:1200});};
+  unggahMulai(inp);}
+function wlFoto(k,i){var r=wlBaris(k,i),n=r?String(r.v||'').trim():'';if(!n){alert('Isi nama warnanya dulu.');return;}
+  warnaUnggah('Warna/'+((WARNA_JENIS.find(function(w){return w[0]===k;})||[])[1]||'Lain').replace(/\s*\/\s*/g,' - '),n,function(){daftarSiap(k);return ((ST.master&&ST.master[k])||[]).find(function(x){return x&&String(x.v||'').trim()===n;});});}
+function wkLepas(k){var w=wkSalin()[k];if(!w||!confirm('Lepas foto warna "'+(w.nama||'')+'"? Yang tampil kembali tone warnanya.'))return;delete w.img;wlSimpan(w);}
 function wkKat(k,on){var W=wkSalin(),w=W[k];if(!w)return;if(on)delete w.kat;else w.kat=false;stampRow(w);saveMaster();render();}
 /* accessories: warna yang boleh dipilih dengan centang, bukan diketik dipisah koma */
 function aksWarnaCell(i,r){var W=String((r&&r.w)||'').split(',').map(function(x){return x.trim();}).filter(Boolean);
@@ -13080,7 +13137,7 @@ function setMasterTab(t){ST.masterTab=t;ST._mcari='';render();}
 try{Object.assign(EN,{'Master Material & Finishing':'Master Material & Finishing','Master Service':'Master Service','Master Customer':'Master Customer','Master Vendor':'Master Vendor','Master Shipping':'Master Shipping','Master Finance':'Master Finance','Master User':'Master User',
   'produk, kategori, collaterals':'products, categories, collaterals','material, warna, accessories':'materials, colours, accessories','live service, add-on, operator':'live service, add-on, operators','client, WO / EO':'clients, WO / EO','pemasok & rekening':'suppliers & accounts','ongkir & kardus':'freight & cartons','kurs, komisi, bank':'rates, commission, banks','akun & hak akses':'accounts & access',
   'Kategori':'Categories','Collaterals':'Collaterals','Warna':'Colours','Accessories':'Accessories','Finishing & jahitan':'Finishing & stitching','Font & letak':'Font & placement','Alat & wardrobe':'Tools & wardrobe','Customer type':'Customer type','Tipe & COGS type':'Type & COGS type','Tarif per kg':'Rate per kg','Tarif per paket':'Rate per parcel','Kardus':'Cartons','Kurs':'Exchange rates','Komisi & royalti':'Commission & royalty','Akun':'Accounts','Role Discord':'Discord roles',
-  'Dulu di:':'Previously at:','Pilihan':'Options','Harga per kombinasi':'Price per combination','Harga jual':'Selling price','Pilihan warna':'Colour options','Catatan untuk vendor':'Note to vendor','Nama teknik':'Technique name','Vendor yang bisa':'Capable vendors','Biaya tetap':'Fixed cost','HPP per pcs':'Cost per pc','Foto contoh hasil':'Sample photo','Operasional':'Operational','Tidak ditemukan di master mana pun.':'Not found in any master.','＋ Teknik':'＋ Technique','＋ Collateral':'＋ Collateral','Retail':'Retail','Warna logo':'Logo colour','Warna logo 2':'Logo 2 colour','Warna personalisasi':'Personalization colour'});}catch(e){}
+  'Dulu di:':'Previously at:','nama warna':'colour name','Tone warna':'Colour tone','lepas':'remove','Pilihan':'Options','Harga per kombinasi':'Price per combination','Harga jual':'Selling price','Pilihan warna':'Colour options','Catatan untuk vendor':'Note to vendor','Nama teknik':'Technique name','Vendor yang bisa':'Capable vendors','Biaya tetap':'Fixed cost','HPP per pcs':'Cost per pc','Foto contoh hasil':'Sample photo','Operasional':'Operational','Tidak ditemukan di master mana pun.':'Not found in any master.','＋ Teknik':'＋ Technique','＋ Collateral':'＋ Collateral','Retail':'Retail','Warna logo':'Logo colour','Warna logo 2':'Logo 2 colour','Warna personalisasi':'Personalization colour'});}catch(e){}
 function renderMaster(){
   const allowed=mySecs();
   if(!allowed.length){ST.view='tasks';return render();}
@@ -13323,7 +13380,7 @@ function renderMaster(){
   const pct=(lbl,val,js,ket)=>`<label class="nlbl" style="flex:1 1 230px;max-width:320px">${lbl}<input class="pin n" style="width:90px;margin-top:3px;display:block" value="${val}" onchange="${js}"><span style="font-weight:400;text-transform:none;color:var(--muted);font-size:10px;line-height:1.5;display:block;margin-top:3px">${ket}</span></label>`;
   const ISI={
    produk:{produk:()=>SEC.produk(),kategori:()=>mkKartu('Kategori produk','Urutan di sini menentukan urutan di daftar produk. Produk yang kategorinya kosong dikelompokkan dari namanya.',katKelolaBlok(M.catalog||[])),coll:()=>collateralsPanel(actCell)},
-   material:{material:()=>mkDua([opsiKartu('mainmat',tbl),opsiKartu('lining',tbl),opsiKartu('filler',tbl)]),warna:()=>warnaPanel(tbl),aks:()=>(aksWarnaSemai(),opsiSemai('aksesoris'),opsiKartu('aksesoris',tbl)),finishing:()=>mkDua([opsiKartu('finreq',tbl,'Finishing'),opsiKartu('stitch',tbl,'Teknik jahitan')])},
+   material:{material:()=>mkDua([opsiKartu('mainmat',tbl),opsiKartu('lining',tbl),opsiKartu('filler',tbl)]),warna:()=>warnaPanel(actCell),aks:()=>(aksWarnaSemai(),opsiSemai('aksesoris'),opsiKartu('aksesoris',tbl)),finishing:()=>mkDua([opsiKartu('finreq',tbl,'Finishing'),opsiKartu('stitch',tbl,'Teknik jahitan')])},
    service:{live:()=>jasaPanel('Live service',actCell),addon:()=>jasaPanel('Service',actCell),font:()=>(opsiSemai('font'),opsiSemai('letak'),mkDua([opsiKartu('font',tbl,'Font'),opsiKartu('letak',tbl,'Letak logo & personalisasi')])),operator:()=>SEC.operator(),
      alat:()=>(opsiSemai('wardrobe'),mkKartu('Alat deboss ('+kitAlatDaftar().length+')','',alatDebossPanel(tbl))+opsiKartu('wardrobe',tbl,'Wardrobe'))},
    customers:{cust:()=>SEC.customers(),wo:()=>woMasterKartu(tbl),tipe:()=>opsiKartu('jenis',tbl,'Customer type')},
@@ -26341,16 +26398,11 @@ function warnaKatalog(){var W=(ST.master&&ST.master.warnaKatalog)||[];return (Ar
 function warnaKatalogNama(){return warnaKatalog().filter(function(w){return w&&w.kat!==false;}).map(function(w){return String(w.nama||'').trim();}).filter(Boolean);}
 function warnaFoto(n){var t=String(n||'').trim().toLowerCase();var w=warnaKatalog().find(function(x){return String(x.nama||'').trim().toLowerCase()===t;});return (w&&w.img)||'';}
 /* bulatan warna: foto kulit bila ada (arahkan mouse → foto besar), kalau tidak warna polos */
-function warnaBulat(n,cadangan){var f=warnaFoto(n),h=warnaHex(n)||cadangan||'';
+function warnaBulat(n,cadangan,jenis){var I=warnaInfo(n,jenis),f=I.img,h=I.hex||cadangan||'';
   if(f)return '<i class="wsw">'+imgTag(f,'','alt=""')+'</i><i class="wsw-big">'+imgTag(f,'','alt=""')+'</i>';
   return h?('<i class="wsw" style="background:'+esc(h)+'"></i>'):'';}
-function wkFoto(k){var W=wkSalin(),w=W[k];if(!w)return;
-  var inp=document.createElement('input');inp.type='file';inp.accept='image/*';
-  inp.onchange=function(){var f=inp.files[0];if(!f)return;
-    imgKecilkan(f,function(uri){dzProgres('mengunggah foto kulit ke Drive…');
-      fotoKeDrive(uri,'Warna',w.nama||'warna').then(function(id){dzProgres('');w.img=id;stampRow(w);saveMaster();render();},
-        function(e){dzProgres('');alert('Foto belum tersimpan — gagal mengunggah ke Drive: '+((e&&e.message)||e));});},{mx:1200});};
-  unggahMulai(inp);}
+function wkFoto(k){var w=wkSalin()[k];if(!w)return;var n=String(w.nama||'');
+  warnaUnggah('Warna',n,function(){return wkSalin().find(function(x){return x&&String(x.nama||'')===n;});});}
 function warnaHex(n){var t=String(n||'').trim().toLowerCase();var w=warnaKatalog().find(function(x){return String(x.nama||'').trim().toLowerCase()===t;});return w?(w.hex||''):'';}
 /* warna yang ditawarkan untuk sebuah produk: "warna tersedia" produknya, kosong = semua warna katalog Rove */
 function warnaProduk(p){var W=prodWarnaDaftar(p);return W.length?W:warnaKatalogNama();}
@@ -26367,14 +26419,12 @@ function wkHex(k,v){var W=wkSalin();if(!W[k])return;W[k].hex=String(v||'');stamp
 function warnaKatalogBlok(){var W=warnaKatalog();
   return '<div data-f="wkBlok" style="border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:12px;background:var(--bg)">'+
     '<div class="nlbl" style="margin-bottom:6px">Warna leather <span style="font-weight:400;text-transform:none;color:var(--muted)">— yang dicentang <b>katalog</b> berlaku untuk semua produk katalog, tanpa stok (stok kulit dipegang Radja). Tanpa centang: hanya untuk produk custom. Produk yang tak dibuat dalam warna tertentu: atur "Warna tersedia" di produknya.</span></div>'+
-    '<div style="font-size:10px;color:var(--muted);margin:-2px 0 8px">📷 = foto kulit asli (tarik / tempel juga bisa) — tampil di tombol warna Inquiry; disimpan di Shared Drive / Master Produk / Warna. Belum ada foto: bulatan memakai contoh warna 🎨.</div>'+
-    W.map(function(w,k){var ada=!!w.img;
-      return '<span class="wk-tile dz" data-dz="wkFoto('+k+')" data-dz-label="Foto kulit '+esc(w.nama||'')+'">'+
-        (ada?('<span class="wk-g" title="klik untuk perbesar">'+imgTag(w.img,'width:100%;height:100%;object-fit:cover','onclick="openLB(this.src)"')+'</span>')
-            :('<span class="wk-g" title="belum ada foto kulit" onclick="wkFoto('+k+')" style="background:repeating-linear-gradient(45deg,#eee,#eee 6px,#ddd 6px,#ddd 12px)"><i style="display:block;width:22px;height:22px;border-radius:50%;margin:17px auto;background:'+esc(w.hex||'#cccccc')+';border:1px solid rgba(0,0,0,.15)"></i></span>'))+
+    '<div style="font-size:10px;color:var(--muted);margin:-2px 0 8px">📷 = foto kulit asli (tarik / tempel juga bisa) — tampil di tombol warna Inquiry; disimpan di Shared Drive / Master Produk / Warna. Belum ada foto: kotak di sebelahnya = tone warna, klik untuk mengubah.</div>'+
+    W.map(function(w,k){
+      return '<span class="wk-tile wk-ls dz" data-dz="wkFoto('+k+')" data-dz-label="Foto kulit '+esc(w.nama||'')+'">'+
+        warnaKotak(w.img,w.hex,w.nama,'wkFoto('+k+')')+
         '<span>'+esc(w.nama)+'</span>'+
-        '<span class="wk-a"><button type="button" onclick="wkFoto('+k+')" title="unggah foto kulit">📷 '+(ada?'ganti':'unggah')+'</button>'+
-          '<input type="color" value="'+esc(w.hex||'#cccccc')+'" title="contoh warna (dipakai bila belum ada foto)" style="width:18px;height:18px;border:none;padding:0;background:none;cursor:pointer" onchange="wkHex('+k+',this.value)">'+
+        '<span class="wk-a">'+warnaAlat(w.img,w.hex,w.nama,'wkFoto('+k+')','wkLepas('+k+')','wkHex('+k+',this.value)')+
           '<button type="button" onclick="wkHapus('+k+')" title="hapus warna" style="color:var(--muted)">✕</button></span>'+
         '<label style="display:flex;gap:4px;align-items:center;justify-content:center;font-size:10px;margin-top:3px;cursor:pointer"><input type="checkbox" data-f="wkKat_'+k+'"'+(w.kat===false?'':' checked')+' onchange="wkKat('+k+',this.checked)" style="accent-color:var(--brand)"> katalog</label></span>';}).join('')+
     '<button type="button" class="btn ghost sm" data-f="wkTambah" onclick="wkTambah()">＋ Warna</button></div>';}
@@ -26416,7 +26466,7 @@ function prodWarnaTambah(i){var r=(ST.master.catalog||[])[i];if(!r)return;
       if(a.some(function(x){return x.toLowerCase()===w.toLowerCase();})){alert('Warna "'+w+'" sudah ada di produk ini.');return;}
       a.push(w);r.warna=a;stampRow(r);
       if(v.umum){var jw=materialJenis(r.material)||'leather';if(!warnaJenisNama(jw).some(function(x){return x.toLowerCase()===w.toLowerCase();})){
-        if(jw==='leather')wkSalin().push(stampRow({nama:w,hex:'',kat:false}));else ST.master[jw].push(stampRow({v:w}));}}
+        if(jw==='leather')wkSalin().push(stampRow({nama:w,hex:'',kat:false}));else{daftarSiap(jw);ST.master[jw].push(stampRow({v:w}));}}}
       saveMaster();render();}});}
 function prodHwTambah(i){var r=(ST.master.catalog||[])[i];if(!r)return;
   var W=warnaGabung(prodWarnaDaftar(r),warnaUntukMaterial(r.material,null));
@@ -26645,7 +26695,7 @@ function prodEditor(CT,i){
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px"><button class="btn ghost sm" data-f="prodHwTambah" onclick="prodHwTambah('+i+')">＋ Harga khusus warna</button></div>'+
     '<div style="margin-top:10px"><div class="nlbl" style="margin-bottom:5px">Warna tersedia <span style="font-weight:400;text-transform:none;color:var(--muted)">— '+
       (W.length?'hanya warna ini yang ditawarkan di order':'kosong = semua warna katalog Rove')+'</span></div><div class="mfil" style="margin:0">'+
-      semuaW.map(function(w){var on=W.indexOf(w)>=0;return '<button class="mchip'+(on?' on':'')+'" onclick="prodWarnaTog('+i+','+jsArg(w)+')">'+(on?'✓ ':'')+esc(w)+'</button>';}).join('')+
+      semuaW.map(function(w){var on=W.indexOf(w)>=0;return '<button class="mchip'+(on?' on':'')+'" onclick="prodWarnaTog('+i+','+jsArg(w)+')">'+(on?'✓ ':'')+warnaBulat(w,'',materialJenis(r.material)||true).replace(/<i class="wsw-big">.*?<\/i>/,'')+esc(w)+'</button>';}).join('')+
       '<button class="btn ghost sm" data-f="prodWarnaTambah" onclick="prodWarnaTambah('+i+')">＋ Warna</button></div></div>'+
     prodStdBlok(r,i)+
     '<div style="font-size:9px;color:var(--muted);margin-top:8px">Diubah '+fmtStamp(r)+'</div>'+
@@ -27997,7 +28047,7 @@ function packBaris(o,p,on,spec,desc,i){
         ' <span style="color:var(--muted)">ubah di blok "Spesifikasi item non-produk" di atas</span></div>')
         :collKinds(k).map(function(kind){return packSpecSel(o,k,kind,spec,i);}).join(''))+
       /* warna kemasan — dulu tak ada tempatnya; vendor box/pouch menanyakannya */
-      '<label style="font-size:10px;color:var(--muted)">Warna<br>'+
+      '<label style="font-size:10px;color:var(--muted)">Warna<br>'+(tplNyata(spec.Warna)?('<span class="wsw-ada" style="position:relative;margin-left:4px">'+warnaBulat(spec.Warna,'','warnakemasan')+'</span>'):'')+
         '<input class="pin" list="warnalist_'+k+'_'+(idx<0?'s':idx)+'" style="margin-top:2px;width:120px" value="'+esc(spec.Warna||'')+'" placeholder="mis. Navy" '+
         'onchange="packSet(\u0027'+o.id+'\u0027,\u0027'+k+'\u0027,\u0027Warna\u0027,this.value,'+idx+')">'+
         '<datalist id="warnalist_'+k+'_'+(idx<0?'s':idx)+'">'+opsiList('warnakemasan').map(function(w){return '<option value="'+esc(w)+'">';}).join('')+'</datalist></label>'+
@@ -29395,7 +29445,7 @@ function inqTanda(c){var L=[],T={};try{L=(c&&c.dl)?(c.dl()||[]):[];}catch(e){}L.
 function inqOpsi(c){var L=[];try{L=(c&&c.dl)?(c.dl()||[]):[];}catch(e){}
   return L.map(function(x){return (x&&typeof x==='object')?String(x.v||''):String(x==null?'':x);}).filter(function(x,i,a){return x&&a.indexOf(x)===i;});}
 function inqJasaLabel(v){v=String(v||'');if(!tplNyata(v))return 'Tanpa';return v.replace(/^Add-on\s+/i,'');}
-function inqChip(teks,on,klik,df,warna){var b=warna?warnaBulat(teks):'';   // patch236: tombol warna membawa foto kulit
+function inqChip(teks,on,klik,df,warna){var b=warna?warnaBulat(teks,'',warna):'';   // patch236: tombol warna membawa foto kulit
   return '<button type="button" class="inq-chip'+(on?' on':'')+(b?' wsw-ada':'')+'"'+(df?(' data-f="'+df+'"'):'')+' onclick="'+klik+'">'+b+esc(teks)+'</button>';}
 function inqKolom(o,l,k){return tplKolom(o,l).filter(function(c){return c.k===k;})[0]||null;}
 function inqSet(id,li,k,ck,val){var T=tplCariO(id,li);if(!T)return;var c=inqKolom(T.o,T.l,ck);if(!c)return;k=+k||0;
@@ -29434,8 +29484,8 @@ function inqDeret(key,ops,cur,klik,ubah,dlId,ph,warna){cur=String(cur||'');ops=(
       :('<button type="button" class="btn ghost sm" style="font-size:9.5px" onclick="inqSemua('+jsArg(key)+')">▴ ringkas</button>'))+
     (buka||!ops.length?('<input class="pin inq-lain" list="'+dlId+'" placeholder="'+(ph||'ketik / pilih')+'" onchange="'+ubah+'">'+
       '<datalist id="'+dlId+'">'+ops.map(function(x){return '<option value="'+esc(x)+'">';}).join('')+'</datalist>'):'');}
-function inqChipLain(ops,cur,klik,ubah,df,dlId){
-  return '<div class="inq-chips"'+(df?(' data-f="'+df+'"'):'')+'>'+inqDeret(dlId,ops,cur,klik,ubah,dlId,'ketik / pilih')+'</div>';}
+function inqChipLain(ops,cur,klik,ubah,df,dlId,warna){
+  return '<div class="inq-chips"'+(df?(' data-f="'+df+'"'):'')+'>'+inqDeret(dlId,ops,cur,klik,ubah,dlId,'ketik / pilih',warna)+'</div>';}
 function inqAksTambah(id,li){var o=ST.orders.find(function(x){return x.id===id;});if(!o)return;var l=(((o.pricing||{}).lines)||[])[li];if(!l)return;
   var ada=aksDaftar(l).map(function(a){return String(a.nama||'');});
   var M=opsiList('aksesoris').map(function(r){return String(r.v||'').trim();}).filter(function(n){return n&&ada.indexOf(n)<0;});
@@ -29478,7 +29528,7 @@ function inqKartu(o,l,li,no){
         '<option value="">— pilih material —</option>'+((tplNyata(mv)&&opM.indexOf(mv)<0)?[mv].concat(opM):opM).map(function(x){return '<option value="'+esc(x)+'"'+(x===mv?' selected':'')+'>'+esc(x)+(tdM[x]?' — dari jawaban Radja':'')+'</option>';}).join('')+'</select>');
     var w=String(r.vals.warna||'');
     var warna='<div class="inq-chips"'+(k===0?(' data-f="mainMatWarna_'+li+'"'):'')+'>'+
-      inqDeret('inqW_'+o.id+'_'+li+'_'+k,wBaris(mv),w,function(x){return a('warna',x);},'inqSet('+id+','+li+','+k+',\'warna\',this.value)','inqDlW_'+li+'_'+k,'ketik / pilih warna',true)+'</div>';
+      inqDeret('inqW_'+o.id+'_'+li+'_'+k,wBaris(mv),w,function(x){return a('warna',x);},'inqSet('+id+','+li+','+k+',\'warna\',this.value)','inqDlW_'+li+'_'+k,'ketik / pilih warna',materialJenis(mv)||true)+'</div>';
     var jasa=function(ck,ops,cur){cur=String(cur||'');if(!ops.length)return '<span class="inq-kunci">—</span>';
       if(tplNyata(cur)&&ops.indexOf(cur)<0)ops=[cur].concat(ops);
       if(ops.length<=8)return '<div class="inq-chips">'+ops.map(function(x){return inqChip(inqJasaLabel(x),tplNyata(x)?(x===cur):!tplNyata(cur),a(ck,x));}).join('')+'</div>';
@@ -29494,12 +29544,12 @@ function inqKartu(o,l,li,no){
       (cb?('<div class="inq-f"><span>Warna benang</span>'+(tplStdKunci(l,cb)
         ?('<span class="inq-kunci">🔒 '+esc(r.vals.benang||'—')+' <span>(katalog)</span></span>')
         :inqChipLain(inqOpsi(cb),r.vals.benang,function(x){return a('benang',x===String(r.vals.benang||'')?'':x);},
-          'inqSet('+id+','+li+','+k+',\'benang\',this.value)',k===0?('benangWarna_'+li):'','inqDlB_'+li+'_'+k))+'</div>'):'')+
+          'inqSet('+id+','+li+','+k+',\'benang\',this.value)',k===0?('benangWarna_'+li):'','inqDlB_'+li+'_'+k,'benang'))+'</div>'):'')+
       cA.map(function(c){var kunci=tplStdKunci(l,c),cur=String(r.vals[c.k]||'');
         return '<div class="inq-f"><span>'+esc(c.l)+((!kunci&&k===0)?(' <button type="button" class="xrow" data-f="inqAksHapus_'+li+'_'+c.aks+'" title="hapus accessory ini" onclick="aksHapus('+id+','+li+','+c.aks+')">✕</button>'):'')+'</span>'+
           (kunci?('<span class="inq-kunci">🔒 '+esc(cur||'—')+' <span>(katalog)</span></span>')
             :inqChipLain(inqOpsi(c).filter(function(x){return x!=='—';}),cur,function(x){return a(c.k,x===cur?'':x);},
-              'inqSet('+id+','+li+','+k+','+jsArg(c.k)+',this.value)',k===0?('inqAks_'+li+'_'+c.aks):'','inqDlA_'+li+'_'+k+'_'+c.aks))+'</div>';}).join('')+
+              'inqSet('+id+','+li+','+k+','+jsArg(c.k)+',this.value)',k===0?('inqAks_'+li+'_'+c.aks):'','inqDlA_'+li+'_'+k+'_'+c.aks,'warnaaks'))+'</div>';}).join('')+
       (cp?('<div class="inq-f"><span>Personalisasi</span>'+jasa('pTek',opP,r.vals.pTek)+'</div>'+tekW('pTek','pWarna','Warna personalisasi')):'')+
       (cl?('<div class="inq-f"><span>Logo</span>'+jasa('lTek',opL,r.vals.lTek)+'</div>'+tekW('lTek','lWarna','Warna logo')):'')+
       (cl2?('<div class="inq-f" data-f="inqLogo2_'+li+'_'+k+'"><span>Logo 2</span>'+jasa('l2Tek',inqOpsi(cl2),r.vals.l2Tek)+'</div>'+tekW('l2Tek','l2Warna','Warna logo 2')):'')+'</div>';};
@@ -29565,6 +29615,7 @@ function tplKartu(o,l,li){
       var gl=lipK[c.k],pre=(gl&&gl.i0===ci)?tplRingTd(o,li,gl,r,bedaK):'';
       return pre+'<td class="'+(gl?'tpl-hid ':'')+(ci===0?'tpl-fx2 tpl-q ':'')+(kos?'tpl-kosong ':'')+(std?'tpl-std ':'')+(bedaK[c.k]?'tpl-beda':'')+'"><input id="'+ident+'" data-f="'+((r.k===0&&c.df)?(c.df+'_'+li):ident)+'" value="'+esc(r.vals[c.k]||'')+'"'+
         (c.dl?(' list="tplDl_'+li+'_'+c.k+'"'):'')+(ro?' readonly title="qty produk — diubah di pricing; ＋ Baris untuk membagi ke beberapa kombinasi"':(std?' readonly title="standar katalog — ubah lewat ✎ Ubah dari standar"':''))+
+        (warnaKolomJenis(c,r.vals)?warnaPita(r.vals[c.k],warnaKolomJenis(c,r.vals)):'')+
         ' data-o="'+esc(o.id)+'" data-li="'+li+'" data-k="'+r.k+'" data-c="'+esc(c.k)+'" onfocus="ST._tplFokus=this.id" onchange="tplUbah(this)" onkeydown="tplTombol(event,this)" onpaste="tplTempel(event,this)"></td>';}).join('')+
       (V.length>=2?('<td class="tpl-aksi"><button type="button" class="xrow" title="harga kombinasi ini beda → jadi baris pricing sendiri" onclick="varPisahKlik('+id+','+li+','+r.k+')">⇄</button>'+
         '<button type="button" class="xrow" title="hapus baris" onclick="tplHapus('+id+','+li+','+r.k+')">✕</button></td>'):'')+'</tr>';}).join('');
