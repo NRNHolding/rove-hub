@@ -28,6 +28,10 @@
   .side{background:var(--hub);color:var(--hubtext);padding:18px 14px;display:flex;flex-direction:column;gap:6px}
   .side .logo{display:flex;align-items:center;gap:10px;margin-bottom:16px}
   .side .logo .m{width:34px;height:34px;border-radius:9px;background:var(--gold);color:var(--hub);display:grid;place-items:center;font-weight:800;font-size:18px;font-family:Georgia,serif}
+  .lampu{display:inline-flex;align-items:center;gap:5px;margin-left:8px;font:700 10px/1 system-ui,sans-serif;color:#c3cbe0;cursor:pointer;white-space:nowrap;vertical-align:1px}
+  .lampu i{width:10px;height:10px;border-radius:50%;background:#7d869c;flex:none}.lampu.kuning{color:#ffd24a}.lampu.kuning i{background:#ffc21a;box-shadow:0 0 0 3px rgba(255,194,26,.28),0 0 9px #ffc21a}
+  .lampu.hijau i,.lampu.baru i{background:#35c46a;box-shadow:0 0 0 3px rgba(53,196,106,.22)}.lampu.baru{color:#7be3a2;text-decoration:underline}.lampu.baru i{animation:lampuKedip 1s infinite alternate}@keyframes lampuKedip{to{opacity:.25}}
+  @media(prefers-reduced-motion:reduce){.lampu.baru i{animation:none}}
   .side .logo b{font-size:15px}.side .logo small{display:block;font-size:9.5px;color:#9ea4bd}
   .nav{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 9px;padding:8px 11px;border-radius:9px;font-size:12.5px;font-weight:700;cursor:pointer;color:#c7cbe0}
   .nav:hover{background:var(--hub2)}.nav.active{background:var(--hub2);color:#fff}
@@ -946,7 +950,7 @@ table.tpl-x{border-collapse:separate;border-spacing:0;font-size:11.5px;min-width
 <div class="app">
   <!-- SIDEBAR -->
   <aside class="side">
-    <div class="logo"><div class="m">R</div><div><b>ROVE HUB</b><small>Order Management</small></div></div>
+    <div class="logo"><div class="m">R</div><div><b>ROVE HUB</b><span class="lampuHub"></span><small>Order Management</small></div></div>
     <div class="nav" data-view="tasks"><span class="ic">⚙</span> Panel Holding<small>integrasi &amp; pengaturan sistem</small></div>
     <div class="nav" id="navMaster" data-view="master"><span class="ic">▥</span> Master data<small>customer, vendor, katalog</small></div>
     <!-- sub-bagian Master data muncul di sini saat menunya dibuka -->
@@ -1169,7 +1173,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261217-133815';
+const VERSI='20261217-134750';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -1211,6 +1215,28 @@ function versiPita(baru){
   if(b)b.onclick=function(){
     try{var u=new URL(location.href);u.searchParams.set('v',String(Date.now()));location.replace(u.toString());}
     catch(e){location.reload();}};}
+/* ================= LAMPU STATUS TERBIT (patch280, 17 Des) =================
+   User: "kalo belum live kasih lampu kuning aja di sebelah rove hub. jangan ilang lampunya, nnti aku gatau".
+   status.txt di situs: "proses|judul" = ada ubahan yang belum live, "live|judul" = semua ubahan sudah live.
+   Selalu tampil untuk Holding: kuning = belum live · hijau berkedip = sudah live, halaman ini salinan lama · hijau = sudah live.
+   Gagal terbaca → lampu terakhir dipertahankan; belum pernah terbaca → abu-abu (tak menebak). */
+function lampuBaca(teks){var t=String(teks||'').trim(),i=t.indexOf('|'),k=(i<0?t:t.slice(0,i)).trim();return (k==='proses'||k==='live')?{k:k,j:i<0?'':t.slice(i+1).trim().slice(0,160)}:null;}
+function lampuKini(){var S=ST._lampu||null;if(!S){try{S=JSON.parse(LS.getItem('rovehub_lampu')||'null');}catch(e){}ST._lampu=S;}
+  if(!S||!S.k)return ['abu','status belum terbaca',''];
+  if(S.k==='proses')return ['kuning','belum live',S.j||''];
+  return (S.v&&VERSI!=='-'&&S.v!==VERSI)?['baru','muat ulang',S.j||'']:['hijau','live',S.j||''];}
+function lampuHolding(){return ST.user==='Holding'||(Array.isArray(ST._roles)&&ST._roles.indexOf('Holding')>=0);}
+function lampuHtml(){if(!lampuHolding())return '';var L=lampuKini();
+  return '<span class="lampu '+L[0]+'" role="status" onclick="event.stopPropagation();lampuKlik()" title="'+esc({abu:'Status belum terbaca',kuning:'Ada ubahan yang belum live',baru:'Sudah live — klik untuk muat ulang',hijau:'Semua ubahan sudah live'}[L[0]]+(L[2]?': '+L[2]:''))+'"><i></i>'+L[1]+'</span>';}
+function lampuPasang(){var h=lampuHtml();[].forEach.call(document.querySelectorAll('.lampuHub'),function(e){if(e._lampu!==h){e._lampu=h;e.innerHTML=h;}});}
+function lampuKlik(){var L=lampuKini();
+  if(L[0]==='baru'){try{var u=new URL(location.href);u.searchParams.set('v',String(Date.now()));location.replace(u.toString());}catch(e){location.reload();}return;}
+  alert({abu:'Status belum terbaca dari situs — dicoba lagi tiap menit.',kuning:'🟡 BELUM LIVE',hijau:'🟢 SUDAH LIVE'}[L[0]]+(L[2]?'\n\n'+L[2]:''));lampuCek();}
+function lampuCek(){if(VERSI==='-'||!lampuHolding())return;
+  var ambil=function(f){return fetch(f+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():'';});};
+  try{Promise.all([ambil('status.txt'),ambil('versi.txt')]).then(function(x){var S=lampuBaca(x[0]);if(!S)return;S.v=String(x[1]||'').trim();ST._lampu=S;
+    try{LS.setItem('rovehub_lampu',JSON.stringify(S));}catch(e){}lampuPasang();}).catch(function(){});}catch(e){}}
+try{setInterval(lampuCek,60000);window.addEventListener('focus',lampuCek);}catch(e){}
 /* ================= BACKEND BAWAAN =================
    URL Apps Script yang dipakai salinan ini kalau orangnya belum menyetel
    sendiri. Diisi = siapa pun yang membuka link langsung ikut sinkron; dikosongi
@@ -31688,7 +31714,7 @@ function judul(){var o=ST.cur?(ST.orders||[]).find(function(x){return x.id===ST.
 function bilah(main){
   var j=judul(),av=String(ST.userName||ST.user||'?').charAt(0).toUpperCase();
   var t=document.createElement('div');t.className='hpTop';
-  t.innerHTML='<span class="lg" onclick="hpMenu()">R</span><div class="t">'+H(j[0])+(j[1]?'<small>'+H(j[1])+'</small>':'')+'</div><span class="av">'+H(av)+'</span>';
+  t.innerHTML='<span class="lg" onclick="hpMenu()">R</span><div class="t">'+H(j[0])+'<span class="lampuHub"></span>'+(j[1]?'<small>'+H(j[1])+'</small>':'')+'</div><span class="av">'+H(av)+'</span>';
   main.prepend(t);
   var b=document.querySelector('.hpBot');if(!b){b=document.createElement('div');b.className='hpBot';document.body.appendChild(b);}
   var hold=ST.user==='Holding',nT=0;try{if(!hold)nT=taskOrders(ST.user).length;}catch(e){}
@@ -31708,10 +31734,11 @@ function pasangLaci(){var side=document.querySelector('aside.side');if(!side||si
     var n=e.target.closest('.nav');if(!n)return;var v=n.dataset.view||'';if(n.id==='tugasC'||n.id==='ringC'||v!==ST.view||ST.cur)setTimeout(tutup,0);},true);}
 var asli=window.render;if(typeof asli!=='function')return;
 window.render=function(){var r=asli.apply(this,arguments);
+  try{lampuPasang();if(!ST._lampuMulai&&lampuHolding()){ST._lampuMulai=1;lampuCek();}}catch(e){}   /* patch280 */
   try{var on=hp()&&!!ST.user;document.body.classList.toggle('hpC',on);
     var b=document.querySelector('.hpBot');if(b)b.style.display=on?'':'none';
     if(!on){tutup();return r;}
-    var main=document.getElementById('main');if(main&&!main.querySelector('.hpTop'))bilah(main);pasangLaci();
+    var main=document.getElementById('main');if(main&&!main.querySelector('.hpTop'))bilah(main);pasangLaci();lampuPasang();
   }catch(e){console.warn('hp',e);}
   return r;};
 var lebarLama=hp();addEventListener('resize',function(){var h=hp();if(h!==lebarLama){lebarLama=h;try{render();}catch(e){}}});
