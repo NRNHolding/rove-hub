@@ -1195,7 +1195,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261217-163726';
+const VERSI='20261217-183029';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -2004,7 +2004,7 @@ const EN={
   'The lines below have no fixed price in the master, so they must be quoted by the vendor. Click',
 'untuk mencatat permintaan, lalu':'to log the request, then',
 'begitu vendor menjawab.':'once the vendor replies.',
-'Belum ada baris pricing. Buka panel':'No pricing lines yet. Open the',
+'belum ada item':'no items yet','tanpa harga vendor':'no vendor prices needed','Tidak ada harga vendor yang perlu diminta. Serahkan live service ini ke Event Management, lalu pilih operatornya.':'No vendor prices to request. Hand this live service to Event Management, then pick the operators.','Belum ada baris pricing. Buka panel':'No pricing lines yet. Open the',
 'untuk menambahkan item dulu.':'panel to add items first.',
 'Minta harga vendor':'Request vendor price','Invoice terkirim':'Invoice sent',
 'PACKAGING DIPILIH':'PACKAGING CHOSEN','JASA DIPILIH':'SERVICES CHOSEN',
@@ -13903,7 +13903,7 @@ function mjTanda(o){var b=briefGet(o),u=mjHari(o._faseSejak),d=dLeft(b.tglKirim|
 function mjUrut(o){var d=dLeft(briefGet(o).tglKirim||o.eventDate||'');return (isVip(o)?200:0)+Math.min(60,mjHari(o._faseSejak))*3+(d===null?0:Math.max(0,60-Math.max(0,d)));}
 /* satu daftar: prospek aktif + order */
 function mjSemua(){var out=[];
-  leadsAll().forEach(function(l){if(!leadAktif(l))return;var n=Math.max(0,leadDiam(l)),K=n>=1||l.status==='Baru';
+  leadsHidup().forEach(function(l){if(!leadAktif(l))return;var n=Math.max(0,leadDiam(l)),K=n>=1||l.status==='Baru';
     out.push({l:l,id:l.id,n:l.nama||'Prospek',p:[leadJudul(l),leadQty(l)?(leadQty(l)+' pcs'):''].filter(Boolean).join(', '),kel:K?'kerja':'client',t:K?'Follow-up prospek':'Follow-up lagi besok',f:'fu',tg:l.vip?'VIP':(n>=1?('sudah '+n+' hari'):(l.status==='Baru'?'baru':'')),u:(l.vip?200:0)+Math.min(60,n)*3+10});});
   (ST.orders||[]).forEach(function(o){if(o.deleted)return;var T=mjTugas(o);
     out.push({o:o,id:o.id,n:o.customer||'Order',p:[String(o.product||'').slice(0,60),o.qty?(o.qty+' pcs'):''].filter(Boolean).join(', '),kel:T.kel,t:T.t,f:T.f,tg:T.kel==='selesai'?'':mjTanda(o),u:mjUrut(o)});});
@@ -24805,13 +24805,16 @@ function rfqPanel(o){
     if((l.qty||0)>0||lineJenis(l)==='jasa')R.push({l:l,i:i});});
   var belum=R.filter(function(x){
     return hargaOtomatis(x.l)?!konfSah(x.l):((x.l.hpp||0)<=0);}).length;
+  /* patch285: order live service saja tak punya baris vendor — serah ke Event Management & pilih operator harus tetap muncul */
+  var liveAda=false;try{liveAda=liveList(o.liveSvc).length>0;}catch(e){}
   var kepala='<div class="card actcard" style="margin-top:14px"><div class="ch"><span class="ico" style="background:#8a6d3b">📨</span>'+
     '<div><div class="t">Minta harga vendor</div><div class="s">SATU KARTU PER VENDOR</div></div>'+
-    '<span style="margin-left:auto;font-size:12px;font-weight:800;color:'+(belum?'var(--warn)':'var(--ok)')+'">'+
-      (belum?(belum+' belum beres'):'semua harga beres')+'</span></div><div class="body">';
+    '<span style="margin-left:auto;font-size:12px;font-weight:800;color:'+((belum||(!R.length&&!liveAda))?'var(--warn)':(R.length?'var(--ok)':'var(--muted)'))+'">'+
+      (!R.length?(liveAda?'tanpa harga vendor':'belum ada item'):(belum?(belum+' belum beres'):'semua harga beres'))+'</span></div><div class="body">';
   var isi='';
   if(!R.length){
-    isi='<div style="font-size:11px;color:var(--muted)">Belum ada baris pricing. Buka panel <b>Pricing &amp; Dokumen</b> untuk menambahkan item dulu.</div>';
+    isi=liveAda?('<div style="font-size:11px;color:var(--muted);margin-bottom:9px">Tidak ada harga vendor yang perlu diminta. Serahkan live service ini ke Event Management, lalu pilih operatornya.</div>'+liveTanyaBlok(o)+liveOpsBlok(o))
+      :'<div style="font-size:11px;color:var(--muted)">Belum ada baris pricing. Buka panel <b>Pricing &amp; Dokumen</b> untuk menambahkan item dulu.</div>';
   } else {
     /* dikelompokkan per vendor — tindakannya memang per vendor, jadi tombolnya
        tak perlu diulang di tiap baris */
@@ -31571,7 +31574,7 @@ function dashboard(main){
   var V=DASH[ST.user],A=aktif(),O=(ST.orders||[]).filter(function(o){return !o.deleted;}),tl=A.filter(tlF);
   var nil=A.reduce(function(s,o){return s+om(o);},0),prof=A.reduce(function(s,o){return s+pf(o);},0);
   var kas=null;try{if(ST.user!=='Sales'&&ST.user!=='Project Manager')kas=kasSaldo();}catch(e){}
-  var L=[],LA=[],jadi=0;try{L=leadsAll();jadi=L.filter(function(l){return l.status==='Jadi order';}).length;LA=L.filter(function(l){try{return leadAktif(l);}catch(e){return false;}});}catch(e){}
+  var L=[],LA=[],jadi=0;try{L=leadsHidup();jadi=L.filter(function(l){return l.status==='Jadi order';}).length;LA=L.filter(function(l){try{return leadAktif(l);}catch(e){return false;}});}catch(e){}
   var diam=function(l){try{return +leadDiam(l)||0;}catch(e){return 0;}};
   var meja=(typeof MEJA==='object'?MEJA:[]).map(function(m){return [m.n,A.filter(function(o){return m.f.indexOf(+o.phase||0)>=0;}).length,m.w];});
   var fase=function(f){return A.filter(function(o){return f.indexOf(+o.phase||0)>=0;});};
