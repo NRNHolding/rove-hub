@@ -1195,7 +1195,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261217-161945';
+const VERSI='20261217-163726';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -14108,37 +14108,40 @@ function mjBingkai(){try{var on=ST.view==='meja'&&!ST.cur&&!!ST.user;document.bo
 const GS_PROSES=[
   ['prospek','01 Prospek',['Masuk','Nama','Kategori','PIC','No. HP','WO / EO','Kebutuhan','Qty','Tanggal diminta','Datang dari','Jenis order','Ukuran','VIP','Status','Sales','Follow-up terakhir','Catatan terakhir'],[7]],
   ['inquiry','02 Detail pesanan',['Order','Kategori','PIC','No. HP','Email','Nama client','WO / EO','HP WO / EO','Tanggal acara','Tanggal kirim','Venue','Alamat kirim','Alamat kantor','Produk','Kode','Qty','Bahan','Warna','Warna lining','Warna benang','Accessories','Personalisasi','Logo','Kemasan','Live service','Permintaan lain','Tahap'],[15]],
-  ['harga','03 Harga jual',['Order','Item','Vendor','Qty','Biaya/pcs','Margin %','Harga jual/pcs','Diskon/pcs','Total item','Total order','Profit order','Profit %','Disetujui Sales','Arahan quotation'],[3,4,6,7,8,9,10]],
+  ['harga','03 Harga jual',['Order','Item','Vendor','Qty','Biaya/pcs','Margin %','Harga jual/pcs','Diskon/pcs','Total item','Total order','Profit order','Profit %','Disetujui Sales','Arahan quotation','Keterangan','Tahap'],[3,4,6,7,8,9,10]],
   ['quotation','04 Quotation',['Order','No. quotation','Tanggal','Jatuh tempo','Sub total','Diskon','Ongkir','PPN','Grand total','Status','Revisi ke'],[4,5,6,7,8]],
   ['jawaban','05 Jawaban client',['Order','Tanggal','Jawaban','Keterangan','Dicatat oleh'],[]],
   ['invoice','06 Invoice DP',['Order','No. invoice','Tanggal','DP %','Nominal DP','Total order','Status'],[4,5]],
   ['dp','07 DP masuk',['Order','Cara','Nominal','Tanggal','Masuk ke','Kabar client','No. PO client','Nilai PO client'],[2,7]],
   ['sketsa','08 Sketsa',['Order','Status','Disetujui','Letak logo','Jumlah preview','Revisi ke','Permintaan revisi terakhir'],[]],
   ['nama','09 Daftar nama',['Order','Untuk','No','Nama','Catatan'],[]],
-  ['kirim','10 Alamat kirim',['Order','Alamat','Penerima','HP penerima','Dipastikan','Oleh','Ekspedisi','Resi'],[]],
+  ['kirim','10 Alamat kirim',['Order','Alamat','Penerima','HP penerima','Dipastikan','Oleh','Ekspedisi','Resi','Tahap'],[]],
   ['testi','11 Testimoni',['Order','Bintang','Kata client','Dicatat','Oleh'],[]],
   ['ubah','12 Perubahan dari client',['Order','Tanggal','Yang berubah','Rincian','Dari tahap','Kembali ke','Oleh'],[]],
   ['komplain','13 Komplain dan retur',['Order','Tanggal','Jenis','Isi','Status','Solusi'],[]]];
 function gsTeks(v){return String(v==null?'':v).replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').trim();}
 function gsProspek(l){if(l.deleted)return [];var L=Array.isArray(l.log)?l.log:[],x=L[L.length-1]||{};
   return [[l.masuk||'',l.nama||'',leadKategori(l),l.picNama||'',l.kontak||'',l.woNama||'',l.produk||leadJudul(l),+leadQty(l)||0,l.tglIkut?'ikut waktu tercepat':(l.tglKirim||l.tglAcara||''),l.channel||'',leadJenisNama(l.jenis||''),l.ukuran||'',!!l.vip,l.status||'',l.pic||'',l.touch||'',gsTeks(x.txt)]];}
+/* patch284: order batal / selesai disebut apa adanya — dulu order batal masih tertulis di fase terakhirnya */
+function gsTahap(o){return o.status==='Cancel'?'Batal':((o.done||(o.phase||0)>=PH.length)?'Selesai':((PH[o.phase||0]||{}).n||''));}
 function gsOrder(o){var R={};GS_PROSES.forEach(function(p){if(p[0]!=='prospek')R[p[0]]=[];});if(o.deleted)return R;
   var n=o.customer||'',b=briefGet(o),D=o.docs||{},q=o.quo||{},T={},f=o.phase||0,coba=function(fn){try{fn();}catch(e){}};coba(function(){T=orderTotals(o);});
   coba(function(){var kl=[n,orderKategori(o),b.picNama||'',o.phone||'',clientEmail(o),katKolom(o).map(function(c){return b[c[0]]||'';}).filter(Boolean).join(' & '),b.woNama||'',b.woHp||'',b.tglAcara||o.eventDate||'',b.tglKirim||(o.tglIkut?'ikut waktu tercepat':''),b.venue||'',o.addr||'',clientAlamatKantor(o)],
-      ek=[PACK_TIPE.filter(function(t){return (o.coll||{})[t[0]];}).map(function(t){var s='';try{s=packRingkas(t[0],b[t[0]+'Spec']||{});}catch(e){}return t[1]+(s?(': '+s):'');}).join('; '),liveList(o.liveSvc).map(function(x){var t=jasaTeknikOrder(o,x);return x+(t?(' ('+t+')'):'');}).join('; '),b.fiturLain||'',(PH[f]||{}).n||(o.status==='Cancel'?'Batal':'Selesai')];
+      ek=[PACK_TIPE.filter(function(t){return (o.coll||{})[t[0]];}).map(function(t){var s='';try{s=packRingkas(t[0],b[t[0]+'Spec']||{});}catch(e){}return t[1]+(s?(': '+s):'');}).join('; '),liveList(o.liveSvc).map(function(x){var t=jasaTeknikOrder(o,x);return x+(t?(' ('+t+')'):'');}).join('; '),b.fiturLain||'',gsTahap(o)];
     var N=function(v){return tplNyata(v)?String(v):'';};
     lineProduk(o).forEach(function(x){var X=tplData(o,x.l);X.rows.forEach(function(r){var v=r.vals;
       R.inquiry.push(kl.concat([x.l.produk||'',r.kode||'',+r.q||0,N(v.mat),N(v.warna),N(v.liningW),N(v.benang),X.K.filter(function(c){return c.aks!=null&&N(v[c.k]);}).map(function(c){return c.l+' '+v[c.k];}).join('; '),[N(v.pTek),N(v.pWarna),N(v.pLetak)].filter(Boolean).join(', '),[N(v.lTek),N(v.lWarna),N(v.lLetak),N(v.l2Tek)].filter(Boolean).join(', ')],ek));});});
     if(!R.inquiry.length)R.inquiry.push(kl.concat([o.product||'','',+o.qty||0,'','','','','','',''],ek));});
   coba(function(){var P=o.pricing||{},m=(+P.margin||0)/100,H=profitTotals(o);if(f<2)return;(P.lines||[]).forEach(function(l){var js=lineJenis(l)==='jasa';if(l.svcFee||(!js&&!(+l.qty>0)))return;var j=js?((jasaJualBaris(o,l)||{}).jual||0):lineNet(l,m),pen=js?lineJual(l,m):lineJual(l,m);
-      R.harga.push([n,namaBarisTampil(l)||l.produk||'',l.sumber||'',+l.qty||0,lineHppVendor(l),lineMarginEfektif(l,m,o)==null?'':lineMarginEfektif(l,m,o),js?j:pen,js?0:Math.max(0,pen-j),Math.round(j*(js?jasaKali(l):(+l.qty||0))),T.grand||0,Math.round(H.profit||0),H.pct||0,((P.jualAppr||{}).tgl)||'',QUO_ARAHAN.filter(function(a){return arahanGet(o).pilih.indexOf(a[0])>=0;}).map(function(a){return a[1];}).join('; ')]);});});
+      var mg=lineMarginEfektif(l,m,o),tm=!!l._termasuk,hj=js?j:pen,ks=tm?'sudah termasuk harga produk':[lineHppVendor(l)>0||mg!=null?'':'biaya vendor belum diisi',+hj>0?'':'harga jual belum diisi'].filter(Boolean).join(', ');
+      R.harga.push([n,namaBarisTampil(l)||l.produk||'',l.sumber||'',+l.qty||0,lineHppVendor(l),(mg==null||tm||!(+hj>0))?'':mg,js?j:pen,js?0:Math.max(0,pen-j),Math.round(j*(js?jasaKali(l):(+l.qty||0))),T.grand||0,Math.round(H.profit||0),H.pct||0,((P.jualAppr||{}).tgl)||'',QUO_ARAHAN.filter(function(a){return arahanGet(o).pilih.indexOf(a[0])>=0;}).map(function(a){return a[1];}).join('; '),ks,gsTahap(o)]);});});
   coba(function(){if(D.quotation)R.quotation.push([n,docNo(o,'quotation'),D.quotationDate||'',o.quoDue||'',T.sub||0,T.disc||0,T.ship||0,T.ppn||0,T.grand||0,q.status||'Draft',+q.rev||0]);});
-  coba(function(){(q.log||[]).forEach(function(x){R.jawaban.push([n,gsTeks(x.t),'Minta revisi',gsTeks(x.note),x.by||'']);});if(q.status==='Approved')R.jawaban.push([n,q.tgl||'','Setuju','',q.by||'']);if(o.status==='Cancel')R.jawaban.push([n,'','Batal',gsTeks(o.reason),'']);});
+  coba(function(){(q.log||[]).forEach(function(x){R.jawaban.push([n,gsTeks(x.t),'Minta revisi',gsTeks(x.note),x.by||'']);});if(q.status==='Approved')R.jawaban.push([n,q.tgl||'','Setuju','',q.by||'']);if(o.status==='Cancel'){var hb=(o.hist||[]).filter(function(x){return /^Order dibatalkan/.test(gsTeks(x&&x.txt));}).slice(-1)[0]||{};R.jawaban.push([n,gsTeks(hb.t),'Batal',gsTeks(o.reason),hb.who||'']);}});
   coba(function(){if(D.invoice){var pc=o.dpPct==null?50:+o.dpPct;R.invoice.push([n,docNo(o,'invoice'),D.invoiceDate||'',pc,Math.round((T.grand||0)*pc/100),T.grand||0,(o.inv||{}).status||'Draft']);}});
   coba(function(){var y=o.pay||{},c=o.poClient||{},k=o.bukti||{};if(+y.dp>0||k.teks||c.no)R.dp.push([n,c.no?'Surat PO resmi':'Bayar DP',+y.dp||0,y.dpDate||'',y.via||'',k.teks||'',c.no||'',+c.nilai||0]);});
   coba(function(){var V=o.sketchRevisi||[],pv=(b.previewFiles||[]).length,s=o.sketch||{},lt=liveList(o.svc).map(function(x){var v=svcLetak(o,x);return v?(x.replace(/^Add-on /,'')+': '+v):'';}).filter(Boolean).join('; ');if(f>=8||pv||V.length)R.sketsa.push([n,s.tgl?'Disetujui':(f===9?'Menunggu client':'Dikerjakan'),s.tgl||'',lt,pv,V.length,gsTeks((V[V.length-1]||{}).alasan)]);});
   coba(function(){var M=o.persoNama||{};Object.keys(M).forEach(function(k){((M[k]||{}).daftar||[]).forEach(function(x,i){var nm=typeof x==='string'?x:(x.n||x.nama||'');if(nm)R.nama.push([n,k.replace(/^Add-on /,''),i+1,nm,(x&&(x.c||x.catatan||x.ket))||'']);});});});
-  coba(function(){var k=o.kirim||{},d=kirimDaftar(o)||[],a=o.alamatOk||{};if(o.addr||a.tgl)R.kirim.push([n,o.addr||'',penerimaNama(o),penerimaHp(o),a.tgl||'',a.oleh||'',o.shipEksp||'',d.map(function(x){return x.resi||'';}).filter(Boolean).join('; ')||k.resi||'']);});
+  coba(function(){var k=o.kirim||{},d=kirimDaftar(o)||[],a=o.alamatOk||{};if(o.addr||a.tgl)R.kirim.push([n,o.addr||'',penerimaNama(o),penerimaHp(o),a.tgl||'',a.oleh||'',o.shipEksp||'',d.map(function(x){return x.resi||'';}).filter(Boolean).join('; ')||k.resi||'',gsTahap(o)]);});
   coba(function(){var p=(o.cs||{}).puas;if(p&&(+p.rating>0||p.catatan))R.testi.push([n,+p.rating||0,p.catatan||'',gsTeks(p.t),p.by||'']);});
   coba(function(){(o.revisiLog||[]).forEach(function(x){R.ubah.push([n,gsTeks(x.tgl),gsTeks(x.sebab),gsTeks(x.catatan),(PH[x.dari]||{}).n||'',x.ke==null?'tetap':((PH[x.ke]||{}).n||''),x.oleh||'']);});});
   coba(function(){(((o.cs||{}).komplain)||[]).forEach(function(x){R.komplain.push([n,gsTeks(x.t),x.kat||'Komplain',gsTeks(x.isi),x.status||'',gsTeks(x.solusi)]);});var r=o.retur;if(r&&r.aktif)R.komplain.push([n,gsTeks(r.mulai),'Retur: '+(r.kategori||''),gsTeks(r.alasan),'',gsTeks(r.putusan||'')]);});
