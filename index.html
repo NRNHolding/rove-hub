@@ -1195,7 +1195,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261217-183029';
+const VERSI='20261218-111649';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -1296,7 +1296,7 @@ function teamOf(who){who=String(who||'?');return TEAM[who]||[who.replace(/[^A-Za
 // phase model: label, discord category, PIC, action button text, gate?, builds
 const PH=[
  {n:'Inquiry Processing',cat:['rove','PRE-DEAL'],pic:'Sales',btn:'Rinci order & lengkapi data client',
-  desc:'Order lahir dari prospek. Sales melengkapi brief: client, tanggal, bahan & warna, kemasan, referensi, logo — PM wajib mengingatkan Sales sampai lengkap. Channel Discord-nya (kategori PRE-DEAL) dibuat saat Sales menekan Selesai.'},
+  desc:'Order lahir dari prospek. Sales melengkapi brief: client, tanggal, bahan & warna, kemasan, referensi, logo — HUB mengingatkan Sales otomatis sampai lengkap. Channel Discord-nya (kategori PRE-DEAL) dibuat saat Sales menekan Selesai.'},
  {n:'Project Costing',cat:['radja','PRICING → PRICING DONE'],pic:'PM',btn:'Harga vendor lengkap — lanjut penentuan harga jual',
   desc:'Harga yang belum ada diminta ke vendornya; harga yang sudah ada dari master tetap dipastikan masih berlaku.'},
  {n:'Project Pricing',cat:['rove','PRE-DEAL'],pic:'Sales',btn:'Harga jual disetujui — lanjut quotation',
@@ -1888,7 +1888,7 @@ const EN={
 'lewat picker di bawah. Tak perlu nanya vendor manual. HPP bisa disembunyikan saat presentasi.':
   'using the picker below. No need to ask the vendor manually. Cost price can be hidden during a presentation.',
 /* --- deskripsi fase --- */
-'Order lahir dari prospek. Sales melengkapi brief: client, tanggal, bahan & warna, kemasan, referensi, logo — PM wajib mengingatkan Sales sampai lengkap. Channel Discord-nya (kategori PRE-DEAL) dibuat saat Sales menekan Selesai.':'Orders are born from leads. Sales completes the brief: client, dates, material & colour, packaging, references, logo — the PM must keep reminding Sales until it is complete. Its Discord channel (PRE-DEAL category) is created when Sales presses Done.',
+'Order lahir dari prospek. Sales melengkapi brief: client, tanggal, bahan & warna, kemasan, referensi, logo — HUB mengingatkan Sales otomatis sampai lengkap. Channel Discord-nya (kategori PRE-DEAL) dibuat saat Sales menekan Selesai.':'Orders are born from leads. Sales completes the brief: client, dates, material & colour, packaging, references, logo — HUB reminds Sales automatically until it is complete. Its Discord channel (PRE-DEAL category) is created when Sales presses Done.',
 'Buat channel pricing di server Radja. Terima harga, input terstruktur, hitung harga jual + margin.':
   'Create the pricing channel on the Radja server. Receive the price, enter it in structured form, calculate selling price + margin.',
 'Generate quotation detail (artikel kulit, soft pouch, thankyou card), kirim ke client, tunggu approve.':
@@ -2004,7 +2004,7 @@ const EN={
   'The lines below have no fixed price in the master, so they must be quoted by the vendor. Click',
 'untuk mencatat permintaan, lalu':'to log the request, then',
 'begitu vendor menjawab.':'once the vendor replies.',
-'belum ada item':'no items yet','tanpa harga vendor':'no vendor prices needed','Tidak ada harga vendor yang perlu diminta. Serahkan live service ini ke Event Management, lalu pilih operatornya.':'No vendor prices to request. Hand this live service to Event Management, then pick the operators.','Belum ada baris pricing. Buka panel':'No pricing lines yet. Open the',
+'belum ada item':'no items yet','tanpa harga vendor':'no vendor prices needed','Tidak ada harga vendor yang perlu diminta. Serahkan live service ini ke Event Management, lalu pilih operatornya.':'No vendor prices to request. Hand this live service to Event Management, then pick the operators.','Vendor lain':'Other vendors','＋ Vendor baru…':'＋ New vendor…','Belum ada baris pricing. Buka panel':'No pricing lines yet. Open the',
 'untuk menambahkan item dulu.':'panel to add items first.',
 'Minta harga vendor':'Request vendor price','Invoice terkirim':'Invoice sent',
 'PACKAGING DIPILIH':'PACKAGING CHOSEN','JASA DIPILIH':'SERVICES CHOSEN',
@@ -14242,7 +14242,7 @@ ${muatDcSitusUji()?contohBawaanPanelHTML():`       <div style="margin-top:16px;b
    ${notifAjakBlok()}
    ${tabNote('Hanya order yang <b>menunggu tindakan jabatanmu ('+role+')</b>. Klik kartu → kerjakan langkah yang tertulis → klik <b>✓ Selesai — lanjut fase</b>. Order akan hilang dari sini setelah berpindah ke PIC lain.')}
    ${akuDirektur?bayarAjuDirekturBlok():((myRoles().indexOf('Finance')>=0||myRoles().indexOf('Purchasing')>=0)?bayarAjuFinanceBlok():'')}${adminTugasBlok()}
-   ${myRoles().indexOf('Marketing')>=0?konTugasBlok():''}${tbhTugasBlok()}${gabTugasBlok()}${inqIngatBlok()}${poSusulBlok()}${stkTugasBlok()}
+   ${myRoles().indexOf('Marketing')>=0?konTugasBlok():''}${tbhTugasBlok()}${gabTugasBlok()}${poSusulBlok()}${stkTugasBlok()}
    <div style="font-size:12px;color:var(--muted);margin-bottom:14px">${(function(){
      if(tasks.length)return tasks.length+' order menunggu tindakanmu.';
      /* pesan lama buta: mengaku kosong padahal blok kelengkapan di bawah berisi */
@@ -18616,12 +18616,15 @@ try{Object.assign(EN,{'Live service':'Live service','jasa di acara saja — tanp
   '＋ Operator tambahan':'＋ Extra operator','＋ Tambahan jam':'＋ Extra hours','＋ Biaya perjalanan':'＋ Travel cost',
   'Pilih live service & teknik tiap jasa':'Pick the live services and the technique of each','order live service saja — tanpa produk':'live-service-only order — no product',
   'Belum ada live service. Klik':'No live service yet. Click','＋ Live service':'＋ Live service'});}catch(e){}
+/* patch286: semua barang di order ini sudah punya vendor, dan tak satu pun ke Radja (vendor bertipe Kulit) */
+function orderTanpaRadja(o){var L=[];try{L=(((o||{}).pricing||{}).lines||[]).filter(function(l){return (+l.qty||0)>0&&!l.jasa&&!l.svcFee&&lineJenis(l)==='produk';});}catch(e){return false;}
+  return L.length>0&&L.every(function(l){return !!l.sumber&&vendorTipe(l.sumber)!=='Kulit';});}
 function chkBerlaku(o,it){
   if(it.jika==='liveSaja')return orderLiveSaja(o);   // patch271
   if(orderLiveSaja(o)&&LIVE_SAJA_CHK_LEPAS.indexOf(it.k)>=0)return false;
   /* order tanpa produk kulit (greeting card saja, 6 Okt): langkah khusus kulit / Radja tak berlaku */
-  if(it.jika==='adaKulit')return !orderNonProduk(o)&&!orderLiveSaja(o);
-  if(it.jika==='nonProduk')return orderNonProduk(o);
+  if(it.jika==='adaKulit')return !orderNonProduk(o)&&!orderLiveSaja(o)&&!orderTanpaRadja(o);
+  if(it.jika==='nonProduk')return orderNonProduk(o)||(it.k==='tglVendor'&&orderTanpaRadja(o));
   if(it.jika==='tglIkut')return !!o.tglIkut;
   if(it.jika==='tglRoveTelat')return tglRoveTelat(o);
   if(it.jika==='collKulit')return ['box','pouch','card'].some(function(k){return (o.coll||{})[k];})&&!orderNonProduk(o)&&!orderLiveSaja(o);
@@ -22747,6 +22750,7 @@ function rfqLines(o){
 function rfqVendorSet(id,i,v){
   var o=ST.orders.find(function(x){return x.id===id;});if(!o)return;
   var l=((o.pricing||{}).lines||[])[i];if(!l)return;
+  if(v==='__baru'){rfqVendorBaru(id,i);return;}
   if((l.sumber||'')===v)return;
   l.sumber=v;delete l._vendorTebakan;
   /* Ditandai dipilih sendiri: penghitungan ulang tak boleh menimpanya lagi.
@@ -22754,13 +22758,35 @@ function rfqVendorSet(id,i,v){
   l._vendorManual=true;
   logHist(o,'Vendor '+(l.produk||'baris')+' → '+(v||'dikosongkan'));
   o._m=Date.now();save();render();}
+/* patch286: vendor baru langsung dari baris — masuk Master Vendor (tipe Others), lalu dipakai di baris ini */
+function rfqVendorBaru(id,i){
+  var o=ST.orders.find(function(x){return x.id===id;});if(!o)return;
+  var l=((o.pricing||{}).lines||[])[i];render();if(!l)return;
+  askForm({judul:'Vendor baru',sub:(l.produk||'')+' · '+(o.customer||''),tanpaDraf:true,
+    fields:[{k:'nama',label:'Nama vendor',type:'text',req:true,ph:'mis. CV Kayu Jati Mandiri'},
+      {k:'hp',label:'Nomor WhatsApp',type:'text',ph:'mis. 0812…'},
+      {k:'kontak',label:'Nama kontak',type:'text'},
+      {k:'kota',label:'Kota',type:'text'}],
+    ok:function(v){var nm=String(v.nama||'').trim();if(!nm){render();return;}
+      if(!Array.isArray(ST.master.vendors))ST.master.vendors=[];
+      var ada=vendorData(nm);
+      if(ada){if(!vendorAktif(ada)){ada.aktif=true;stampRow(ada);}nm=ada.nama;}
+      else{var r={nama:nm,tipe:'Others',cogs:'Others',kontak:String(v.kontak||'').trim()||'-',hp:String(v.hp||'').trim(),kota:String(v.kota||'').trim(),catatan:'ditambahkan dari order '+(o.customer||o.id),aktif:true};
+        stampRow(r);ST.master.vendors.push(r);}
+      saveMaster();
+      l.sumber='';rfqVendorSet(id,i,nm);}});}
 function rfqVendorSel(o,l,i){
   var opts=vendorOptBaris(l).slice();
+  /* patch286 (user: "ini harusnya di kerjakan di vendor luar. jadi tidak ke radja") — barang & collateral boleh ke vendor mana pun di Master Vendor, atau vendor baru */
+  var luas=!l.jasa&&!(l.perso&&l.perso!=='-'&&opts.length&&vendorOptGrup(vendorGrupBaris(l),l.sumber).join('|')!==opts.join('|'));
+  var lain=luas?vendorNames().filter(function(v){return opts.indexOf(v)<0;}).sort(function(a,b){return a.toLowerCase()<b.toLowerCase()?-1:1;}):[];
   return '<select class="pin" style="width:100%;font-size:10.5px;padding:3px 5px'+
       (l.sumber?'':';border-color:var(--warn)')+'" '+
       'onchange="rfqVendorSet(\''+o.id+'\','+i+',this.value)">'+
     '<option value="" '+(l.sumber?'':'selected')+'>— pilih vendor —</option>'+
     opts.map(function(v){return '<option '+(v===l.sumber?'selected':'')+'>'+esc(v)+'</option>';}).join('')+
+    (lain.length?('<optgroup label="'+esc(tr('Vendor lain'))+'">'+lain.map(function(v){return '<option '+(v===l.sumber?'selected':'')+'>'+esc(v)+'</option>';}).join('')+'</optgroup>'):'')+
+    (luas?('<option value="__baru">'+esc(tr('＋ Vendor baru…'))+'</option>'):'')+
     '</select>'+
     (l._vendorTebakan?'<div style="font-size:9px;color:var(--warn);font-weight:700;margin-top:2px">dipilihkan otomatis — pastikan benar</div>':'');}
 function rfqStatus(l){
@@ -24024,7 +24050,7 @@ function revisiOrder(id){
       revisiAll(o).push({tgl:nowStr(),oleh:(ST.userName||ST.user||''),
         sebab:S.t,catatan:v.catatan,dari:dari,ke:(ke===null?dari:ke),poRev:poRev});
       if(anakRev&&ke!==null&&o.susulan)o.susulan.mulai='costing';   // kartu susulan kembali ke Project Costing: harga & timeline ditanyakan ulang
-      if(ke!==null){o.phase=ke;o._faseSejak=Date.now();o.ingatOtomatis={};}
+      if(ke!==null){o.phase=ke;o._faseSejak=Date.now();o.ingatOtomatis={};try{syncStatus(o);}catch(e){}}   // patch286: dulu status tertinggal di fase lama
       if((S.k==='bahan'||S.k==='qty'||S.k==='item')&&ke!==null&&ke<=1)o._kembaliPV={t:Date.now(),sebab:(S.k==='bahan'?'Revisi spesifikasi: ':('Revisi '+S.t.toLowerCase()+': '))+v.catatan,dari:PH[dari].n};   // pengingat tanya ulang harga vendor
       logHist(o,'✎ Revisi ('+S.t+'): '+v.catatan+
         (ke===null?' — tetap di fase '+PH[dari].n:' — mundur ke fase '+PH[ke].n)+
