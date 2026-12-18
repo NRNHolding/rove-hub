@@ -1195,7 +1195,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261218-144953';
+const VERSI='20261218-160151';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -13678,7 +13678,8 @@ function perbaruiTanda(){
     setFavicon(n?gambarFavicon(n):null);
     try{if(typeof navigator!=='undefined'&&navigator.setAppBadge){if(n)navigator.setAppBadge(n);else if(navigator.clearAppBadge)navigator.clearAppBadge();}}catch(e){}
     if(naik&&!baru.length&&!hubDilihat())notifBrowser(n);}
-  if(baru.length&&!awal&&!hubDilihat())notifTugasBaru(baru,n);}
+  if(baru.length&&!awal&&!hubDilihat())notifTugasBaru(baru,n);
+  ingatCek();}   // patch292: pengingat berulang
 function notifTugasBaru(B,n){
   var nm=function(x){return (x.o.customer||'Order')+' — '+(((PH[x.fase]||{}).n)||'');};
   var judul=(B.length===1)?('Tugas baru: '+(B[0].o.customer||'Order')):(B.length+' tugas baru');
@@ -13697,7 +13698,7 @@ function notifAjakBlok(){
     return '<div data-f="notifAjakIos" style="border:1px solid #d9d7fb;background:#f3f2ff;border-radius:11px;padding:10px 13px;margin-bottom:12px;font-size:11px;line-height:1.55">🔔 <b>Notifikasi di iPhone</b> — pasang HUB ke Layar Utama dulu: di Safari ketuk <b>Bagikan</b> → <b>Tambah ke Layar Utama</b>, lalu buka HUB dari ikon itu dan ketuk Nyalakan di sini.</div>';}
   var tolak=(Notification.permission==='denied');
   return '<div data-f="notifAjak" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid #d9d7fb;background:#f3f2ff;border-radius:11px;padding:10px 13px;margin-bottom:12px;font-size:11px">'+
-    '<span style="font-size:16px">🔔</span><span style="flex:1;min-width:220px;line-height:1.5"><b>Nyalakan notifikasi</b> — tiap ada order baru yang masuk ke tugasmu, muncul pemberitahuan di taskbar Windows / layar HP walau HUB sedang di belakang.'+
+    '<span style="font-size:16px">🔔</span><span style="flex:1;min-width:220px;line-height:1.5"><b>Nyalakan notifikasi</b> — tugas baru dan pengingat tugas yang belum diperbarui muncul di taskbar Windows / layar HP walau HUB sedang di belakang, dan tetap di layar sampai tugasnya diperbarui.'+
     (tolak?' <span style="color:var(--warn)">Browser ini sedang menolak notifikasi — izinkan lewat ikon gembok di address bar, lalu klik tombol ini.</span>':'')+'</span>'+
     '<button class="btn sm" data-f="notifNyalakan" onclick="notifToggle()">Nyalakan</button></div>';}
 /* Notifikasi sistem — hanya kalau pemakainya sendiri yang menyalakan. */
@@ -13714,9 +13715,45 @@ function notifToggle(){
   if(typeof Notification==='undefined'){alert(hpIos()?'Di iPhone, notifikasi hanya bisa untuk HUB yang dipasang ke Layar Utama:\n\n1. Buka HUB di Safari\n2. Ketuk Bagikan (kotak panah ke atas) → Tambah ke Layar Utama\n3. Buka HUB dari ikon itu, masuk, lalu ketuk Nyalakan lagi.':'Browser ini tak mendukung notifikasi sistem.');return;}
   Notification.requestPermission().then(function(izin){
     if(izin==='granted'){LS.setItem('rovehub_notif','1');
-      hubNotif('ROVE HUB',{body:'Notifikasi dinyalakan. Tiap order baru yang masuk ke tugasmu akan muncul di sini.'});}
+      hubNotif('ROVE HUB',{body:'Notifikasi dinyalakan. Tugas baru dan pengingat tugas yang belum diperbarui akan muncul di sini.'});}
     else alert('Izin notifikasi ditolak browser. Nyalakan lewat ikon gembok di address bar kalau berubah pikiran.');
     render();});}
+
+/* ================= PENGINGAT BERULANG (patch292, 18 Des 2026) =================
+   User: "tambahkan fitur untuk mengingatkan baik di laptop maupun di hp, dan keep notif sampai ada update terbaru dari user".
+   Tiap tugas yang menunggu jabatanku (order × fase, dan prospek Sales yang belum ada kabar hari ini) diingatkan lewat notifikasi
+   yang MENETAP (requireInteraction) sampai diklik / ditutup. Begitu tugasnya diperbarui (order / prospeknya berubah) atau selesai,
+   notifikasinya ditutup sendiri. Belum diperbarui → diingatkan lagi tiap INGAT_MENIT di jam kerja. Satu mesin untuk HUB, Meja kerja,
+   dan App Rove (laptop & HP). Syarat: HUB / app terbuka (boleh di belakang) dan notifikasi dinyalakan di perangkat itu. */
+const INGAT_MENIT=60,INGAT_JAM=[8,18],INGAT_KEY='rovehub_ingat';
+var _ingatN={},_ingatT=0;
+function ingatJamKerja(d){d=d||new Date();var h=d.getHours();return d.getDay()!==0&&h>=INGAT_JAM[0]&&h<INGAT_JAM[1];}
+function ingatBaca(){try{return JSON.parse(LS.getItem(INGAT_KEY)||'{}')||{};}catch(e){return {};}}
+function ingatSimpan(S){try{LS.setItem(INGAT_KEY,JSON.stringify(S));}catch(e){}}
+function ingatDaftar(){var out=[];if(!ST.user||ST.user==='Holding')return out;
+  var L=[];try{L=chkTugasSaya(ST.user);}catch(e){L=[];}
+  var M=tugasKunciDari(L);Object.keys(M).forEach(function(k){var x=M[k],o=x.o;
+    out.push({tag:'rovehub-ingat-o-'+k,judul:(o.customer||'Order')+' menunggumu',isi:(((PH[x.fase]||{}).n)||'')+' · '+x.n+' hal belum beres'+(x.it?(': '+chkT(x.it).split(' — ')[0]):''),klik:o.id,m:+o._m||0});});
+  if(myRoles().indexOf('Sales')>=0)leadsHidup().forEach(function(l){if(!leadAktif(l))return;var n=leadDiam(l);if(n<1)return;
+    out.push({tag:'rovehub-ingat-l-'+l.id,judul:'Follow-up '+(l.nama||'prospek'),isi:'Belum ada kabar '+n+' hari. Catat hasil follow-up-nya.',klik:'',m:+l._m||0});});
+  return out;}
+function ingatTutup(tag){try{if(_swReg&&_swReg.getNotifications)_swReg.getNotifications({tag:tag}).then(function(N){N.forEach(function(n){try{n.close();}catch(e){}});}).catch(function(){});}catch(e){}
+  try{if(_ingatN[tag]){_ingatN[tag].close();delete _ingatN[tag];}}catch(e){}}
+function ingatTampil(x){var opsi={body:x.isi,tag:x.tag,requireInteraction:true,renotify:true};
+  if(!_swReg||!_swReg.showNotification){try{var N=new Notification('ROVE — '+x.judul,Object.assign({icon:'ikon-192.png'},opsi));N.onclick=function(){try{window.focus();}catch(e){}if(x.klik){try{openOrder(x.klik);}catch(e){}}try{N.close();}catch(e){}};_ingatN[x.tag]=N;return true;}catch(e){return false;}}
+  return hubNotif('ROVE — '+x.judul,opsi,x.klik);}
+/* kini = waktu (untuk uji); hasil = {tampil:[tag], tutup:[tag]} */
+function ingatJalan(kini){var h={tampil:[],tutup:[]};if(!ST.user||!notifBoleh())return h;
+  var t=+kini||Date.now(),jeda=INGAT_MENIT*60000,S=ingatBaca(),D=ingatDaftar(),ada={},izin=(typeof Notification==='undefined')?'granted':Notification.permission;
+  D.forEach(function(x){ada[x.tag]=1;var r=S[x.tag];
+    if(r&&x.m>r.m){ingatTutup(x.tag);h.tutup.push(x.tag);r=S[x.tag]={t:r.t,m:x.m,u:t};}          // ada update → notif hilang
+    var tenang=r&&((t-(r.t||0))<jeda||(r.u&&(t-r.u)<jeda));
+    if(!tenang&&ingatJamKerja(new Date(t))&&izin==='granted'){if(ingatTampil(x)){S[x.tag]={t:t,m:x.m};h.tampil.push(x.tag);}}});
+  Object.keys(S).forEach(function(k){if(!ada[k]){ingatTutup(k);h.tutup.push(k);delete S[k];}});   // tugas selesai / pindah orang
+  ingatSimpan(S);return h;}
+function ingatCek(){var t=Date.now();if(t-_ingatT<60000||hubDilihat())return;   // sedang dilihat: tak perlu diingatkan
+  _ingatT=t;try{ingatJalan(t);}catch(e){}}
+try{setInterval(function(){_ingatT=0;ingatCek();},5*60000);}catch(e){}
 
 function login(r,name,roles){ST.user=r;ST.userName=name||'';ST._roles=(roles&&roles.length)?roles.slice():[r];
   sesiSet('rovehub_user',r);sesiSet('rovehub_username',ST.userName);
@@ -14040,7 +14077,7 @@ function mjMeja(){var A=mjSemua(),K=A.filter(function(x){return x.kel==='kerja';
   G.forEach(function(g,i){var d=new Date(g.t+'T00:00:00'),sama=i&&G[i-1].t===g.t;if(!sama)hr+=(i?'</div></div>':'')+'<div class="mj-hr"><span>'+(g.d===0?'Hari ini':(d.toLocaleDateString('id-ID',{weekday:'short'})+', '+d.toLocaleDateString('id-ID',{month:'short'})))+'<b>'+d.getDate()+'</b></span><div>';
     hr+='<button type="button" onclick="mjLihat('+jsArg(g.x.id)+')">'+mjFoto(g.x,'mn')+esc(g.teks)+'</button>';});if(G.length)hr+='</div></div>';
   var banyak=function(L,n,p){return L.slice(0,n).map(mjBaris).join('')+(L.length>n?('<button type="button" class="mj-a" onclick="ST._mjKel='+jsArg(p)+';mjKe(\'order\')">Lihat semua ('+L.length+')</button>'):'');};
-  return '<h1>Halo, '+esc(mjSapa())+'</h1><p class="mj-m">'+esc(new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'}))+'</p>'+
+  return '<h1>Halo, '+esc(mjSapa())+'</h1><p class="mj-m">'+esc(new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'}))+'</p>'+(ST.user==='Holding'?'':notifAjakBlok())+
     '<div class="mj-ang"><div><b>'+K.length+'</b>harus dikerjakan</div><div><b>'+C.length+'</b>menunggu client</div><div><b>'+T.length+'</b>sedang di tim</div></div>'+
     '<div class="mj-2"><div>'+(u?('<div class="mj-ut" data-f="mjUtama"><div>'+(u.tg?('<span class="mj-tg">'+esc(u.tg)+'</span>'):'')+'<h2>'+esc(u.t.replace(/-/g,'‑'))+', '+esc(u.n)+'</h2><p>'+esc(u.p)+'</p><div class="mj-ak"><button type="button" class="mj-t1" onclick="mjKerja('+jsArg(u.id)+')">Kerjakan sekarang</button><button type="button" class="mj-t2" onclick="mjLihat('+jsArg(u.id)+')">Lihat detailnya</button></div></div>'+mjFoto(u,'bs')+'</div>')
         :'<div class="mj-ut"><div><h2>Semua beres</h2><p>Tidak ada yang menunggumu sekarang.</p></div></div>')+
@@ -14254,7 +14291,7 @@ function pfMeja(){var md=pfMode(),P=pfProf(),A=pfSaring(pfSemua()),K=A.filter(fu
   var banyak=function(L,n,p){return L.slice(0,n).map(pfBaris).join('')+(L.length>n?('<button type="button" class="mj-a" onclick="ST._mjKel='+jsArg(p)+';mjKe(\'order\')">Lihat semua ('+L.length+')</button>'):'');};
   var semua=pfSemua(),tunggu=md==='ep'?'menunggu vendor / ekspedisi':md==='cm'?'menunggu client':'menunggu vendor / client';
   var samping=md==='ep'?pfGudangKartu():md==='cm'?((H!=='mk'?pfSketsaKartu():'')+(H!=='cr'?pfKontenKartu():'')):((H!=='pm'&&pfFinance())?pfUangKartu():'');
-  return '<h1>Halo, '+esc(pfSapa())+'</h1><p class="mj-m">'+esc(new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'}))+'</p>'+
+  return '<h1>Halo, '+esc(pfSapa())+'</h1><p class="mj-m">'+esc(new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'}))+'</p>'+(ST.user==='Holding'?'':notifAjakBlok())+
     '<div class="mj-cs mj-hs" data-f="pfTopi">'+P.hats.map(function(x){return mjC(x[1],H===x[0],'ST._pfH='+jsArg(x[0])+';render()');}).join('')+'</div>'+
     '<div class="mj-ang"><div><b>'+K.length+'</b>harus dikerjakan</div><div><b>'+C.length+'</b>'+tunggu+'</div><div><b>'+T.length+'</b>sedang di tim</div></div>'+
     '<div class="mj-2"><div>'+(u?('<div class="mj-ut" data-f="mjUtama"><div><span style="display:flex;gap:8px;flex-wrap:wrap">'+pfTopiH(u.h)+(u.tg?('<span class="mj-tg">'+esc(u.tg)+'</span>'):'')+'</span><h2>'+esc(u.t.replace(/-/g,'‑'))+', '+esc(u.n)+'</h2><p>'+esc(u.p)+'</p><div class="mj-ak"><button type="button" class="mj-t1" onclick="pfBuka('+jsArg(u.id)+')">Kerjakan sekarang</button><button type="button" class="mj-t2" onclick="pfLihat('+jsArg(u.id)+')">Lihat ordernya</button></div></div>'+mjFoto(u,'bs')+'</div>')

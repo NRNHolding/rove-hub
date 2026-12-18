@@ -19,7 +19,7 @@ function apKepala(judul,kembali){return '<div class="ap-top">'+(kembali?('<butto
 /* ---------- beranda ---------- */
 function apHome(){var A=[];try{A=mjSemua().filter(function(x){return x.kel==='kerja'||x.kel==='client';});}catch(e){}
   var buka=function(x){if(x.l)return 'apKe(\'log\','+'{l:'+jsArg(x.id)+'})';if(x.o&&AP_JWB.indexOf(x.f)>=0)return 'apKe(\'jwb\',{o:'+jsArg(x.id)+',f:'+jsArg(x.f)+'})';return 'apKe(\'order\',{o:'+jsArg(x.id)+'})';};
-  return apKepala('Rove')+'<div class="ap-isi"><p class="mj-m">'+esc(mjSapa())+' · Sales</p><div class="ap-grid">'+AP_SALES.map(function(a){return apTombol(a[0],a[2],a[3],a[1],'apKe(\''+a[0]+'\')');}).join('')+
+  return apKepala('Rove')+'<div class="ap-isi"><p class="mj-m">'+esc(mjSapa())+' · Sales</p>'+(ST.user==='Holding'?'':notifAjakBlok())+'<div class="ap-grid">'+AP_SALES.map(function(a){return apTombol(a[0],a[2],a[3],a[1],'apKe(\''+a[0]+'\')');}).join('')+
     apTombol('lap','H','#8a8f9c','Laporan harian','',1)+apTombol('biaya','B','#8a8f9c','Pengajuan biaya','',1)+'</div>'+
     '<div class="mj-kt"><h3>Hari ini</h3>'+(A.length?A.slice(0,6).map(function(x){return '<div class="mj-b">'+mjFoto(x,'kc')+'<div><button type="button" class="mj-n" onclick="'+buka(x)+'">'+esc(x.n)+'</button>'+(x.tg?('<span class="mj-tg">'+esc(x.tg)+'</span>'):'')+'<small>'+esc(x.t)+'</small></div></div>';}).join(''):'<p class="mj-m">Tidak ada yang menunggumu.</p>')+'</div>'+
     '<div class="mj-ak"><a class="mj-t2" data-f="apHub" href="../" style="text-align:center;text-decoration:none">Buka HUB lengkap</a>'+(ST.user==='Sales'?'<button type="button" class="mj-t2" onclick="logout()">Keluar</button>':'')+'</div>'+
