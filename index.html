@@ -1195,7 +1195,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261218-135509';
+const VERSI='20261218-144953';
 /* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
    ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
    tersimpan di cache browser. */
@@ -12856,7 +12856,7 @@ function mSeretJatuh(sec,i,ev){ev.preventDefault();
    vendors[].kerja, warnaKatalog[].kat, dan jasa(Teknik).{jualFix,jualPc,warna,catatan,img}. */
 const MASTER_TAB={
   produk:[['produk','Produk','Master Product → Produk'],['kategori','Kategori','Master Product → Produk → ⚙ Kelola kategori'],
-    ['coll','Collaterals','Master Product → Collateral, Kombinasi harga, dan Non-produk; Pengiriman → Ukuran & berat collateral']],
+    ['coll','Collaterals','Master Product → Collateral, Kombinasi harga, dan Non-produk; Pengiriman → Ukuran & berat collateral; Opsi form → Warna kemasan']],
   material:[['material','Material','Opsi form → Bahan & warna'],['warna','Warna','Opsi form → Bahan & warna; Master Product → Warna katalog Rove'],
     ['aks','Accessories','Opsi form → Bahan & warna'],['finishing','Finishing & jahitan','Opsi form → Pengerjaan']],
   service:[['live','Live service','Master Product → Jasa → Live service, Teknik live, dan Peta teknik'],['addon','Add-on','Master Product → Jasa → Add-on, Teknik add-on, dan Peta teknik'],
@@ -12911,7 +12911,8 @@ function masterIndeks(){var M=ST.master||{},out=[],boleh={};mySecs().forEach(fun
   itemLainDaftar().forEach(function(r){if(COLL_TIPE_M.indexOf(r.nama)<0)tambah('produk','coll',r.nama,'collateral','ST._collTipe='+jsArg('item:'+r.id));});
   [['mainmat','material','main material'],['lining','material','lining'],['filler','material','filler'],['finreq','finishing','finishing'],['stitch','finishing','teknik jahitan'],['aksesoris','aks','accessory']]
     .forEach(function(x){(M[x[0]]||[]).forEach(function(r){tambah('material',x[1],r.v,x[2]);});});
-  WARNA_JENIS.forEach(function(w){warnaJenisNama(w[0]).forEach(function(n){tambah('material','warna',n,'warna '+w[1].toLowerCase(),'ST._warnaJenis='+jsArg(w[0]));});});
+  warnaJenisNama('warnakemasan').forEach(function(n){tambah('produk','coll',n,'warna collaterals');});
+  warnaJenisMaterial().forEach(function(w){warnaJenisNama(w[0]).forEach(function(n){tambah('material','warna',n,'warna '+w[1].toLowerCase(),'ST._warnaJenis='+jsArg(w[0]));});});
   (M.jasa||[]).forEach(function(r){if(r.jenis==='Teknik')return;tambah('service',r.jenis==='Live service'?'live':'addon',r.nama,'jasa','jasaPilihNama('+jsArg(r.jenis)+','+jsArg(r.nama)+')');
     petaTekNama(r).forEach(function(t){tambah('service',r.jenis==='Live service'?'live':'addon',t,'teknik '+r.nama,'jasaPilihNama('+jsArg(r.jenis)+','+jsArg(r.nama)+','+jsArg(t)+')');});});
   [['font','font','font'],['letak','font','letak'],['wardrobe','alat','wardrobe'],['tools','alat','isi standar alat']].forEach(function(x){(M[x[0]]||[]).forEach(function(r){tambah('service',x[1],r.v||r.nama,x[2]);});});
@@ -12942,7 +12943,7 @@ function mkDua(a){return '<div class="mk-dua">'+a.join('')+'</div>';}
    Daftar warna umum lama (ST.master.warna) menjadi isi awal Faux, Fabric, dan Finishing / dye; datanya sendiri tak dihapus. */
 const WARNA_JENIS=[['leather','Leather'],['warnafaux','Faux'],['warnafabric','Fabric'],['benang','Benang'],['liningwarna','Lining'],['warnadye','Finishing / dye'],['warnakemasan','Collaterals'],['warnaaks','Accessories']];
 const WARNA_KET={leather:'Muncul saat materialnya Leather. Foto kulit tampil di tombol warna Inquiry.',warnafaux:'Muncul saat materialnya Faux.',warnafabric:'Muncul saat materialnya Fabric.',
-  benang:'Pilihan warna benang di Inquiry.',liningwarna:'Pilihan warna lining.',warnadye:'Warna finishing / dye. “Senada kulit” selalu ada.',warnakemasan:'Untuk box, soft pouch, dan kartu.',warnaaks:'Warna logam: snap button, D-ring, zipper, dan lainnya. Warna yang boleh per barang diatur di tab Accessories.'};
+  benang:'Pilihan warna benang di Inquiry.',liningwarna:'Pilihan warna lining.',warnadye:'Warna finishing / dye. “Senada kulit” selalu ada.',warnakemasan:'Satu daftar untuk semua collateral: box, soft pouch, dan kartu. Muncul di isian Warna kemasan di order.',warnaaks:'Warna logam: snap button, D-ring, zipper, dan lainnya. Warna yang boleh per barang diatur di tab Accessories.'};
 /* isi awal Faux / Fabric / Finishing / Accessories. patch279: TIDAK dititipkan ke ST.master hanya karena dilihat — kalau dititipkan,
    warna yang dihapus di satu perangkat hidup lagi dari perangkat lain yang belum pernah menerima daftarnya. */
 function warnaBibit(k){if(k==='warnaaks')return AKS_WARNA_BAWAAN.map(function(v){return {v:v};});
@@ -12950,6 +12951,8 @@ function warnaBibit(k){if(k==='warnaaks')return AKS_WARNA_BAWAAN.map(function(v)
 function warnaBarisList(k){var M=ST.master;if(!M)return [];if(OPSI_BARU.indexOf(k)>=0&&!Array.isArray(M[k]))opsiSemai(k);return Array.isArray(M[k])?M[k]:warnaBibit(k);}
 function warnaJenisSiap(k){var M=ST.master;if(!M||k==='leather'||Array.isArray(M[k]))return;
   if(OPSI_BARU.indexOf(k)>=0){opsiSemai(k);return;}M[k]=warnaBibit(k);}
+/* patch290 (18 Des, disiapkan 17 Des sebagai patch281): user "ini bukan part of material" — warna collaterals diatur di Master Product → Collaterals */
+function warnaJenisMaterial(){return WARNA_JENIS.filter(function(w){return w[0]!=='warnakemasan';});}
 /* daftar warna yang baru ada di memori bisa hilang saat master dari server masuk di sela mengetik — disiapkan lagi sebelum diubah */
 function daftarSiap(sec){if(/^warna(faux|fabric|dye|aks|kemasan)$/.test(sec)||sec==='benang'||sec==='liningwarna')warnaJenisSiap(sec);}
 function warnaJenisNama(k){if(k==='leather')return warnaKatalog().map(function(w){return String(w.nama||'').trim();}).filter(Boolean);
@@ -12964,8 +12967,8 @@ function warnaUntukMaterial(mat,prod){var P=prod?prodWarnaDaftar(prod):[],j=mate
   if(j==='leather')return prod?warnaKatalogNama():warnaJenisNama('leather');
   if(j)return warnaJenisNama(j);return warnaGabung(warnaJenisNama('leather'),warnaSemua());}
 function warnaJenisSet(k){ST._warnaJenis=k;render();}
-function warnaPanel(actCell){var k=ST._warnaJenis;if(!WARNA_JENIS.some(function(w){return w[0]===k;}))k='leather';var nama=WARNA_JENIS.find(function(w){return w[0]===k;})[1];
-  return '<div class="mk-jenis" data-f="warnaJenis">'+WARNA_JENIS.map(function(w){return '<button type="button" class="'+(w[0]===k?'on':'')+'" data-f="wj_'+w[0]+'" onclick="warnaJenisSet(\''+w[0]+'\')">'+esc(w[1])+' <span>'+warnaJenisNama(w[0]).length+'</span></button>';}).join('')+'</div>'+
+function warnaPanel(actCell){var k=ST._warnaJenis;if(!warnaJenisMaterial().some(function(w){return w[0]===k;}))k='leather';var nama=WARNA_JENIS.find(function(w){return w[0]===k;})[1];
+  return '<div class="mk-jenis" data-f="warnaJenis">'+warnaJenisMaterial().map(function(w){return '<button type="button" class="'+(w[0]===k?'on':'')+'" data-f="wj_'+w[0]+'" onclick="warnaJenisSet(\''+w[0]+'\')">'+esc(w[1])+' <span>'+warnaJenisNama(w[0]).length+'</span></button>';}).join('')+'</div>'+
     mkKartu('Warna '+esc(nama.toLowerCase()),esc(WARNA_KET[k]||''),k==='leather'?warnaKatalogBlok():warnaListBlok(k,nama,actCell),'warnaKartu');}
 /* ===== patch279 (17 Des): Faux … Accessories sama seperti Leather — foto asli atau tone warna =====
    User: "harusnya faux - accessories itu sama seperti leather. bisa cantumkan foto atau tone warna".
@@ -13065,7 +13068,8 @@ function collateralsPanel(actCell){var I=itemLainDaftar(),buka=ST._collTipe||'',
         '<div style="font-size:10.5px;color:var(--muted);margin-top:8px">Pilihan &amp; harganya '+(sec?('sama dengan <b>'+esc(sec[1])+'</b> — cukup diubah di sana.'):'ditanyakan ke vendor.')+' Terakhir diubah '+fmtStamp(r)+'.</div>'+
         '<button class="btn ghost sm" style="margin-top:8px" onclick="itemLainHapus('+i+')">✕ Hapus collateral ini</button>';});});
   return mkKartu('Collaterals','Satu baris satu collateral. Klik untuk membuka pilihannya, harganya, foto, dan ukurannya.',h+
-    '<button class="btn ghost sm" style="margin-top:9px" data-f="itemLainTambah" onclick="itemLainTambah();ST._collTipe=\'item:\'+ST.master.itemLain[ST.master.itemLain.length-1].id;render()">＋ Collateral</button>','collaterals');}
+    '<button class="btn ghost sm" style="margin-top:9px" data-f="itemLainTambah" onclick="itemLainTambah();ST._collTipe=\'item:\'+ST.master.itemLain[ST.master.itemLain.length-1].id;render()">＋ Collateral</button>','collaterals')+
+    mkKartu('Warna collaterals',esc(WARNA_KET.warnakemasan),warnaListBlok('warnakemasan','Collaterals',actCell),'warnaColl');}
 
 /* ================= VENDOR: tipe Box / Soft Pouch / Thank You Card tampil sebagai "Collaterals" =================
    User: "tipe vendornya juga collaterals aja". v.tipe tetap menyimpan kode lama (dipakai hitungan & ekspor AIS); yang menentukan
