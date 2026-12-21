@@ -1219,7 +1219,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261221-152706';
+const VERSI='20261221-175810';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -3240,7 +3240,7 @@ function cadanganMuat(){backendTanya('cadangan.daftar',{}).then(function(d){ST._
 function cadanganPulihkan(id,nama){
   if(!confirm('Pulihkan data ke cadangan "'+nama+'"?'+String.fromCharCode(10,10)+'Semua order, prospek, dan master kembali ke keadaan saat itu. Keadaan sekarang disimpan dulu sebagai cadangan "sebelum-pulih".'))return;
   var t=prompt('Ketik PULIHKAN untuk melanjutkan');if(String(t||'').trim().toUpperCase()!=='PULIHKAN')return;
-  backendTanya('cadangan.pulihkan',{id:id}).then(function(d){if(d&&d.ok){alert('Dipulihkan dari '+d.dari+' ('+d.nOrder+' order). Data dimuat ulang dari server.');ST._cloudTsLihat=0;try{cloudAutoLoad();}catch(e){}}
+  backendTanya('cadangan.pulihkan',{id:id}).then(function(d){if(d&&d.ok){try{barisHapusBatal();}catch(e){}alert('Dipulihkan dari '+d.dari+' ('+d.nOrder+' order). Data dimuat ulang dari server.');ST._cloudTsLihat=0;try{cloudAutoLoad();}catch(e){}}
     else alert('Gagal memulihkan: '+((d&&d.error)||'tak diketahui'));}).catch(function(e){alert('Gagal memulihkan: '+e.message);});}
 /* ---- tanda "juga sedang dibuka" ---- */
 function hadirKirim(){try{var c=ST.cfg||{};if(!c.url||!kredGet()||!rilis24()||!ST.user)return;
@@ -12787,7 +12787,7 @@ function loadMaster(){try{ST.master=JSON.parse(LS.getItem('rovehub_master')||'nu
      ACCESS_FEATURES.forEach(function(f){                 // menu baru → isi dari bawaan jabatan
        if(ST.master.access[r][f[0]]===undefined){ST.master.access[r][f[0]]=!!(da[r]&&da[r][f[0]]);ubah=true;}});});
    if(ubah)saveMaster();
-   if(!ST.master.operator){ST.master.operator=defOperators();saveMaster();}
+   if(!ST.master.operator){ST.master.operator=[];saveMaster();}   // patch307: daftar kosong tetap kosong, tanpa nama contoh
    if(!ST.master.tools){ST.master.tools=defTools();saveMaster();}
    if(!ST.master.kardus){ST.master.kardus=defKardus();saveMaster();}
    if(!ST.master.collDim){ST.master.collDim=defCollDim();saveMaster();}
@@ -32933,6 +32933,65 @@ window.pulihMasterMulai=function(){
   }).catch(function(e){try{dzProgres('');}catch(x){}alert('Daftar cadangan tak terbaca: '+e.message);});};
 /* patch261 (9 Des): kotak "Pulihkan Master dari cadangan" di Panel Holding dihapus — pemulihan selesai (ongkir, warna, impor; foto kulit diunggah ulang).
    pulihMasterMulai() tetap ada untuk keadaan darurat (dipanggil dari konsol), tanpa tombol. */
+})();
+/* ===== patch307 (21 Des) — baris Master yang dihapus tak hidup lagi, untuk SEMUA daftar (akun sudah lewat usersHapus, patch254).
+   Penanda ST.master.barisHapus = "jalur|sidik|waktu", digabung sebagai himpunan. sidik = hash id baris, atau "h"+hash isi bila masih ada
+   kembarannya. Ganti nama ikut dicatat (nama lama tak kembali sebagai baris kedua). Baris yang diubah / dibuat lagi SESUDAH dihapus tetap
+   hidup. "*|*|waktu" = sesudah pemulihan cadangan: semua penanda sebelum itu tak berlaku.
+   Baris operator contoh bawaan (tak pernah diubah orang, tanpa tarif) ikut dibuang. ===== */
+(function(){
+if(typeof document==='undefined'||window.BARISHAPUS_LIVE)return;window.BARISHAPUS_LIVE=true;
+function bhAmbil(M,j){var v=M;j.split('.').forEach(function(k){v=v&&v[k];});return Array.isArray(v)?v:null;}
+function taruh(M,j,L){var K=j.split('.'),v=M;K.slice(0,-1).forEach(function(k){v=v[k];});v[K[K.length-1]]=L;}
+function idB(j,r){if(!msObj(r))return '';var id=msIdBaris(j,r);return (/^j:/.test(id)||!/[a-z0-9]/i.test(id.replace(/^[a-z]+:/i,'')))?'':id;}
+function ringkas(L){var P={},b=0;(L||[]).forEach(function(s){s=String(s);var a=s.indexOf('|'),z=s.lastIndexOf('|');if(a<1||z<=a)return;var k=s.slice(0,z),t=+s.slice(z+1)||0;
+    if(k==='*|*'){b=Math.max(b,t);return;}if(t>(P[k]||0))P[k]=t;});
+  var o=Object.keys(P).filter(function(k){return P[k]>b;}).sort().map(function(k){return k+'|'+P[k];});if(b)o.unshift('*|*|'+b);return o;}
+/* {jalur:{sidik:waktu}} */
+function bhPeta(M){var O={};ringkas(M&&M.barisHapus).forEach(function(s){var a=s.indexOf('|'),z=s.lastIndexOf('|'),j=s.slice(0,a);if(j==='*')return;(O[j]=O[j]||{})[s.slice(a+1,z)]=+s.slice(z+1);});return O;}
+function kapan(T,j,r,adaIsi){var id=idB(j,r);if(!id)return 0;return Math.max(T[msHashTeks(id)]||0,adaIsi?(T['h'+msHash(r)]||0):0);}
+function contoh(r){return !!r&&!r._u&&!r._m&&!(+r.tarif)&&!r.grup&&/^\+62 812-1100-220[1-6]$/.test(String(r.hp||''));}
+function bhSaring(M){if(!msObj(M))return false;var P=bhPeta(M),n=0;
+  Object.keys(P).forEach(function(j){var L=bhAmbil(M,j),T=P[j];if(!L||!L.length)return;var isi=Object.keys(T).some(function(k){return k.charAt(0)==='h';});
+    var B=L.filter(function(r){var t=kapan(T,j,r,isi);return !t||msWaktu(r)>t;});if(B.length!==L.length){n+=L.length-B.length;taruh(M,j,B);}});
+  if(Array.isArray(M.operator)){var O=M.operator.filter(function(r){return !contoh(r);});if(O.length!==M.operator.length){n+=M.operator.length-O.length;M.operator=O;}}
+  return n>0;}
+window.barisHapusSaring=bhSaring;
+window.barisHapusBatal=function(){ST.master.barisHapus=ringkas((ST.master.barisHapus||[]).concat('*|*|'+Date.now()));LS.setItem('rovehub_master',JSON.stringify(ST.master));};
+function foto(j){var L=bhAmbil(ST.master||{},j)||[],N={},R=L.map(function(r){var id=idB(j,r);if(id)N[id]=(N[id]||0)+1;return {id:id,w:msWaktu(r)};});
+  R.forEach(function(x,i){if(x.id&&N[x.id]>1)x.h=msHash(L[i]);});return {n:N,r:R};}
+/* bandingkan sebelum & sesudah SATU tindakan orang; hilang banyak sekaligus bukan hapus satu baris → tak ditandai */
+function bhTandai(j,A){var B=foto(j),K={},hB={};B.r.forEach(function(x){if(x.h)hB[x.h]=1;});var L=bhAmbil(ST.master||{},j)||[],n=0,t=Date.now();
+  A.r.forEach(function(x){if(!x.id||(B.n[x.id]||0)>=A.n[x.id])return;var k;
+    if(!B.n[x.id])k=msHashTeks(x.id);else{if(!x.h||hB[x.h]||L.some(function(r){return msHash(r)===x.h;}))return;k='h'+x.h;}
+    K[j+'|'+k]=Math.max(K[j+'|'+k]||0,t,x.w);});
+  n=Object.keys(K).length;if(!n||n>3)return;
+  ST.master.barisHapus=ringkas((ST.master.barisHapus||[]).concat(Object.keys(K).map(function(k){return k+'|'+K[k];})));saveMaster();}
+function lewat(nama,jalur){var asli=window[nama];if(typeof asli!=='function')return;
+  window[nama]=function(){var j=null,A=null;try{j=jalur.apply(null,arguments);if(j&&j!=='users')A=foto(j);}catch(e){A=null;}
+    var h=asli.apply(this,arguments);try{if(A)bhTandai(j,A);}catch(e){console.warn('barisHapus',e);}return h;};}
+var sec=function(s){return s;};
+lewat('delRow',sec);lewat('delApprove',sec);lewat('mEdit',sec);
+lewat('kombDel',function(k){return 'komb.'+k;});lewat('wkHapus',function(){return 'warnaKatalog';});
+lewat('itemLainHapus',function(){return 'itemLain';});lewat('collSendiriSet',function(){return 'itemLain';});
+/* master di perangkat ini selalu sudah disaring: baris bertanda yang ada saat disimpan = sengaja dibuat / diimpor lagi → diberi cap waktu */
+var asliS=window.saveMaster;
+window.saveMaster=function(){try{var M=ST.master;if(M&&Array.isArray(M.barisHapus)&&M.barisHapus.length){var P=bhPeta(M);
+    Object.keys(P).forEach(function(j){var L=bhAmbil(M,j),T=P[j],isi=Object.keys(T).some(function(k){return k.charAt(0)==='h';});
+      (L||[]).forEach(function(r){var t=kapan(T,j,r,isi);if(t&&msWaktu(r)<=t)r._m=Math.max(Date.now(),t+1);});});}}catch(e){console.warn('barisHapus',e);}
+  return asliS.apply(this,arguments);};
+var asliT=window.masterTerimaCloud;
+window.masterTerimaCloud=function(cloud){
+  var a=((ST.master&&ST.master.barisHapus)||[]).slice(),c=((cloud&&cloud.master&&cloud.master.barisHapus)||[]),ubah=asliT.apply(this,arguments);
+  try{if(ST.master&&cloud&&Array.isArray(cloud.orders)&&cloud.master&&Array.isArray(cloud.master.vendors)&&Array.isArray(cloud.master.catalog)){var U=ringkas(a.concat(c,ST.master.barisHapus||[])),beda=JSON.stringify(U)!==JSON.stringify(ST.master.barisHapus||[]);
+      if(beda&&(U.length||ST.master.barisHapus))ST.master.barisHapus=U;else beda=false;
+      if(bhSaring(ST.master)||beda){try{LS.setItem('rovehub_master',JSON.stringify(ST.master));}catch(e){}
+        try{buildCollatData();}catch(e){}
+        var h=msHash(ST.master),perlu=h!==msHash(cloud.master);ST._masterPerluDorong=perlu;if(ST._msAkhir){ST._msAkhir.hL=h;ST._msAkhir.perlu=perlu;}ubah=true;}}}catch(e){console.warn('barisHapus',e);}
+  return ubah;};
+var asliL=window.loginTerimaCloud;
+if(typeof asliL==='function')window.loginTerimaCloud=function(){var r=asliL.apply(this,arguments);
+  try{if(!ST.master._bibit&&bhSaring(ST.master))LS.setItem('rovehub_master',JSON.stringify(ST.master));}catch(e){}return r;};
 })();
 /* patch266 (9 Des): dua alat sekali pakai dihapus — Pasang foto produk dari Drive (patch263/263b) & Tandai Katalog Rove 2026 (patch264); keduanya sudah dijalankan user. */
 

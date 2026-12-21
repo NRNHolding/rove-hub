@@ -1,1 +1,1 @@
-live|Tampilan tidak berpindah sendiri + papan khusus Holding
+live|Yang dihapus di Master data tidak muncul lagi
