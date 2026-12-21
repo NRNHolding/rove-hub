@@ -1,10 +1,12 @@
-/* App Rove — service worker (21 Des 2026). Terpisah dari sw.js HUB (yang tak menyimpan apa pun).
-   User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app".
-   Halaman app selalu dibuka dari versi yang TERPASANG di perangkat (simpanan 'rove-app', kunci __app). Versi baru hanya
-   dipasang oleh tombol "Update app" di app.js (apUpdate). Berkas ini sendiri selalu ikut yang terbaru dari situs, jadi
-   nama simpanan & kuncinya JANGAN diubah: halaman versi lama masih memakainya.
+/* ROVE HUB & App Rove — service worker (21 Des 2026; dulu hanya untuk notifikasi, patch274).
+   User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
+   Satu berkas untuk dua alamat: rove-hub/ (simpanan 'rove-hub') dan rove-hub/app/ (simpanan 'rove-app').
+   Halaman selalu dibuka dari versi yang TERPASANG di perangkat (kunci __app). Versi baru hanya dipasang oleh tombol
+   "Update app" (HUB: versiUpdate · app: apUpdate). Berkas ini sendiri selalu ikut yang terbaru dari situs, jadi nama
+   simpanan & kuncinya JANGAN diubah: halaman versi lama masih memakainya.
    Pengaman: versi terpasang yang 3x berturut-turut dibuka tapi tak pernah berhasil tampil diganti versi terbaru. */
-var SIMPAN = 'rove-app';
+var AKAR = new URL(self.registration.scope).pathname, SIMPAN = /\/app\/$/.test(AKAR) ? 'rove-app' : 'rove-hub';
+function halaman(u) { var p = new URL(u).pathname; return p === AKAR || p === AKAR + 'index.html'; }
 function kunci(n) { return new URL(n, self.registration.scope).href; }
 function ambilBaru() {
   return fetch(new Request(kunci('./') + '?sw=' + Date.now(), { cache: 'no-store' })).then(function (r) {
@@ -39,15 +41,14 @@ self.addEventListener('install', function (e) {
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', function (e) {
   if (e.request.mode !== 'navigate' || e.request.method !== 'GET') return;   /* data, versi.txt, ikon: langsung ke jaringan */
-  var p = new URL(e.request.url).pathname, akar = new URL(self.registration.scope).pathname;
-  if (p !== akar && p !== akar + 'index.html') return;
+  if (!halaman(e.request.url)) return;   /* rove-hub/preview/ dan rove-hub/app/ bukan urusan sw HUB */
   e.respondWith(buka());
 });
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
   var id = (e.notification.data && e.notification.data.order) || '';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (L) {
-    L = L.filter(function (c) { return c.url.indexOf(self.registration.scope) === 0; });
+    L = L.filter(function (c) { return halaman(c.url); });
     for (var i = 0; i < L.length; i++) {
       var c = L[i];
       try { c.postMessage({ hub: 'bukaOrder', id: id }); } catch (x) {}

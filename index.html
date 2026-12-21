@@ -28,6 +28,11 @@
   .side{background:var(--hub);color:var(--hubtext);padding:18px 14px;display:flex;flex-direction:column;gap:6px}
   .side .logo{display:flex;align-items:center;gap:10px;margin-bottom:16px}
   .side .logo .m{width:34px;height:34px;border-radius:9px;background:var(--gold);color:var(--hub);display:grid;place-items:center;font-weight:800;font-size:18px;font-family:Georgia,serif}
+  .hubVersi{margin:0 12px 8px;font-size:11px;line-height:1.5;color:#9aa7c6}.hubVersi:empty{display:none}.hubVersi button{border:0;background:none;padding:4px;font:inherit;font-weight:700;color:#c9a86a;text-decoration:underline;cursor:pointer}
+  .mejaS .hubVersi{margin:14px 0 0;text-align:center;font-size:13.5px;color:var(--mjm)}.mejaS .hubVersi button{color:var(--mjn,#13213b)}
+  #versiBar{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:9999;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;background:#13213b;color:#fff;border-radius:14px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;box-shadow:0 8px 26px rgba(0,0,0,.28);font-size:13px}
+  #versiBar div{flex:1 1 220px}#versiBar b,#versiBar span{display:block}#versiBar span{color:#c6cde3;font-size:12px;margin-top:2px}#versiBar button{border:1px solid #4a5b80;background:none;color:#fff;border-radius:10px;padding:9px 14px;font:700 13px system-ui,sans-serif;cursor:pointer}#versiBar button.u{background:#fff;color:#13213b;border-color:#fff}
+  body.hpC:not(.mjPenuh) #versiBar{bottom:calc(70px + env(safe-area-inset-bottom))}@media print{#versiBar{display:none}}@media(max-width:600px){#versiBar{width:calc(100vw - 24px)}#versiBar div{flex-basis:100%}#versiBar button{flex:1}}
   .lampu{display:inline-flex;align-items:center;gap:5px;margin-left:8px;font:700 10px/1 system-ui,sans-serif;color:#c3cbe0;cursor:pointer;white-space:nowrap;vertical-align:1px}
   .lampu i{width:10px;height:10px;border-radius:50%;background:#7d869c;flex:none}.lampu.kuning{color:#ffd24a}.lampu.kuning i{background:#ffc21a;box-shadow:0 0 0 3px rgba(255,194,26,.28),0 0 9px #ffc21a}
   .lampu.hijau i,.lampu.baru i{background:#35c46a;box-shadow:0 0 0 3px rgba(53,196,106,.22)}.lampu.baru{color:#7be3a2;text-decoration:underline}.lampu.baru i{animation:lampuKedip 1s infinite alternate}@keyframes lampuKedip{to{opacity:.25}}
@@ -1195,48 +1200,55 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261218-160151';
-/* Berkas versi.txt di sebelah halaman ini berisi penanda yang sama. Ia
-   ditanyakan tanpa cache, jadi ia jujur walau halamannya sendiri masih
-   tersimpan di cache browser. */
-function versiCek(){
+const VERSI='20261221-100607';
+/* ================= UPDATE APP (patch294, 21 Des) =================
+   User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
+   sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
+   masih memakainya). versi.txt ditanyakan tanpa cache; bila ada yang lebih baru hanya ditampilkan ajakan. Versi baru dipasang
+   hanya oleh versiUpdate(); unduhan gagal / terpotong = versi lama tetap. Tak ada lagi muat ulang sendiri. */
+function versiTeks(v){var m=/^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)/.exec(String(v||''));return m?(m[3]+'/'+m[2]+'/'+m[1]+' '+m[4]+'.'+m[5]):'';}
+function versiSet(t){t=String(t||'').trim();ST._versiBaru=(VERSI!=='-'&&/^\d{8}-\d{6}$/.test(t)&&t>VERSI)?t:'';}
+function versiCek(manual){
   if(VERSI==='-')return;                       /* dibuka dari berkas lokal */
-  try{
-    fetch('versi.txt?t='+Date.now(),{cache:'no-store'})
-      .then(function(r){return r.ok?r.text():null;})
-      .then(function(t){
-        if(!t)return;
-        t=String(t).trim();
-        if(!t||t===VERSI)return;
-        /* tab yang sedang TIDAK dilihat dimuat ulang sendiri — aman, tak ada
-           yang sedang mengetik di sana, dan semua isian memang tersimpan
-           seketika. Dengan banyak tab (Holding/PM/Sales), tanpa ini tiap tab
-           harus di-refresh tangan satu-satu dan yang lupa tetap memakai
-           salinan lama berjam-jam. Tab yang sedang dilihat tetap sopan:
-           hanya pita ajakan muat ulang. */
-        if(document.hidden){
-          try{var u=new URL(location.href);u.searchParams.set('v',String(Date.now()));location.replace(u.toString());return;}
-          catch(e){try{location.reload();return;}catch(e2){}}}
-        versiPita(t);})
-      .catch(function(){});
-  }catch(e){}}
+  if(manual){ST._versiInfo='Memeriksa…';versiPasang();}
+  try{fetch('versi.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.text();})
+      .then(function(t){versiSet(t);if(manual){versiNantiSet('');ST._versiInfo=ST._versiBaru?'':'Sudah versi terbaru.';}versiPasang();})
+      .catch(function(){if(manual){ST._versiInfo='Tidak bisa memeriksa. Cek internet.';versiPasang();}});}catch(e){}}
+function versiNanti(){try{return sessionStorage.getItem('rovehub_versi_nanti')||'';}catch(e){return ST._versiNanti||'';}}
+function versiNantiSet(v){ST._versiNanti=v;try{sessionStorage.setItem('rovehub_versi_nanti',v);}catch(e){}}
+function versiBaris(){return '<span>Versi</span> '+esc(versiTeks(VERSI))+(ST._versiInfo?(' · <span>'+esc(ST._versiInfo)+'</span>'):'')+
+  ' <button type="button" onclick="'+(ST._versiBaru?'versiUpdate()':'versiCek(1)')+'"'+(ST._versiUnduh?' disabled':'')+'>'+(ST._versiUnduh?'Mengunduh…':ST._versiBaru?'Update app':'Cek update')+'</button>';}
+/* baris versi: menu samping (laci di HP) & kaki Meja kerja; pita ajakan di bawah layar */
+function versiPasang(){if(VERSI==='-')return;try{
+  if(ST.user){var u=document.getElementById('userbox'),w=document.querySelector('#main .mejaS .mj-w');
+    var v=document.querySelector('aside.side .hubVersi');if(!v){v=document.createElement('div');v.className='hubVersi';}
+    if(u&&u.nextElementSibling!==v)u.parentNode.insertBefore(v,u.nextSibling);   /* kotak akun dipindah tiap render — barisnya ikut, jangan bertambah */
+    if(w&&!w.querySelector('.hubVersi'))w.insertAdjacentHTML('beforeend','<div class="hubVersi"></div>');}
+  [].forEach.call(document.querySelectorAll('.hubVersi'),function(e){e.innerHTML=ST.user?versiBaris():'';});
+  versiPita(ST._versiBaru);}catch(e){console.warn('versi',e);}}
 function versiPita(baru){
-  if(document.getElementById('versiBar'))return;
-  var d=document.createElement('div');
-  d.id='versiBar';
-  d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:9999;'+
-    'background:var(--brand);color:#fff;border-radius:11px;padding:9px 14px;display:flex;gap:11px;'+
-    'align-items:center;box-shadow:0 6px 22px rgba(0,0,0,.25);font-size:12px;font-weight:700;max-width:92vw';
-  d.innerHTML='<span>Versi baru ROVE HUB sudah terbit — yang kamu lihat sekarang salinan lama.</span>'+
-    '<button id="versiMuat" style="background:#fff;color:var(--brand);border:none;border-radius:8px;'+
-      'padding:6px 12px;font-weight:800;cursor:pointer;font-size:11.5px;white-space:nowrap">Muat ulang</button>';
+  var d=document.getElementById('versiBar');if(d)d.parentNode.removeChild(d);
+  if(!baru||versiNanti()===baru)return;
+  d=document.createElement('div');d.id='versiBar';d.setAttribute('role','status');
+  d.innerHTML='<div><b>Versi baru ROVE HUB tersedia</b>'+(ST._versiGagal?('<span>'+esc(ST._versiGagal)+'</span>'):'<span>Versi yang sekarang tetap bisa dipakai sampai kamu update.</span>')+'</div>'+
+    '<button type="button" class="u" onclick="versiUpdate()"'+(ST._versiUnduh?' disabled':'')+'>'+(ST._versiUnduh?'Mengunduh…':'Update app')+'</button>'+
+    (ST._versiUnduh?'':'<button type="button" onclick="versiTunda()">Nanti</button>');
   document.body.appendChild(d);
-  var b=document.getElementById('versiMuat');
-  /* muat ulang menembus cache: alamatnya diberi penanda waktu, kalau tidak
-     browser menyajikan salinan yang sama lagi */
-  if(b)b.onclick=function(){
-    try{var u=new URL(location.href);u.searchParams.set('v',String(Date.now()));location.replace(u.toString());}
-    catch(e){location.reload();}};}
+  if(typeof lang==='function'&&lang()==='en'){try{trDOM(d);}catch(e){}}}
+function versiTunda(){versiNantiSet(ST._versiBaru);ST._versiGagal='';versiPasang();}
+function versiUpdate(){if(ST._versiUnduh)return Promise.resolve();ST._versiUnduh=1;ST._versiGagal='';ST._versiInfo='';versiPasang();
+  var gagal=function(p){ST._versiUnduh=0;ST._versiGagal=p;versiNantiSet('');versiPasang();},
+    /* alamatnya diberi penanda waktu, kalau tidak browser menyajikan salinan yang sama lagi */
+    ulang=function(){var u=new URL(location.href);u.searchParams.set('v',String(Date.now()));location.replace(u.toString());};
+  if(typeof caches==='undefined'){ulang();return Promise.resolve();}
+  return fetch('./?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.text();}).then(function(t){
+    var m=/const VERSI='([^']+)';/.exec(t);
+    if(!m||!(m[1]>VERSI)||!/<\/html>\s*$/.test(t)){gagal('Versi baru belum siap diunduh. Coba lagi beberapa menit lagi.');return;}
+    return caches.open('rove-hub').then(function(c){return c.put(new URL('__app',location.href).href,new Response(t,{headers:{'Content-Type':'text/html; charset=utf-8'}}));}).then(ulang);
+  }).catch(function(){gagal('Gagal mengunduh. Cek internet, lalu coba lagi. Versi sekarang tetap dipakai.');});}
+/* tanda untuk sw.js: versi ini berhasil tampil (tiga kali gagal tampil = sw.js mengambil versi terbaru) */
+function versiSehat(){if(ST._versiSehat||VERSI==='-'||typeof apVersiCek==='function')return;ST._versiSehat=1;
+  try{if(typeof caches!=='undefined')caches.open('rove-hub').then(function(c){return c.put(new URL('__buka',location.href).href,new Response('0'));}).catch(function(){});}catch(e){}}
 /* ================= LAMPU STATUS TERBIT (patch280, 17 Des) =================
    User: "kalo belum live kasih lampu kuning aja di sebelah rove hub. jangan ilang lampunya, nnti aku gatau".
    status.txt di situs: "proses|judul" = ada ubahan yang belum live, "live|judul" = semua ubahan sudah live.
@@ -1246,19 +1258,20 @@ function lampuBaca(teks){var t=String(teks||'').trim(),i=t.indexOf('|'),k=(i<0?t
 function lampuKini(){var S=ST._lampu||null;if(!S){try{S=JSON.parse(LS.getItem('rovehub_lampu')||'null');}catch(e){}ST._lampu=S;}
   if(!S||!S.k)return ['abu','status belum terbaca',''];
   if(S.k==='proses')return ['kuning','belum live',S.j||''];
-  return (S.v&&VERSI!=='-'&&S.v!==VERSI)?['baru','muat ulang',S.j||'']:['hijau','live',S.j||''];}
+  return (S.v&&VERSI!=='-'&&S.v!==VERSI)?['baru','update app',S.j||'']:['hijau','live',S.j||''];}
 function lampuHolding(){return ST.user==='Holding'||(Array.isArray(ST._roles)&&ST._roles.indexOf('Holding')>=0);}
 function lampuHtml(){if(!lampuHolding())return '';var L=lampuKini();
-  return '<span class="lampu '+L[0]+'" role="status" onclick="event.stopPropagation();lampuKlik()" title="'+esc({abu:'Status belum terbaca',kuning:'Ada ubahan yang belum live',baru:'Sudah live — klik untuk muat ulang',hijau:'Semua ubahan sudah live'}[L[0]]+(L[2]?': '+L[2]:''))+'"><i></i>'+L[1]+'</span>';}
+  return '<span class="lampu '+L[0]+'" role="status" onclick="event.stopPropagation();lampuKlik()" title="'+esc({abu:'Status belum terbaca',kuning:'Ada ubahan yang belum live',baru:'Sudah live — klik untuk update',hijau:'Semua ubahan sudah live'}[L[0]]+(L[2]?': '+L[2]:''))+'"><i></i>'+L[1]+'</span>';}
 function lampuPasang(){var h=lampuHtml();[].forEach.call(document.querySelectorAll('.lampuHub'),function(e){if(e._lampu!==h){e._lampu=h;e.innerHTML=h;}});}
 function lampuKlik(){var L=lampuKini();
-  if(L[0]==='baru'){try{var u=new URL(location.href);u.searchParams.set('v',String(Date.now()));location.replace(u.toString());}catch(e){location.reload();}return;}
+  if(L[0]==='baru'){if(ST._lampu)versiSet(ST._lampu.v);versiUpdate();return;}
   alert({abu:'Status belum terbaca dari situs — dicoba lagi tiap menit.',kuning:'🟡 BELUM LIVE',hijau:'🟢 SUDAH LIVE'}[L[0]]+(L[2]?'\n\n'+L[2]:''));lampuCek();}
 function lampuCek(){if(VERSI==='-'||!lampuHolding())return;
   var ambil=function(f){return fetch(f+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():'';});};
   try{Promise.all([ambil('status.txt'),ambil('versi.txt')]).then(function(x){var S=lampuBaca(x[0]);if(!S)return;S.v=String(x[1]||'').trim();ST._lampu=S;
     try{LS.setItem('rovehub_lampu',JSON.stringify(S));}catch(e){}lampuPasang();}).catch(function(){});}catch(e){}}
 try{setInterval(lampuCek,60000);window.addEventListener('focus',lampuCek);}catch(e){}
+const VERSI_EN={'Versi':'Version','Memeriksa…':'Checking…','Sudah versi terbaru.':'You have the latest version.','Tidak bisa memeriksa. Cek internet.':'Could not check. Check your internet.','Mengunduh…':'Downloading…','Update app':'Update app','Cek update':'Check for updates','Nanti':'Later','Versi baru ROVE HUB tersedia':'A new ROVE HUB version is available','Versi yang sekarang tetap bisa dipakai sampai kamu update.':'You can keep using this version until you update.','Versi baru belum siap diunduh. Coba lagi beberapa menit lagi.':'The new version is not ready to download yet. Try again in a few minutes.','Gagal mengunduh. Cek internet, lalu coba lagi. Versi sekarang tetap dipakai.':'Download failed. Check your internet and try again. The current version stays in use.'};
 /* ================= BACKEND BAWAAN =================
    URL Apps Script yang dipakai salinan ini kalau orangnya belum menyetel
    sendiri. Diisi = siapa pun yang membuka link langsung ikut sinkron; dikosongi
@@ -6307,7 +6320,7 @@ function stkGudangTab(){
 const MB_JENIS={catalog:{l:'Catalog',p:'CAT',w:'var(--ok)',bg:'var(--ok-bg)'},custom:{l:'Custom',p:'B',w:'var(--brand-dark)',bg:'var(--warn-bg)'},
   sample:{l:'Sample',p:'S',w:'var(--biru,#2f6fb3)',bg:'var(--bg)'},jasa:{l:'Jasa',p:'J',w:'var(--muted)',bg:'var(--bg)'}};
 function mbGet(o){if(!o.mb||typeof o.mb!=='object')o.mb={};var M=o.mb;if(!Array.isArray(M.items))M.items=[];if(!(+M.n))M.n=0;
-  if(!M.base){M.base=hariIni().replace(/-/g,'').slice(2,6)+'-'+String(o.id||'').replace(/[^a-z0-9]/gi,'').slice(-5).toUpperCase();M.dibuat=hariIni();if((+o.phase||0)>=9)M.sampleLama=true;}   /* patch246: order yang sudah di fase sketsa / lewat saat master barang mulai dipakai tak wajib sample */
+  if(!M.base){M.base=hariIni().replace(/-/g,'').slice(2,6)+'-'+String(o.id||'').replace(/[^a-z0-9]/gi,'').slice(-5).toUpperCase();M.dibuat=hariIni();}
   ['jenis','sampleOk'].forEach(function(k){if(!M[k]||typeof M[k]!=='object')M[k]={};});return M;}
 function mbTag(l){if(!l._mbid)l._mbid='L'+Math.random().toString(36).slice(2,8);return l._mbid;}
 var _mbT=null;function mbSimpanNanti(){if(_mbT)return;_mbT=setTimeout(function(){_mbT=null;try{save();}catch(e){}try{saveInv();}catch(e){}},400);}
@@ -6379,18 +6392,23 @@ function mbJenisSet(id,ref,v){var o=stkOrder(id);if(!o)return;if(!stkBoleh()&&!r
   var M=mbGet(o),lama=M.jenis[ref]||'(otomatis)';if(v)M.jenis[ref]=v;else delete M.jenis[ref];
   try{stkLog(o,'ubah jenis barang',ref,lama+' → '+(v||'otomatis'));}catch(e){}o._m=Date.now();save();render();}
 function stkPersoSet(id,itemId,v){var o=stkOrder(id);if(!o)return;var it=stkItems(o).find(function(x){return x.id===itemId;});if(it&&it.mbRef&&it.jenisMB!=='sample')mbJenisSet(id,it.mbRef,v?'custom':'catalog');}
-/* sample barang custom: diterima & disetujui sebelum PO produksi */
+/* sample barang custom (patch293, 21 Des — user: "harusnya sample itu ada setelah PO turun sih"): dibuat vendor SESUDAH PO turun,
+   disetujui sebelum produksi massal. Syaratnya satu saja: "Setujui sample / first article" di Production Process; persetujuan di sana
+   berlaku untuk semua sample order ini, kecuali yang ditolak sesudahnya. */
+function mbSampleOk(o,smp){var M=mbGet(o);if(M.sampleOk[smp])return M.sampleOk[smp];var t=(o.prod||{}).sampleTgl;if(!t)return null;
+  var T=((M.sampleTolak||{})[smp])||[],tl=T[T.length-1];return (tl&&String(tl.tgl||'')>=String(t))?null:{tgl:t,oleh:'Production Process',prod:true};}
+function mbSampleTampil(o,smp,t){var M=mbGet(o);return poSudahTurun(o)||(+o.phase||0)>10||!!M.sampleOk[smp]||!!(((M.sampleTolak||{})[smp])||[]).length||(((t||{}).IN||{}).sample||0)>0||(((t||{}).sal||{}).sample||0)>0||mbSampleNilai(o,smp).v>0;}
 function mbSampleBoleh(){return ['Sales','Project Manager','Holding','Direktur Utama','Creative'].some(function(r){return rolePunya(r);});}
 function mbSampleSetuju(id,smp){var o=stkOrder(id);if(!o)return;if(!mbSampleBoleh()){alert('Approval sample dicatat Sales, PM, Creative, Direktur, atau Holding.');return;}
   var M=mbGet(o),ada=M.sampleOk[smp];
+  if(!ada&&mbSampleOk(o,smp)){alert('Sample ini sudah disetujui di tahap Production Process (Sample / first article).');return;}
   if(ada){if(!confirm('Batalkan approval sample '+smp+'?'))return;delete M.sampleOk[smp];stkLog(o,'approval sample dibatalkan',smp);o._m=Date.now();save();render();return;}
   askForm({judul:'✓ Sample disetujui',sub:smp,tanpaDraf:true,fields:[{k:'tgl',label:'Tanggal disetujui',type:'date',val:hariIni(),req:true},
       {k:'oleh',label:'Disetujui oleh',type:'select',val:'Client & internal',opts:['Client & internal','Client','Internal (QC/Creative)']},
       {k:'ket',label:'Catatan pencocokan',type:'text',ph:'mis. warna benang diganti sesuai request, jahitan dirapikan'}],
     ok:function(v){M.sampleOk[smp]={tgl:v.tgl,oleh:v.oleh,ket:v.ket||'',by:stkSiapa(),t:nowStr()};stkLog(o,'sample disetujui',smp,v.oleh+(v.ket?(' — '+v.ket):''));o._m=Date.now();save();render();}});}
-function mbCustomBelum(o){if(!mbIkut(o))return [];var I=[];try{I=stkItems(o);}catch(e){return [];}var M=mbGet(o);
-  return I.filter(function(it){return it.jenisMB==='sample'&&it.untuk&&!M.sampleOk[it.id];});}
-function mbSampleBeres(o){if(o&&o.mb&&o.mb.sampleLama)return true;return !mbCustomBelum(o).length;}
+function mbCustomBelum(o){if(!mbIkut(o)||prodLangkahLewat(o,'sampleFiles'))return [];var I=[];try{I=stkItems(o);}catch(e){return [];}var M=mbGet(o);
+  return I.filter(function(it){return it.jenisMB==='sample'&&it.untuk&&!mbSampleOk(o,it.id);});}
 /* daftar master lengkap untuk satu order, termasuk jasa (tanpa stok) */
 function mbDaftar(o){if(!mbIkut(o))return [];var I=[];try{I=stkItems(o);}catch(e){}var M=mbGet(o),ubah=false,MX={};try{MX=susulPindah(o);}catch(e){}
   var jasa=((((o||{}).pricing||{}).lines)||[]).filter(function(l){if(!l||l.svcFee||lineJenis(l)!=='jasa')return false;try{if(lineDipindah(o,l,MX))return false;}catch(e){}return true;});
@@ -6402,22 +6420,26 @@ function mbDaftar(o){if(!mbIkut(o))return [];var I=[];try{I=stkItems(o);}catch(e
   return out;}
 function mbChip(j){var J=MB_JENIS[j]||MB_JENIS.custom;return '<span style="font-size:9px;font-weight:800;border-radius:20px;padding:0 7px;background:'+J.bg+';color:'+J.w+'">'+J.l+'</span>';}
 function mbBlok(o){if(!mbIkut(o))return '';var D=mbDaftar(o);if(!D.length)return '';var M=mbGet(o),id=jsArg(o.id),R={};try{R=stkRingkas(o);}catch(e){}
-  var bolehJ=stkBoleh()||rolePunya('Sales'),belum=mbCustomBelum(o).length;
+  var bolehJ=stkBoleh()||rolePunya('Sales'),turun=poSudahTurun(o)||(+o.phase||0)>10,belum=turun?mbCustomBelum(o).length:0,sembunyi=0;
   return '<div data-f="mbBlok" style="margin-top:12px;border-top:1px dashed var(--line);padding-top:10px">'+
     '<div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px"><b style="font-size:11.5px">Master barang</b>'+
     (M.proj?('<span class="chip" style="font-size:10px;font-weight:800">Project '+esc(M.proj)+' · '+esc(accDeptNama(o))+'</span>'):'<span class="chip" style="font-size:10px">Project PXXX — nomor terbit saat deal (No. SO)</span>')+
     '<span style="font-size:10px;color:var(--muted)">Kode = kode barang Accurate: <b>6 angka</b> Catalog (semua proyek) · <b>P###-B</b> barang custom · <b>-S</b> sample · <b>-J</b> jasa</span>'+
-    (belum?'<span style="margin-left:auto;font-size:10.5px;font-weight:800;color:var(--warn)">'+belum+' sample custom belum disetujui — PO produksi tertahan</span>':'')+'</div>'+
+    (belum?'<span style="margin-left:auto;font-size:10.5px;font-weight:800;color:var(--warn)">'+belum+' <span>sample custom belum disetujui — produksi massal menunggu</span></span>':'')+'</div>'+
     (function(){var P=[];try{P=mbSamplePending().filter(function(x){return x.o===o;});}catch(e){}return P.length?('<div style="font-size:11px;font-weight:700;color:var(--warn);background:var(--warn-bg,#fff6e5);border-radius:8px;padding:6px 9px;margin-bottom:6px">⚠ '+P.length+' sample '+(mbBatal(o)?'project batal':'ditolak')+' masih di persediaan — tekan ⚖ Sesuaikan stok, lalu diakui sebagai biaya sample.</div>'):'';})()+
     (function(){var g=null;try{poList().some(function(p){if(p.o===o){g=pogDari(p);return !!g;}});}catch(e){}return g?('<div style="font-size:10.5px;color:var(--brand-dark);margin-bottom:6px">🧩 Termasuk PO gabungan <b>'+esc(g.no)+'</b> ('+esc(vendorDasar(g.vendor))+', '+g.anggota.length+' project)</div>'):'';})()+
-    D.map(function(x){var t=R[x.kode]||{sal:{}},smp=x.jenis==='sample',ok=smp?M.sampleOk[x.kode]:null;
+    D.map(function(x){var t=R[x.kode]||{sal:{}},smp=x.jenis==='sample',ok=smp?mbSampleOk(o,x.kode):null;
+      if(smp&&!mbSampleTampil(o,x.kode,t)){sembunyi++;return '';}
       var sel=(!smp&&x.jenis!=='jasa'&&bolehJ&&x.ref)?('<select class="pin" style="font-size:10px;padding:1px 4px;height:auto;width:auto;max-width:170px;flex:0 0 auto" onchange="mbJenisSet('+id+','+jsArg(x.ref)+',this.value)">'+
         '<option value=""'+(x.otomatis?' selected':'')+'>otomatis ('+(MB_JENIS[x.jenis]||{}).l+')</option><option value="catalog"'+(!x.otomatis&&x.jenis==='catalog'?' selected':'')+'>Catalog</option><option value="custom"'+(!x.otomatis&&x.jenis==='custom'?' selected':'')+'>Custom</option></select>'):'';
       return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:10.5px;padding:4px 0;border-top:1px solid var(--line);'+(smp?'padding-left:18px':'')+'">'+
         '<span style="font-family:monospace;min-width:150px">'+esc(x.kode)+'</span>'+mbChip(x.jenis)+
         '<span style="flex:1;min-width:150px"><b>'+esc(x.nama)+'</b>'+(x.varian?(' · '+esc(x.varian)):'')+(x.ket?(' · '+esc(x.ket)):'')+(x.label?(' <span style="color:var(--brand-dark)">('+esc(x.label)+')</span>'):'')+
           (x.perso?('<div style="font-size:9.5px;color:var(--brand-dark)">personalization: '+esc(x.perso)+'</div>'):'')+'</span>'+
-        (smp?mbSampleAksi(o,x.kode,t,ok):'')+sel+'</div>';}).join('')+'</div>';}
+        (smp?mbSampleAksi(o,x.kode,t,ok):'')+sel+'</div>';}).join('')+
+    (sembunyi?'<div data-f="mbSampleNanti" style="font-size:10px;color:var(--muted);border-top:1px solid var(--line);padding-top:5px">Sample barang Custom muncul di sini sesudah PO turun.</div>':'')+'</div>';}
+try{Object.keys(VERSI_EN).forEach(function(k){if(!(k in EN))EN[k]=VERSI_EN[k];});}catch(e){}
+try{Object.assign(EN,{'sample custom belum disetujui — produksi massal menunggu':'custom sample(s) not approved yet — mass production is waiting','Sample barang Custom muncul di sini sesudah PO turun.':'Samples for Custom items appear here once the PO is issued.'});}catch(e){}
 function mbSampleAksi(o,smp,t,ok){var id=jsArg(o.id),k=jsArg(smp),sal=(t.sal||{}).sample||0,N=mbSampleNilai(o,smp),T=(mbSampleTolakList(o)[smp]||[]),tl=T[T.length-1];
   var tunggu=mbSamplePending().some(function(x){return x.o===o&&x.it.id===smp;});
   return '<span style="font-size:10px;color:var(--muted)">diterima '+((t.IN||{}).sample||0)+' · sisa '+sal+' pcs'+(N.v?(' · '+fmt0(N.v)):' · Rp 0')+'</span>'+
@@ -8819,8 +8841,6 @@ function contohProspek(){
     spec:{produk:{ada:true,nada:['Rustic','Natural'],note:'menu book kulit A4, 12 pcs, logo hotel deboss, kertas bisa diganti'},box:{ada:false,nada:[],note:''},pouch:{ada:false,nada:[],note:''},card:{ada:false,nada:[],note:''},perso:{ada:false,nada:[],note:''}},
     ref:[],_m:Date.now()};
   [L3,L2,L1].forEach(function(l){leadsAll().unshift(l);});}
-/* patch246: kartu contoh menyetujui sample barang Custom di fase 9 (cek sampleCst v5.6) */
-(function(){var f9=CONTOH_ISI[9];CONTOH_ISI[9]=function(o){f9(o);try{var M=mbGet(o);mbCustomBelum(o).forEach(function(it){M.sampleOk[it.id]={tgl:hariIni(),oleh:'Client & internal',ket:'contoh',by:'contoh',t:nowStr()};});}catch(e){}};})();
 function seedContoh(){
   var Rn=render,Al=alert,Cf=confirm,Pb=pushBackend,No=notifyOrder,S={user:ST.user,roles:ST._roles,nama:ST.userName,cur:ST.cur,view:ST.view};
   render=function(){};alert=function(){};confirm=function(){return true;};
@@ -14040,7 +14060,7 @@ function mjSales(o,f){var id=jsArg(o.id);
   if(f==='quo')return [{t:'Kirim quotation ke client',s:'Periksa, kirim lewat WhatsApp atau email, lalu tandai terkirim.',k:['kirim','email','alamatKantor'],h:mjKirimDok(o,'quotation')}];
   if(f==='inv')return [{t:'Kirim invoice DP',s:'Isinya diambil dari quotation yang disetujui client.',k:['inv','kirim'],h:mjKirimDok(o,'invoice')}];
   if(f==='jwb')return [{t:'Apa jawaban client?',k:['quoAcc'],pilih:1,h:'<div class="lb mj-kps">'+mjKartu('Setuju','Lanjut ke invoice DP','quoDeal('+id+')','var(--ok)')+mjKartu('Minta revisi','Ada yang diubah','quoRevisi('+id+')')+mjKartu('Batal','Tidak jadi pesan','orderCancel('+id+')','#a33f1d')+'</div>'+mjDok(o,'quotation')+'<div class="lb mj-ak"><button type="button" class="mj-t2" onclick="genDoc('+id+',\'quotation\')">Lihat quotation</button></div>'}];
-  if(f==='skt')return [{t:'Bagaimana sketsanya menurut client?',k:['sketsaAcc','sampleCst'],pilih:1,h:'<div class="lb mj-hub">'+berkasTiles(briefGet(o).previewFiles||[],'Preview belum diunggah '+mjOrang('Creative')+'.')+'</div><div class="lb mj-kps">'+mjKartu('Setuju','Lanjut ke produksi','sketsaDeal('+id+')','var(--ok)')+mjKartu('Minta revisi','Kembali ke '+mjOrang('Creative'),'sketsaRevisi('+id+')')+'</div>'}];
+  if(f==='skt')return [{t:'Bagaimana sketsanya menurut client?',k:['sketsaAcc'],pilih:1,h:'<div class="lb mj-hub">'+berkasTiles(briefGet(o).previewFiles||[],'Preview belum diunggah '+mjOrang('Creative')+'.')+'</div><div class="lb mj-kps">'+mjKartu('Setuju','Lanjut ke produksi','sketsaDeal('+id+')','var(--ok)')+mjKartu('Minta revisi','Kembali ke '+mjOrang('Creative'),'sketsaRevisi('+id+')')+'</div>'}];
   if(f==='dp'){var J=jalurDP(o),B=o.bukti||{},pay=o.pay||{};
     return [{t:'Client memulai dengan apa?',k:['dpMasuk'],h:mjK('Cara',mjC('Bayar DP',J==='dp','jalurDPSet('+id+',\'dp\')')+mjC('Surat PO resmi',J==='po','jalurDPSet('+id+',\'po\')'),1)+
       (J==='dp'?('<div class="lb mj-hub">'+buktiPanel(o)+'</div><div class="lb mj-ak">'+((+pay.dp||0)>0?('<p class="mj-ok">✓ DP '+fmt0(pay.dp)+' tercatat, tanggal '+esc(tglID(pay.dpDate))+'</p>'):'<button type="button" class="mj-t1" data-f="mjDP" onclick="bayarCatat('+id+',\'dp\',true)">Catat DP masuk</button>')+'</div>'):'')+
@@ -18612,7 +18632,6 @@ const PH_CHECK=[
  [ // 9 Product Sketch – Awaiting Approval
   {auto:function(o){return !!((o.sketch||{}).tgl);},
    k:'sketsaAcc', t:'Catat approval sketsa dari client', en:'Record the client sketch approval', guna:'supaya produksi tak berjalan tanpa persetujuan', gunaEn:'so production does not run without sign-off', pic:'Sales', w:true},
-{auto:function(o){try{return mbSampleBeres(o);}catch(e){return true;}}, k:'sampleCst', t:'Pastikan sample setiap barang Custom sudah diterima & disetujui (panel Master barang)', en:'Make sure every Custom item sample is received & approved (Item master panel)', guna:'barang custom belum pernah diproduksi — PO produksi baru terbit setelah sample cocok dengan request client', gunaEn:'custom items have never been produced — the production PO is issued only after the sample matches the client request', pic:'Sales', w:true}
  ],
  [ // 10 Purchase Order Issuing
   {auto:function(o){return !!((o.poRevOk||{}).radja);},
@@ -19243,7 +19262,7 @@ function jasaHargaIsi(o){
 /* kunci item bisa dipakai dua fase (kirim: quotation di fase 4, invoice di
    fase 6) — entri berawalan '<fase>.' menang atas entri umum */
 function chkPanelDari(fase,k){return CHK_PANEL[fase+'.'+k]||CHK_PANEL[k];}
-const CHK_PANEL={liveJasa:'brief',sampleCst:'brief',jualJasa:'_master',stkRetur:'stk',operator:'rfq',opFix:'liveOps','18.alamat':'kirimTujuan',logoLetak:'brief',fileKet:'brief',
+const CHK_PANEL={liveJasa:'brief',jualJasa:'_master',stkRetur:'stk',operator:'rfq',opFix:'liveOps','18.alamat':'kirimTujuan',logoLetak:'brief',fileKet:'brief',
   brief:'brief', bahanWarna:'brief', bahanDetail:'brief', ukuranProduk:'brief', kontak:'brief', acara:'brief', kota:'brief', hpWo:'brief', ref:'brief',
   rfq:'rfq', kulit:'rfq', harga:'rfq', konfKatalog:'rfq', liveTanya:'rfq',
   hpp:'profit', margin:'profit', ongkir:'profit', biayaLain:'profit', arahanQuo:'profit',
@@ -32350,6 +32369,7 @@ function pasangLaci(){var side=document.querySelector('aside.side');if(!side||si
 var asli=window.render;if(typeof asli!=='function')return;
 window.render=function(){var r=asli.apply(this,arguments);
   mjBingkai();
+  try{versiPasang();versiSehat();}catch(e){}
   try{lampuPasang();if(!ST._lampuMulai&&lampuHolding()){ST._lampuMulai=1;lampuCek();}}catch(e){}   /* patch280 */
   try{var on=hp()&&!!ST.user;document.body.classList.toggle('hpC',on);
     var b=document.querySelector('.hpBot');if(b)b.style.display=on?'':'none';
