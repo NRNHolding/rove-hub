@@ -50,7 +50,9 @@ self.addEventListener('push', function (e) {
   var d = {}; try { d = e.data.json(); } catch (x) {}
   var ua = self.navigator.userAgent || '', safari = /Safari/.test(ua) && !/Chrome|Chromium|Android/.test(ua);
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (L) {
-    if (!safari && d.tag !== 'rovehub-uji' && L.some(function (c) { return c.focused && c.visibilityState === 'visible'; })) return null;
+    var lihat = function (c) { return c.focused && c.visibilityState === 'visible'; };
+    L.forEach(function (c) { try { c.postMessage({ hub: 'tiba', j: d.j || '', lihat: lihat(c) }); } catch (x) {} });   /* halaman yang terbuka menarik data baru saat itu juga */
+    if (!safari && d.tag !== 'rovehub-uji' && L.some(lihat)) return null;
     return self.registration.showNotification('ROVE — ' + (d.j || 'Ada tugas yang menunggumu'), { body: d.i || '', tag: d.tag || 'rovehub-ingat-ringkas', renotify: true, requireInteraction: true, icon: 'ikon-192.png', badge: 'ikon-192.png', data: { order: d.o || '', ke: d.ke || '' } });
   }).then(function () { try { if (d.n && self.navigator.setAppBadge) return self.navigator.setAppBadge(d.n); } catch (x) {} }));
 });

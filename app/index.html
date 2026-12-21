@@ -1217,7 +1217,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261221-131023';
+const VERSI='20261221-133500';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -8239,6 +8239,7 @@ function kirimJawaban(d,kir,ts){
   if(d&&d.ok){var S=kir.sidik;
     if(S){if(!('master' in S.k)&&_kirim.sidik&&_kirim.sidik.k&&_kirim.sidik.k.master)S.k.master=_kirim.sidik.k.master;_kirim={ts:ts,purge:kir.purge||0,sidik:S};}
     ST._kirimGagal=0;
+    try{pushSesudahSimpan(ts);}catch(e){}   // patch302: orang berikutnya langsung diberi tahu
     /* server sebelum kiriman ini = versi yang sudah diproses perangkat ini → tak perlu mengunduh ulang hasilnya */
     if(d.sebelum&&+d.sebelum===+(ST._cloudTsLihat||0)&&+d.ts===+ts)ST._cloudTsLihat=+d.ts;
     ST.cloudStatus='tersimpan di server '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+(kir.penuh?'':(' · '+(kir.n||0)+' order berubah'));
@@ -8253,7 +8254,9 @@ function kirimGagal(e,ts,tanpaM){var c=ST.cfg||{};_kirim={ts:0,purge:0,sidik:nul
   try{fetch(c.url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'db.save',auth:kredGet(),payload:{data:tanpaM?cloudBlobTanpaMaster(ts):cloudBlob(ts)}})})
     .catch(function(x){ST.cloudStatus='gagal simpan cloud — cek koneksi';try{sinkronBadge();}catch(y){}});}catch(x){}
   try{pushPeriksa();}catch(x){}}
-function cloudSave(){var c=ST.cfg||{};if(!c.live||!c.url)return;clearTimeout(_cloudT);
+/* patch302: ada ubahan yang belum diterima server — pemberitahuan tugas menunggu ini, tak boleh mendahului datanya */
+var _pushTunggu=0;
+function cloudSave(){var c=ST.cfg||{};if(!c.live||!c.url)return;_pushTunggu=Date.now();clearTimeout(_cloudT);
   _cloudT=setTimeout(function(){
     pushCloudAman();
   },1500);}
@@ -13711,7 +13714,7 @@ var _swReg=null;
 function swDaftar(){
   try{if(typeof navigator==='undefined'||!navigator.serviceWorker||typeof location==='undefined'||!/^https:$/.test(location.protocol))return;
     navigator.serviceWorker.register('sw.js').then(function(r){_swReg=r;}).catch(function(){});
-    navigator.serviceWorker.addEventListener('message',function(e){var d=e&&e.data;if(d&&d.hub==='bukaTim'){try{timBuka();}catch(x){}return;}if(d&&d.hub==='bukaPutus'){try{drBuka();}catch(x){}return;}if(d&&d.hub==='bukaOrder'&&d.id){try{openOrder(d.id);}catch(x){}}});}catch(e){}}
+    navigator.serviceWorker.addEventListener('message',function(e){var d=e&&e.data;if(d&&d.hub==='tiba'){pushTiba(d);return;}if(d&&d.hub==='bukaTim'){try{timBuka();}catch(x){}return;}if(d&&d.hub==='bukaPutus'){try{drBuka();}catch(x){}return;}if(d&&d.hub==='bukaOrder'&&d.id){try{openOrder(d.id);}catch(x){}}});}catch(e){}}
 function hubNotif(judul,opsi,klikId){
   opsi=opsi||{};opsi.icon=opsi.icon||'ikon-192.png';opsi.badge=opsi.badge||'ikon-192.png';opsi.data={order:klikId||''};
   try{if(_swReg&&_swReg.showNotification){_swReg.showNotification(judul,opsi).catch(function(){});return true;}}catch(e){}
@@ -13986,11 +13989,16 @@ var _pushSidik={},_pushT=null;
 function pushTugasBerubah(){var out=[],baru={};(ST.orders||[]).forEach(function(o){if(!o||o.deleted||o.done||o._arsip||o.status==='Cancel'||(+o.phase||0)>=PH.length)return;try{if(cloudContoh(o))return;var x=pushTugasOrder(o),h=hashTeks(JSON.stringify(x));baru[o.id]=h;if(_pushSidik[o.id]!==h)out.push(x);}catch(e){}});return {kirim:out,sidik:baru};}
 /* keputusan Direktur dikirim utuh beserta versi data yang dilihat perangkat ini; server menolak yang lebih tua */
 var _pushSidikP='';
-function pushTugasKirim(){if(!pushServer())return Promise.resolve(0);var B=pushTugasBerubah(),isi={o:B.kirim},ts=+ST._cloudTsLihat||0,sp='';
+function pushTugasKirim(simpan){if(!pushServer())return Promise.resolve(0);var B=pushTugasBerubah(),isi={o:B.kirim,simpan:simpan?1:0},ts=+ST._cloudTsLihat||0,sp='';
   if(ts&&parseFloat(ST._rilis||'0')>=4.2){var P=[];try{P=drPutusan();}catch(e){P=null;}if(P){sp=hashTeks(JSON.stringify(P));if(sp!==_pushSidikP){isi.p=P;isi.pt=ts;}else sp='';}}
   if(!B.kirim.length&&!isi.p)return Promise.resolve(0);
   return backendTanya('push.tugas',isi).then(function(d){if(d&&d.ok){if(sp&&!d.pLama)_pushSidikP=sp;Object.keys(B.sidik).forEach(function(k){_pushSidik[k]=B.sidik[k];});return B.kirim.length;}return 0;}).catch(function(){return 0;});}
-function pushNanti(){if(_pushT||!pushServer())return;_pushT=setTimeout(function(){_pushT=null;pushDaftar();pushTugasKirim();},8000);}
+function pushNanti(){if(_pushT||!pushServer())return;_pushT=setTimeout(function(){_pushT=null;if(_pushTunggu&&Date.now()-_pushTunggu<60000){pushNanti();return;}pushDaftar();pushTugasKirim();},8000);}
+/* patch302 (user: "ketika udah selesai fase, pastikan cepat ternotif ya"): begitu server menjawab "tersimpan", daftar tugas yang berubah
+   langsung dikirim — tanpa jeda 8 detik, dan pasti sesudah datanya ada di server. ts = kapan kiriman itu disiapkan. */
+function pushSesudahSimpan(ts){if(_pushTunggu>ts)return;_pushTunggu=0;if(pushServer())pushTugasKirim(true);}
+/* push datang saat HUB terbuka: data ditarik saat itu juga (tak menunggu putaran 15 detik); sedang dilihat = muncul pita singkat */
+function pushTiba(d){try{cloudAutoLoad();}catch(e){}if(d&&d.j&&d.lihat)kilat('🔔 '+esc(String(d.j).slice(0,120)));}
 try{setInterval(pushNanti,5*60000);}catch(e){}
 /* notifikasi push yang tugasnya sudah beres ditutup begitu HUB dibuka */
 function pushRapikan(){if(!pushAktif()||!_swReg||!_swReg.getNotifications)return;var D={},n=0;ingatDaftar().forEach(function(x){D[x.tag]=1;n++;});if(ST.user==='Holding')try{drPutusan().forEach(function(x){D['rovehub-ingat-p-'+x.k]=1;n++;});ST.orders.forEach(function(o){if(!o.deleted&&!o.done)D['rovehub-ingat-o-'+o.id+':'+(o.phase||0)]=1;});}catch(e){}   /* Holding menggantikan Direktur bila akunnya tak ada */
@@ -14463,7 +14471,7 @@ function pfTugas(o){var f=o.phase||0,ph=PH[f]||{},P=pfProf(),md=pfMode(),r=funct
     if(f===12&&wajib.length&&wajib.every(function(x){return x.pic==='PM';})&&diam<2)return r('tunggu',judul,'pm');
     if(f===17&&wajib.length)return r('tunggu',judul,'fin');}
   if(md==='cm'&&f===8&&o._revisiSketsa)judul='Revisi sketsa';
-  if(wajib.length||punya.length||fasku)return r('kerja',judul,h);
+  if(wajib.length||punya.length||(fasku&&!lain.length))return r('kerja',judul,h);   // patch303: tinggal menunggu orang lain = bukan pekerjaanku lagi
   var it=lain[0];return r('tim',it?(mjOrang(it.pic)+' · '+pfPendek(it)):(mjOrang(ph.pic)+' mengerjakan '+ph.n));}
 function pfSemua(){var out=[];(ST.orders||[]).forEach(function(o){if(o.deleted)return;var T=pfTugas(o);
     out.push({o:o,id:o.id,n:o.customer||'Order',p:[String(o.product||'').slice(0,60),o.qty?(o.qty+' pcs'):''].filter(Boolean).join(', '),kel:T.kel,t:T.t,h:T.h,tg:(T.kel==='selesai'||T.kel==='tim')?'':mjTanda(o),u:mjUrut(o)});});
@@ -14493,6 +14501,8 @@ function tjMulai(o){var M=ST._mj,V=ST.view;try{if(V!=='app')ST.view='meja';ST._m
 function pfLihat(id){mjBuka({o:id});}
 function pfSelesai(id){var o=mjOrder(id);if(!o)return;var pre=o.phase;
   if(!faseMilikku(o)){ST._mj=null;ST._mjAtas=1;render();kilat('✓ Tersimpan');return;}   // fase milik orang lain (mis. Project Pricing): cukup tersimpan
+  var K=[];try{K=chkKurang(o,+pre||0,true);}catch(e){}if(K.length&&!K.some(pfMilik)){var N=[];K.forEach(function(x){var n=mjOrang(x.pic);if(N.indexOf(n)<0)N.push(n);});
+    ST._mj=null;ST._mjAtas=1;render();kilat('✓ <span>Bagianmu selesai. Sekarang menunggu</span> <b>'+esc(N.join(', '))+'</b>.','',7000);return;}
   triggerLangsung(o);
   if(o.phase!==pre||o.done){ST._mj=null;ST._mjAtas=1;render();}}
 /* ---------- uang (PM & Finance) ---------- */
@@ -20854,7 +20864,7 @@ function mundurFase(id){
   o._m=Date.now();save();render();}
 /* Pesan kilat di bawah layar — kabar singkat sesudah suatu tindakan, hilang
    sendiri; bukan alert yang harus di-OK. */
-function kilat(pesan,warna){
+function kilat(pesan,warna,lama){
   try{
     var d=document.getElementById('kilat');
     if(!d){d=document.createElement('div');d.id='kilat';document.body.appendChild(d);}
@@ -20864,8 +20874,8 @@ function kilat(pesan,warna){
     d.innerHTML=pesan;
     clearTimeout(d._t1);clearTimeout(d._t2);
     requestAnimationFrame(function(){d.style.opacity='1';});
-    d._t1=setTimeout(function(){d.style.opacity='0';},4200);
-    d._t2=setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d);},4600);
+    d._t1=setTimeout(function(){d.style.opacity='0';},lama||4200);
+    d._t2=setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d);},(lama||4200)+400);
   }catch(e){}}
 /* Ringkasan yang diterima PIC berikutnya — dibaca dari FASE_HASIL fase ini. */
 function faseHasilRingkas(o,f){
@@ -20918,14 +20928,23 @@ function triggerTerapkan(o,pre,gate){
   /* menu fase barunya langsung terlihat: panel yang dibuka lebih awal ditutup,
      langkah dilipat ulang, layar ke atas kartu */
   ST._stepOpen={};try{ST._bukaAwal={};ST._bukaAwalFor='';}catch(e){}
+  selesaiKeluar(o);
   render();
-  try{var m=document.getElementById('main');if(m&&m.scrollTo)m.scrollTo({top:0,behavior:'smooth'});else if(m)m.scrollTop=0;}catch(e){}
-  try{window.scrollTo(0,0);}catch(e){}
-  var live=!!((ST.cfg||{}).live&&(ST.cfg||{}).url);
-  kilat(nx
-    ? ('✓ Fase <b>'+esc(PH[pre].n)+'</b> ditutup → sekarang <b>'+esc(nx.n)+'</b> · PIC '+esc(nx.pic)+(live?' dikabari lewat Discord':' (mode uji: Discord tak dikirim)'))
-    : ('✓ Order <b>'+esc(o.customer)+'</b> selesai'));
+  selesaiPita(o,pre,nx);
 }
+/* ================= SELESAI = KELUAR DARI ORDERNYA (patch303, 21 Des 2026) =================
+   User: "harusnya kalau selesai, tidak muncul di layar itu lagi, mungkin bisa balik ke pipeline … biar ga salah kaprah".
+   Dulu layar tetap di order yang sama tapi sudah berisi tahap orang lain. Sekarang kembali ke tempat ordernya dibuka (pipeline, Tugas saya,
+   Meja kerja, atau app), dan pitanya menyebut ordernya sekarang di mana & dipegang siapa. Tahap berikutnya milikku juga = ada tombol Lanjutkan. */
+function selesaiKeluar(o){if(ST._mj&&ST._mj.o===o.id){ST._mj=null;ST._mjAtas=1;}if(ST.cur===o.id){ST.cur=null;try{hadirKirim();}catch(e){}}}
+function selesaiPita(o,pre,nx){var lagi=false;try{lagi=!!nx&&!o.done&&faseMilikku(o)&&ST.user!=='Holding';}catch(e){}
+  kilat(nx?('✓ <b>'+esc(o.customer||'Order')+'</b>: <span>'+esc(PH[pre].n)+'</span> <span>selesai. Sekarang di</span> <b>'+esc(nx.n)+'</b>, '+esc(lagi?tr('giliranmu lagi'):mjOrang(nx.pic))+'.'+
+      (lagi?(' <button type="button" data-f="selesaiLanjut" onclick="selesaiLanjut('+jsArg(o.id)+')" style="margin-left:8px;border:0;border-radius:8px;background:#fff;color:#13213b;font-weight:700;padding:7px 12px;cursor:pointer">'+esc(tr('Lanjutkan'))+'</button>'):''))
+    :('✓ <span>Order</span> <b>'+esc(o.customer||'')+'</b> <span>selesai</span>'),'',7000);
+  try{var k=document.querySelector('[data-oid="'+String(o.id).replace(/"/g,'')+'"]');if(k)kedip(k,'var(--gold)');}catch(e){}}
+function selesaiLanjut(id){var o=mjOrder(id),k=document.getElementById('kilat');if(k)k.style.opacity=0;if(!o)return;if(ST.view==='app'&&typeof apBukaDari==='function'){apBukaDari(id);return;}
+  if(ST.view==='meja'&&!ST.cur){if(pfMode())pfBuka(id);else mjKerja(id);return;}openOrder(id);}
+try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'selesai. Sekarang di':'is done. Now in','giliranmu lagi':'your turn again','Lanjutkan':'Continue','Bagianmu selesai. Sekarang menunggu':'Your part is done. Now waiting for'});}catch(e){}
 /* Selisih HARI kalender terhadap hari ini. Tanggal polos 'YYYY-MM-DD' dibaca sebagai tengah malam WAKTU SETEMPAT:
    new Date('2026-09-21') dibaca UTC, dan di WIB (UTC+7) itu membuat hari ini terhitung "1 hari lagi" dan kemarin "HARI INI". */
 function dLeft(dstr){if(!dstr)return null;
