@@ -31,8 +31,11 @@
   .hubVersi{margin:0 12px 8px;font-size:11px;line-height:1.5;color:#9aa7c6}.hubVersi:empty{display:none}.hubVersi button{border:0;background:none;padding:4px;font:inherit;font-weight:700;color:#c9a86a;text-decoration:underline;cursor:pointer}
   .mejaS .hubVersi{margin:14px 0 0;text-align:center;font-size:13.5px;color:var(--mjm)}.mejaS .hubVersi button{color:var(--mjn,#13213b)}
   #versiBar{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:9999;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;background:#13213b;color:#fff;border-radius:14px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;box-shadow:0 8px 26px rgba(0,0,0,.28);font-size:13px}
-  #versiBar div{flex:1 1 220px}#versiBar b,#versiBar span{display:block}#versiBar span{color:#c6cde3;font-size:12px;margin-top:2px}#versiBar button{border:1px solid #4a5b80;background:none;color:#fff;border-radius:10px;padding:9px 14px;font:700 13px system-ui,sans-serif;cursor:pointer}#versiBar button.u{background:#fff;color:#13213b;border-color:#fff}
-  body.hpC:not(.mjPenuh) #versiBar{bottom:calc(70px + env(safe-area-inset-bottom))}@media print{#versiBar{display:none}}@media(max-width:600px){#versiBar{width:calc(100vw - 24px)}#versiBar div{flex-basis:100%}#versiBar button{flex:1}}
+  #versiBar>div{flex:1 1 220px;max-width:460px}#versiBar b,#versiBar span{display:block}#versiBar span{color:#c6cde3;font-size:12px;margin-top:2px}#versiBar button{border:1px solid #4a5b80;background:none;color:#fff;border-radius:10px;padding:9px 14px;font:700 13px system-ui,sans-serif;cursor:pointer}#versiBar button.u{background:#fff;color:#13213b;border-color:#fff}
+  .vCat{margin-top:8px}.vCat ul,#versiCat ul{margin:4px 0 0;padding-left:18px;line-height:1.5}.vCat .vLg{border:0!important;background:none!important;padding:6px 0!important;text-decoration:underline;color:inherit;font-weight:700;flex:none!important;cursor:pointer}
+  #versiCat{margin:auto;border:0;border-radius:18px;padding:20px;width:min(520px,calc(100vw - 24px));max-height:80vh;overflow:auto;box-sizing:border-box;color:#13213b;background:#fff;font-size:14.5px}#versiCat::backdrop{background:rgba(19,33,59,.5)}
+  #versiCat .vA{display:flex;align-items:center;gap:12px}#versiCat h2{font:700 22px Georgia,serif;margin:0;flex:1}#versiCat .vA button{border:1px solid #d9d7fb;background:#fff;color:#13213b;border-radius:10px;padding:9px 14px;font:700 13.5px system-ui,sans-serif;cursor:pointer}#versiCat section{border-top:1px solid #e4e8f0;margin-top:14px;padding-top:14px}#versiCat h3{font-size:16px;margin:0}#versiCat small{color:#5b6784;font-size:13px}
+  body.hpC:not(.mjPenuh) #versiBar{bottom:calc(70px + env(safe-area-inset-bottom))}@media print{#versiBar{display:none}}@media(max-width:600px){#versiBar{width:calc(100vw - 24px)}#versiBar>div{flex-basis:100%;max-width:none}#versiBar button{flex:1}}
   .lampu{display:inline-flex;align-items:center;gap:5px;margin-left:8px;font:700 10px/1 system-ui,sans-serif;color:#c3cbe0;cursor:pointer;white-space:nowrap;vertical-align:1px}
   .lampu i{width:10px;height:10px;border-radius:50%;background:#7d869c;flex:none}.lampu.kuning{color:#ffd24a}.lampu.kuning i{background:#ffc21a;box-shadow:0 0 0 3px rgba(255,194,26,.28),0 0 9px #ffc21a}
   .lampu.hijau i,.lampu.baru i{background:#35c46a;box-shadow:0 0 0 3px rgba(53,196,106,.22)}.lampu.baru{color:#7be3a2;text-decoration:underline}.lampu.baru i{animation:lampuKedip 1s infinite alternate}@keyframes lampuKedip{to{opacity:.25}}
@@ -1200,7 +1203,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261221-100607';
+const VERSI='20261221-102854';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -1212,12 +1215,28 @@ function versiCek(manual){
   if(VERSI==='-')return;                       /* dibuka dari berkas lokal */
   if(manual){ST._versiInfo='Memeriksa…';versiPasang();}
   try{fetch('versi.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.text();})
-      .then(function(t){versiSet(t);if(manual){versiNantiSet('');ST._versiInfo=ST._versiBaru?'':'Sudah versi terbaru.';}versiPasang();})
+      .then(function(t){versiSet(t);if(manual){versiNantiSet('');ST._versiInfo=ST._versiBaru?'':'Sudah versi terbaru.';}versiPasang();if(ST._versiBaru)versiCatMuat(ST._versiBaru,versiPasang);})
       .catch(function(){if(manual){ST._versiInfo='Tidak bisa memeriksa. Cek internet.';versiPasang();}});}catch(e){}}
+/* ---- catatan versi (patch295, 21 Des — user: "sama seperti update di IOS, kan ada catatan updatenya apa aja") ----
+   catatan.txt (isinya JSON; repo situs melarang berkas .json) di sebelah halaman ini dibuat terbitkan.js / buat-app.js dari CATATAN-VERSI.json: [{v,tgl,judul,isi[],en[]}], terbaru dulu.
+   Dipakai HUB dan App Rove. Gagal terbaca = ajakan update tetap tampil tanpa catatan. */
+function versiCatMuat(untuk,lalu){if(ST._versiCat&&ST._versiCatUntuk===untuk){return Promise.resolve();}
+  try{return fetch('catatan.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(D){
+    ST._versiCat=(Array.isArray(D)?D:[]).filter(function(x){return x&&x.v&&Array.isArray(x.isi);});ST._versiCatUntuk=untuk;if(lalu)lalu();}).catch(function(){if(lalu)lalu(1);});}catch(e){return Promise.resolve();}}
+function versiCatIsi(x){var E=(typeof lang==='function'&&lang()==='en'&&Array.isArray(x.en)&&x.en.length)?x.en:x.isi;return E.map(String);}
+function versiCatAjak(){var L=[];(ST._versiCat||[]).forEach(function(x){if(x.v>VERSI)L=L.concat(versiCatIsi(x));});if(!L.length)return '';
+  return '<div class="vCat"><b>Yang baru</b><ul>'+L.slice(0,3).map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ul>'+(L.length>3?'<button type="button" class="vLg" onclick="versiCatBuka()">Lihat semua</button>':'')+'</div>';}
+function versiCatBuka(){var d=document.getElementById('versiCat');if(d)d.parentNode.removeChild(d);d=document.createElement('dialog');d.id='versiCat';d.setAttribute('aria-labelledby','versiCatJ');
+  var isi=function(gagal){var L=ST._versiCat||[];d.innerHTML='<div class="vA"><h2 id="versiCatJ">Yang baru</h2><button type="button" onclick="document.getElementById(\'versiCat\').close()">Tutup</button></div>'+
+      (L.length?L.map(function(x){return '<section><h3>'+esc(x.judul||'')+'</h3><small>'+esc(x.tgl||'')+(x.v>VERSI?' · <span>Belum dipasang</span>':x.v===VERSI?' · <span>Terpasang</span>':'')+'</small><ul>'+versiCatIsi(x).map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ul></section>';}).join('')
+        :'<p>'+(gagal?'Catatan tidak bisa dibaca. Cek internet.':'Memuat…')+'</p>');
+    if(typeof lang==='function'&&lang()==='en'){try{trDOM(d);}catch(e){}}};
+  isi();d.addEventListener('keydown',function(e){if(e.key==='Escape')e.stopPropagation();});d.addEventListener('click',function(e){if(e.target===d)d.close();});d.addEventListener('close',function(){if(d.parentNode)d.parentNode.removeChild(d);});
+  document.body.appendChild(d);d.showModal();versiCatMuat(ST._versiBaru||ST._apBaru||VERSI,isi);}
 function versiNanti(){try{return sessionStorage.getItem('rovehub_versi_nanti')||'';}catch(e){return ST._versiNanti||'';}}
 function versiNantiSet(v){ST._versiNanti=v;try{sessionStorage.setItem('rovehub_versi_nanti',v);}catch(e){}}
 function versiBaris(){return '<span>Versi</span> '+esc(versiTeks(VERSI))+(ST._versiInfo?(' · <span>'+esc(ST._versiInfo)+'</span>'):'')+
-  ' <button type="button" onclick="'+(ST._versiBaru?'versiUpdate()':'versiCek(1)')+'"'+(ST._versiUnduh?' disabled':'')+'>'+(ST._versiUnduh?'Mengunduh…':ST._versiBaru?'Update app':'Cek update')+'</button>';}
+  ' <button type="button" onclick="'+(ST._versiBaru?'versiUpdate()':'versiCek(1)')+'"'+(ST._versiUnduh?' disabled':'')+'>'+(ST._versiUnduh?'Mengunduh…':ST._versiBaru?'Update app':'Cek update')+'</button> <button type="button" onclick="versiCatBuka()">Yang baru</button>';}
 /* baris versi: menu samping (laci di HP) & kaki Meja kerja; pita ajakan di bawah layar */
 function versiPasang(){if(VERSI==='-')return;try{
   if(ST.user){var u=document.getElementById('userbox'),w=document.querySelector('#main .mejaS .mj-w');
@@ -1230,7 +1249,7 @@ function versiPita(baru){
   var d=document.getElementById('versiBar');if(d)d.parentNode.removeChild(d);
   if(!baru||versiNanti()===baru)return;
   d=document.createElement('div');d.id='versiBar';d.setAttribute('role','status');
-  d.innerHTML='<div><b>Versi baru ROVE HUB tersedia</b>'+(ST._versiGagal?('<span>'+esc(ST._versiGagal)+'</span>'):'<span>Versi yang sekarang tetap bisa dipakai sampai kamu update.</span>')+'</div>'+
+  d.innerHTML='<div><b>Versi baru ROVE HUB tersedia</b>'+(ST._versiGagal?('<span>'+esc(ST._versiGagal)+'</span>'):'<span>Versi yang sekarang tetap bisa dipakai sampai kamu update.</span>')+versiCatAjak()+'</div>'+
     '<button type="button" class="u" onclick="versiUpdate()"'+(ST._versiUnduh?' disabled':'')+'>'+(ST._versiUnduh?'Mengunduh…':'Update app')+'</button>'+
     (ST._versiUnduh?'':'<button type="button" onclick="versiTunda()">Nanti</button>');
   document.body.appendChild(d);
@@ -1271,7 +1290,7 @@ function lampuCek(){if(VERSI==='-'||!lampuHolding())return;
   try{Promise.all([ambil('status.txt'),ambil('versi.txt')]).then(function(x){var S=lampuBaca(x[0]);if(!S)return;S.v=String(x[1]||'').trim();ST._lampu=S;
     try{LS.setItem('rovehub_lampu',JSON.stringify(S));}catch(e){}lampuPasang();}).catch(function(){});}catch(e){}}
 try{setInterval(lampuCek,60000);window.addEventListener('focus',lampuCek);}catch(e){}
-const VERSI_EN={'Versi':'Version','Memeriksa…':'Checking…','Sudah versi terbaru.':'You have the latest version.','Tidak bisa memeriksa. Cek internet.':'Could not check. Check your internet.','Mengunduh…':'Downloading…','Update app':'Update app','Cek update':'Check for updates','Nanti':'Later','Versi baru ROVE HUB tersedia':'A new ROVE HUB version is available','Versi yang sekarang tetap bisa dipakai sampai kamu update.':'You can keep using this version until you update.','Versi baru belum siap diunduh. Coba lagi beberapa menit lagi.':'The new version is not ready to download yet. Try again in a few minutes.','Gagal mengunduh. Cek internet, lalu coba lagi. Versi sekarang tetap dipakai.':'Download failed. Check your internet and try again. The current version stays in use.'};
+const VERSI_EN={'Yang baru':'What’s new','Lihat semua':'See all','Tutup':'Close','Belum dipasang':'Not installed yet','Terpasang':'Installed','Memuat…':'Loading…','Catatan tidak bisa dibaca. Cek internet.':'Could not read the notes. Check your internet.','Versi':'Version','Memeriksa…':'Checking…','Sudah versi terbaru.':'You have the latest version.','Tidak bisa memeriksa. Cek internet.':'Could not check. Check your internet.','Mengunduh…':'Downloading…','Update app':'Update app','Cek update':'Check for updates','Nanti':'Later','Versi baru ROVE HUB tersedia':'A new ROVE HUB version is available','Versi yang sekarang tetap bisa dipakai sampai kamu update.':'You can keep using this version until you update.','Versi baru belum siap diunduh. Coba lagi beberapa menit lagi.':'The new version is not ready to download yet. Try again in a few minutes.','Gagal mengunduh. Cek internet, lalu coba lagi. Versi sekarang tetap dipakai.':'Download failed. Check your internet and try again. The current version stays in use.'};
 /* ================= BACKEND BAWAAN =================
    URL Apps Script yang dipakai salinan ini kalau orangnya belum menyetel
    sendiri. Diisi = siapa pun yang membuka link langsung ikut sinkron; dikosongi
