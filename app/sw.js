@@ -59,7 +59,7 @@ self.addEventListener('push', function (e) {
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
   var id = (e.notification.data && e.notification.data.order) || '', ke = (e.notification.data && e.notification.data.ke) || '', hub = AKAR.replace(/app\/$/, '');
-  if (ke && hub !== AKAR) { e.waitUntil(self.clients.openWindow(hub + '?ke=' + encodeURIComponent(ke))); return; }   /* rangkuman Holding & Dashboard Direktur ada di HUB, bukan di App Rove */
+  if (ke === 'tim' && hub !== AKAR) { e.waitUntil(self.clients.openWindow(hub + '?ke=tim')); return; }   /* rangkuman pagi dibuka di HUB; keputusan Direktur juga ada di App Rove */
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (L) {
     L = L.filter(function (c) { return halaman(c.url); });
     for (var i = 0; i < L.length; i++) {
