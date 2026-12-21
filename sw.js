@@ -51,19 +51,20 @@ self.addEventListener('push', function (e) {
   var ua = self.navigator.userAgent || '', safari = /Safari/.test(ua) && !/Chrome|Chromium|Android/.test(ua);
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (L) {
     if (!safari && d.tag !== 'rovehub-uji' && L.some(function (c) { return c.focused && c.visibilityState === 'visible'; })) return null;
-    return self.registration.showNotification('ROVE — ' + (d.j || 'Ada tugas yang menunggumu'), { body: d.i || '', tag: d.tag || 'rovehub-ingat-ringkas', renotify: true, requireInteraction: true, icon: 'ikon-192.png', badge: 'ikon-192.png', data: { order: d.o || '' } });
+    return self.registration.showNotification('ROVE — ' + (d.j || 'Ada tugas yang menunggumu'), { body: d.i || '', tag: d.tag || 'rovehub-ingat-ringkas', renotify: true, requireInteraction: true, icon: 'ikon-192.png', badge: 'ikon-192.png', data: { order: d.o || '', ke: d.ke || '' } });
   }).then(function () { try { if (d.n && self.navigator.setAppBadge) return self.navigator.setAppBadge(d.n); } catch (x) {} }));
 });
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
-  var id = (e.notification.data && e.notification.data.order) || '';
+  var id = (e.notification.data && e.notification.data.order) || '', tim = !!(e.notification.data && e.notification.data.ke === 'tim'), hub = AKAR.replace(/app\/$/, '');
+  if (tim && hub !== AKAR) { e.waitUntil(self.clients.openWindow(hub + '?ke=tim')); return; }   /* rangkuman Holding ada di HUB, bukan di App Rove */
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (L) {
     L = L.filter(function (c) { return halaman(c.url); });
     for (var i = 0; i < L.length; i++) {
       var c = L[i];
-      try { c.postMessage({ hub: 'bukaOrder', id: id }); } catch (x) {}
+      try { c.postMessage(tim ? { hub: 'bukaTim' } : { hub: 'bukaOrder', id: id }); } catch (x) {}
       if ('focus' in c) return c.focus();
     }
-    return self.clients.openWindow(id ? './?o=' + encodeURIComponent(id) : './');
+    return self.clients.openWindow(tim ? './?ke=tim' : id ? './?o=' + encodeURIComponent(id) : './');
   }));
 });
