@@ -56,15 +56,15 @@ self.addEventListener('push', function (e) {
 });
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
-  var id = (e.notification.data && e.notification.data.order) || '', tim = !!(e.notification.data && e.notification.data.ke === 'tim'), hub = AKAR.replace(/app\/$/, '');
-  if (tim && hub !== AKAR) { e.waitUntil(self.clients.openWindow(hub + '?ke=tim')); return; }   /* rangkuman Holding ada di HUB, bukan di App Rove */
+  var id = (e.notification.data && e.notification.data.order) || '', ke = (e.notification.data && e.notification.data.ke) || '', hub = AKAR.replace(/app\/$/, '');
+  if (ke && hub !== AKAR) { e.waitUntil(self.clients.openWindow(hub + '?ke=' + encodeURIComponent(ke))); return; }   /* rangkuman Holding & Dashboard Direktur ada di HUB, bukan di App Rove */
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (L) {
     L = L.filter(function (c) { return halaman(c.url); });
     for (var i = 0; i < L.length; i++) {
       var c = L[i];
-      try { c.postMessage(tim ? { hub: 'bukaTim' } : { hub: 'bukaOrder', id: id }); } catch (x) {}
+      try { c.postMessage(ke ? { hub: ke === 'tim' ? 'bukaTim' : 'bukaPutus' } : { hub: 'bukaOrder', id: id }); } catch (x) {}
       if ('focus' in c) return c.focus();
     }
-    return self.clients.openWindow(tim ? './?ke=tim' : id ? './?o=' + encodeURIComponent(id) : './');
+    return self.clients.openWindow(ke ? './?ke=' + encodeURIComponent(ke) : id ? './?o=' + encodeURIComponent(id) : './');
   }));
 });

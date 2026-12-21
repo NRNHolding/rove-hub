@@ -1217,7 +1217,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261221-121653';
+const VERSI='20261221-131023';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -13711,7 +13711,7 @@ var _swReg=null;
 function swDaftar(){
   try{if(typeof navigator==='undefined'||!navigator.serviceWorker||typeof location==='undefined'||!/^https:$/.test(location.protocol))return;
     navigator.serviceWorker.register('sw.js').then(function(r){_swReg=r;}).catch(function(){});
-    navigator.serviceWorker.addEventListener('message',function(e){var d=e&&e.data;if(d&&d.hub==='bukaTim'){try{timBuka();}catch(x){}return;}if(d&&d.hub==='bukaOrder'&&d.id){try{openOrder(d.id);}catch(x){}}});}catch(e){}}
+    navigator.serviceWorker.addEventListener('message',function(e){var d=e&&e.data;if(d&&d.hub==='bukaTim'){try{timBuka();}catch(x){}return;}if(d&&d.hub==='bukaPutus'){try{drBuka();}catch(x){}return;}if(d&&d.hub==='bukaOrder'&&d.id){try{openOrder(d.id);}catch(x){}}});}catch(e){}}
 function hubNotif(judul,opsi,klikId){
   opsi=opsi||{};opsi.icon=opsi.icon||'ikon-192.png';opsi.badge=opsi.badge||'ikon-192.png';opsi.data={order:klikId||''};
   try{if(_swReg&&_swReg.showNotification){_swReg.showNotification(judul,opsi).catch(function(){});return true;}}catch(e){}
@@ -13791,6 +13791,7 @@ function ingatDaftar(){var out=[];if(!ST.user||ST.user==='Holding')return out;
   var M=tugasKunciDari(L);Object.keys(M).forEach(function(k){var x=M[k],o=x.o,g=gjGet(o);
     if(g&&myRoles().indexOf(g.r)>=0){if(gjLagi(o))return;var n=gjHari(g);out.push({tag:'rovehub-ingat-o-'+k,judul:(o.customer||'Order')+': '+g.j,isi:(n?('Sudah '+n+' hari. '):'')+g.i,klik:o.id,m:+o._m||0});return;}   // patch297
     out.push({tag:'rovehub-ingat-o-'+k,judul:(o.customer||'Order')+' menunggumu',isi:(((PH[x.fase]||{}).n)||'')+' · '+x.n+' hal belum beres'+(x.it?(': '+chkT(x.it).split(' — ')[0]):''),klik:o.id,m:+o._m||0});});
+  if(myRoles().indexOf('Direktur Utama')>=0){try{drPutusan().forEach(function(x){out.push({tag:'rovehub-ingat-p-'+x.k,judul:x.j,isi:x.i,klik:'',m:0});});}catch(e){}}   // patch301
   if(myRoles().indexOf('Sales')>=0)leadsHidup().forEach(function(l){if(!leadAktif(l))return;var n=leadDiam(l);if(n<1)return;
     out.push({tag:'rovehub-ingat-l-'+l.id,judul:'Follow-up '+(l.nama||'prospek'),isi:'Belum ada kabar '+n+' hari. Catat hasil follow-up-nya.',klik:'',m:+l._m||0});});
   return out;}
@@ -13983,12 +13984,16 @@ function pushTugasOrder(o){var f=+o.phase||0,G={};chkKurang(o,f).forEach(functio
   return x;}
 var _pushSidik={},_pushT=null;
 function pushTugasBerubah(){var out=[],baru={};(ST.orders||[]).forEach(function(o){if(!o||o.deleted||o.done||o._arsip||o.status==='Cancel'||(+o.phase||0)>=PH.length)return;try{if(cloudContoh(o))return;var x=pushTugasOrder(o),h=hashTeks(JSON.stringify(x));baru[o.id]=h;if(_pushSidik[o.id]!==h)out.push(x);}catch(e){}});return {kirim:out,sidik:baru};}
-function pushTugasKirim(){if(!pushServer())return Promise.resolve(0);var B=pushTugasBerubah();if(!B.kirim.length)return Promise.resolve(0);
-  return backendTanya('push.tugas',{o:B.kirim}).then(function(d){if(d&&d.ok){Object.keys(B.sidik).forEach(function(k){_pushSidik[k]=B.sidik[k];});return B.kirim.length;}return 0;}).catch(function(){return 0;});}
+/* keputusan Direktur dikirim utuh beserta versi data yang dilihat perangkat ini; server menolak yang lebih tua */
+var _pushSidikP='';
+function pushTugasKirim(){if(!pushServer())return Promise.resolve(0);var B=pushTugasBerubah(),isi={o:B.kirim},ts=+ST._cloudTsLihat||0,sp='';
+  if(ts&&parseFloat(ST._rilis||'0')>=4.2){var P=[];try{P=drPutusan();}catch(e){P=null;}if(P){sp=hashTeks(JSON.stringify(P));if(sp!==_pushSidikP){isi.p=P;isi.pt=ts;}else sp='';}}
+  if(!B.kirim.length&&!isi.p)return Promise.resolve(0);
+  return backendTanya('push.tugas',isi).then(function(d){if(d&&d.ok){if(sp&&!d.pLama)_pushSidikP=sp;Object.keys(B.sidik).forEach(function(k){_pushSidik[k]=B.sidik[k];});return B.kirim.length;}return 0;}).catch(function(){return 0;});}
 function pushNanti(){if(_pushT||!pushServer())return;_pushT=setTimeout(function(){_pushT=null;pushDaftar();pushTugasKirim();},8000);}
 try{setInterval(pushNanti,5*60000);}catch(e){}
 /* notifikasi push yang tugasnya sudah beres ditutup begitu HUB dibuka */
-function pushRapikan(){if(!pushAktif()||!_swReg||!_swReg.getNotifications)return;var D={},n=0;ingatDaftar().forEach(function(x){D[x.tag]=1;n++;});
+function pushRapikan(){if(!pushAktif()||!_swReg||!_swReg.getNotifications)return;var D={},n=0;ingatDaftar().forEach(function(x){D[x.tag]=1;n++;});if(ST.user==='Holding')try{drPutusan().forEach(function(x){D['rovehub-ingat-p-'+x.k]=1;n++;});ST.orders.forEach(function(o){if(!o.deleted&&!o.done)D['rovehub-ingat-o-'+o.id+':'+(o.phase||0)]=1;});}catch(e){}   /* Holding menggantikan Direktur bila akunnya tak ada */
   _swReg.getNotifications().then(function(N){N.forEach(function(x){var t=String(x.tag||'');if(t.indexOf('rovehub-ingat-')!==0)return;var kel=/^rovehub-ingat-(baru|ringkas|pagi)$/.test(t);if(kel?!n:!D[t])x.close();});}).catch(function(){});}
 /* Panel Holding → Kesehatan sistem → Notifikasi */
 function pushStatusMuat(){return backendTanya('push.status').then(function(d){ST._pushSt=d;}).catch(function(e){ST._pushSt={ok:false,error:String((e&&e.message)||e)};}).then(function(){if(ST.user==='Holding'&&ST.view==='tasks')render();});}
@@ -14560,15 +14565,26 @@ function pfMeja(){var md=pfMode(),P=pfProf(),A=pfSaring(pfSemua()),K=A.filter(fu
 /* ================= DASHBOARD DIREKTUR (patch300, 21 Des 2026) =================
    Semua yang menunggu keputusan Direktur di satu layar: order (Profitability Checking, spesifikasi / PO revisi), pembayaran, PO gabungan,
    tambahan order, jalan tanpa DP, client VIP, pembelian. Tak ada aturan baru di sini: tombolnya memanggil fungsi persetujuan yang sama. */
-function drData(){var D={order:[],bayar:[],gab:[],tbh:[],dp:[],vip:[],beli:[]},aman=function(f){try{return f()||[];}catch(e){return [];}};
-  D.order=pfSemua().filter(function(x){return x.kel==='kerja';}).sort(function(a,b){return mjHari(b.o._faseSejak)-mjHari(a.o._faseSejak);});
-  D.bayar=aman(bayarAjuMenunggu);D.gab=aman(function(){return gabTugasDaftar().filter(function(x){return x.status==='diajukan';});});
-  D.tbh=aman(function(){return tbhTugasDaftar().filter(function(x){return x.L.k==='dir';});});
+/* selain persetujuan tahap order; TIDAK bergantung siapa yang login (dipakai juga untuk notifikasi, patch301) */
+function drLain(){var D={bayar:[],gab:[],tbh:[],dp:[],vip:[],beli:[]},aman=function(f){try{return f()||[];}catch(e){return [];}};
+  D.bayar=aman(bayarAjuMenunggu);D.gab=aman(function(){return gabAll().filter(function(x){return x.status==='diajukan';});});
   (ST.orders||[]).forEach(function(o){if(!o||o.deleted||o.done||o.status==='Cancel')return;if(vipMinta(o)&&!isVip(o))D.vip.push({j:'order',x:o});
+    aman(function(){return tbhJalan(o);}).forEach(function(t){var i=tbhLangkahAktif(o,t);if(i<TBH_LANGKAH.length&&TBH_LANGKAH[i].k==='dir')D.tbh.push({o:o,t:t});});
     if((+o.phase||0)!==7||dpTerpenuhi(o))return;if(poClientAda(o))D.dp.push({o:o,po:1});else if(isVip(o))D.dp.push({o:o});});
   leadsHidup().forEach(function(l){if(leadAktif(l)&&vipMinta(l)&&!isVip(l))D.vip.push({j:'lead',x:l});});
-  D.beli=aman(function(){return buyAll().filter(function(b){var c=b&&b.chk||{};return b&&!b.deleted&&c.banding&&!c.approve;});});
+  D.beli=aman(function(){return buyAll().filter(function(b){var c=b&&b.chk||{};return b&&!b.deleted&&c.banding&&!c.approve;});});return D;}
+function drData(){var D=drLain();D.order=pfSemua().filter(function(x){return x.kel==='kerja';}).sort(function(a,b){return mjHari(b.o._faseSejak)-mjHari(a.o._faseSejak);});
   D.n=D.order.length+D.bayar.length+D.gab.length+D.tbh.length+D.dp.length+D.vip.length+D.beli.length;return D;}
+/* patch301 (user: "masukkan juga notifnya"): keputusan Direktur untuk notifikasi — k = kunci tetap, s = nama pendek, t = sejak */
+function drPutusan(){var D=drLain(),L=[],T=function(x){x=String(x||'').slice(0,10);return /^\d{4}-\d\d-\d\d$/.test(x)?x:'';},p=function(k,j,i,s,t){L.push({k:k,j:j,i:i,s:s,t:T(t)});};
+  D.bayar.forEach(function(x){if(x.o&&cloudContoh(x.o))return;p('bayar:'+(x.aju.id||x.key||(x.b||{}).id),'Pembayaran '+fmt0(x.nominal)+' menunggu persetujuan',x.judul+', '+x.rinci+(x.rencana?('. Rencana bayar '+tglID(x.rencana)):'')+'.','Bayar '+x.judul,x.aju.tgl);});
+  D.gab.forEach(function(x){p('gab:'+x.id,'PO gabungan menunggu persetujuan','Diajukan '+((x.aju||{}).oleh||'Purchasing')+'. Setujui atau tolak di Dashboard Direktur.','PO gabungan',(x.aju||{}).tgl);});
+  D.tbh.forEach(function(x){if(cloudContoh(x.o))return;p('tbh:'+x.o.id+':'+x.t.id,'Tambahan order '+(x.o.customer||'')+' menunggu persetujuan','Periksa profit tambahannya.','Tambahan '+(x.o.customer||'order'),'');});
+  D.dp.forEach(function(x){if(cloudContoh(x.o))return;p('dp:'+x.o.id,(x.o.customer||'Order')+' minta jalan tanpa DP',x.po?'Client mengirim surat PO resmi. Periksa berkasnya.':'Client VIP. Setujui kalau boleh lanjut tanpa DP.','Tanpa DP '+(x.o.customer||''),gjTgl(x.o._faseSejak));});
+  D.vip.forEach(function(v){var m=vipMinta(v.x)||{},n=v.x.nama||v.x.customer||'Client';if(v.j==='order'&&cloudContoh(v.x))return;p('vip:'+v.x.id,n+' diajukan jadi client VIP',(m.oleh||'')+': '+(m.alasan||''),'VIP '+n,m.tgl);});
+  D.beli.forEach(function(b){p('beli:'+b.id,'Pembelian '+(b.judul||'')+' menunggu persetujuan',b.estimasi?('Perkiraan '+fmt0(b.estimasi)+'.'):'','Beli '+(b.judul||''),b.tgl);});
+  return L;}
+function drBuka(){if(ST.user==='Holding')ST._mjSiapa='dr';if(pfMode()!=='dr'){render();return;}mjKe('kerja');}
 function drLama(o){var h=mjHari(o._faseSejak);return h?(' <span class="mj-tg">'+h+' hari</span>'):'';}
 function drBaris(n,ket,tombol,lama){return '<div class="mj-b nf"><div><b>'+esc(n)+'</b>'+(lama||'')+'<small>'+ket+'</small></div>'+tombol+'</div>';}
 function drBtn(t,js,u){return '<button type="button" class="mj-t'+(u?'1':'2')+'" onclick="'+js+'">'+t+'</button>';}
@@ -20186,6 +20202,7 @@ function notifSerahTerima(o,pre,gate){
 function bukaDariTautan(){
   var q;
   try{q=new URLSearchParams(location.search);}catch(e){return;}
+  if(q.get('ke')==='putus'){ST._mjSiapa='dr';ST._mjP='kerja';ST._mj=null;ST.view='meja';ST.cur=null;try{history.replaceState(null,'',hubUrl());}catch(e){}return;}   /* patch301 */
   if(q.get('ke')==='tim'){ST._ringTim=1;ST.view='dash';ST.cur=null;try{history.replaceState(null,'',hubUrl());}catch(e){}return;}   /* patch298: rangkuman pagi diklik */
   var id=q.get('o'),isi=q.get('isi');
   if(!id)return;
