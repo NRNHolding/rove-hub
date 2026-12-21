@@ -1203,7 +1203,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261221-102854';
+const VERSI='20261221-104343';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -1290,7 +1290,7 @@ function lampuCek(){if(VERSI==='-'||!lampuHolding())return;
   try{Promise.all([ambil('status.txt'),ambil('versi.txt')]).then(function(x){var S=lampuBaca(x[0]);if(!S)return;S.v=String(x[1]||'').trim();ST._lampu=S;
     try{LS.setItem('rovehub_lampu',JSON.stringify(S));}catch(e){}lampuPasang();}).catch(function(){});}catch(e){}}
 try{setInterval(lampuCek,60000);window.addEventListener('focus',lampuCek);}catch(e){}
-const VERSI_EN={'Yang baru':'What’s new','Lihat semua':'See all','Tutup':'Close','Belum dipasang':'Not installed yet','Terpasang':'Installed','Memuat…':'Loading…','Catatan tidak bisa dibaca. Cek internet.':'Could not read the notes. Check your internet.','Versi':'Version','Memeriksa…':'Checking…','Sudah versi terbaru.':'You have the latest version.','Tidak bisa memeriksa. Cek internet.':'Could not check. Check your internet.','Mengunduh…':'Downloading…','Update app':'Update app','Cek update':'Check for updates','Nanti':'Later','Versi baru ROVE HUB tersedia':'A new ROVE HUB version is available','Versi yang sekarang tetap bisa dipakai sampai kamu update.':'You can keep using this version until you update.','Versi baru belum siap diunduh. Coba lagi beberapa menit lagi.':'The new version is not ready to download yet. Try again in a few minutes.','Gagal mengunduh. Cek internet, lalu coba lagi. Versi sekarang tetap dipakai.':'Download failed. Check your internet and try again. The current version stays in use.'};
+const VERSI_EN={'Notifikasi':'Notifications','butuh Code.gs 3.9':'needs Code.gs 3.9','Belum dipasang':'Not installed yet','jalankan pasangPengingat di Apps Script':'run pasangPengingat in Apps Script','orang yang sudah menyalakan':'people who turned it on','terakhir jalan':'last run','belum menyalakan':'not turned on yet','Kirim notifikasi uji ke perangkatku':'Send a test notification to my devices','Muat ulang daftar':'Reload the list','Yang baru':'What’s new','Lihat semua':'See all','Tutup':'Close','Terpasang':'Installed','Memuat…':'Loading…','Catatan tidak bisa dibaca. Cek internet.':'Could not read the notes. Check your internet.','Versi':'Version','Memeriksa…':'Checking…','Sudah versi terbaru.':'You have the latest version.','Tidak bisa memeriksa. Cek internet.':'Could not check. Check your internet.','Mengunduh…':'Downloading…','Update app':'Update app','Cek update':'Check for updates','Nanti':'Later','Versi baru ROVE HUB tersedia':'A new ROVE HUB version is available','Versi yang sekarang tetap bisa dipakai sampai kamu update.':'You can keep using this version until you update.','Versi baru belum siap diunduh. Coba lagi beberapa menit lagi.':'The new version is not ready to download yet. Try again in a few minutes.','Gagal mengunduh. Cek internet, lalu coba lagi. Versi sekarang tetap dipakai.':'Download failed. Check your internet and try again. The current version stays in use.'};
 /* ================= BACKEND BAWAAN =================
    URL Apps Script yang dipakai salinan ini kalau orangnya belum menyetel
    sendiri. Diisi = siapa pun yang membuka link langsung ikut sinkron; dikosongi
@@ -3150,6 +3150,7 @@ function kesehatanKartu(){
   /* daftar cadangan & catatan error dimuat sekali per sesi, supaya ringkasannya langsung terisi */
   if(r24&&kredGet()&&ST.cfg&&ST.cfg.url){
     if(!ST._cadangan&&!M.cad){M.cad=1;setTimeout(function(){try{cadanganMuat();}catch(e){}},0);}
+    if(parseFloat(ST._rilis||'0')>=3.9&&!ST._pushSt&&!M.psh){M.psh=1;setTimeout(function(){try{pushStatusMuat();}catch(e){}},0);}
     if(!ST._galat&&!M.gal){M.gal=1;setTimeout(function(){try{galatMuat();}catch(e){}},0);}}
   var redup=function(t){return '<span style="color:var(--muted)">'+t+'</span>';},
       oke=function(t){return '<b style="color:var(--ok)">'+t+'</b>';},
@@ -3175,7 +3176,8 @@ function kesehatanKartu(){
   var R=[['simpan','💾','Penyimpanan',sSimpan,tb('simpan','Rincian'),penyimpananKartu],
          ['cad','🗂','Cadangan',sCad,r24?tb('cad','Pulihkan…'):'',cadanganKartu],
          ['gal','⚠','Error',sGal,r24?tb('gal','Lihat'):'',galatKartu],
-         ['arsip','📦','Arsip',sArs,r24?'<button class="btn ghost sm" data-f="kesArsipAtur" onclick="arsipAtur()">Atur…</button>':'',null]];
+         ['arsip','📦','Arsip',sArs,r24?'<button class="btn ghost sm" data-f="kesArsipAtur" onclick="arsipAtur()">Atur…</button>':'',null],
+         ['notif','🔔','Notifikasi',pushRingkas(),(parseFloat(ST._rilis||'0')>=3.9&&ST._pushSt&&ST._pushSt.ok)?tb('notif','Lihat'):'',pushKartu]];
   return '<div class="rcard" data-f="kesehatanKartu" style="max-width:660px"><h3>Kesehatan sistem</h3>'+R.map(function(r,i){
     return '<div data-f="kes_'+r[0]+'" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;font-size:12px'+(i?';border-top:1px solid var(--line)':'')+'">'+
       '<span style="width:20px;text-align:center">'+r[1]+'</span><b style="min-width:92px">'+r[2]+'</b>'+
@@ -13718,12 +13720,12 @@ function perbaruiTanda(){
     try{if(typeof navigator!=='undefined'&&navigator.setAppBadge){if(n)navigator.setAppBadge(n);else if(navigator.clearAppBadge)navigator.clearAppBadge();}}catch(e){}
     if(naik&&!baru.length&&!hubDilihat())notifBrowser(n);}
   if(baru.length&&!awal&&!hubDilihat())notifTugasBaru(baru,n);
-  ingatCek();}   // patch292: pengingat berulang
+  ingatCek();pushNanti();if(hubDilihat())pushRapikan();}   // patch292: pengingat berulang · patch296: push
 function notifTugasBaru(B,n){
   var nm=function(x){return (x.o.customer||'Order')+' — '+(((PH[x.fase]||{}).n)||'');};
   var judul=(B.length===1)?('Tugas baru: '+(B[0].o.customer||'Order')):(B.length+' tugas baru');
   kedipJudul(judul);
-  if(!notifBoleh()||typeof Notification==='undefined'||Notification.permission!=='granted')return;
+  if(!notifBoleh()||pushAktif()||typeof Notification==='undefined'||Notification.permission!=='granted')return;   // patch296: push server yang memberi tahu
   var isi=B.slice(0,3).map(function(x){return nm(x)+(x.it?(' · '+chkT(x.it)):'');}).join('\n')+(B.length>3?('\n+'+(B.length-3)+' lainnya'):'')+'\nMenunggu '+(myRoles().join(' / ')||'kamu')+': '+n;
   hubNotif('ROVE HUB — '+judul,{body:isi,tag:'rovehub-'+B[0].o.id+'-'+B[0].fase},B[0].o.id);}
 /* judul tab berkedip — itu yang terlihat di taskbar / pratinjau jendela; berhenti begitu HUB dilihat lagi */
@@ -13737,23 +13739,23 @@ function notifAjakBlok(){
     return '<div data-f="notifAjakIos" style="border:1px solid #d9d7fb;background:#f3f2ff;border-radius:11px;padding:10px 13px;margin-bottom:12px;font-size:11px;line-height:1.55">🔔 <b>Notifikasi di iPhone</b> — pasang HUB ke Layar Utama dulu: di Safari ketuk <b>Bagikan</b> → <b>Tambah ke Layar Utama</b>, lalu buka HUB dari ikon itu dan ketuk Nyalakan di sini.</div>';}
   var tolak=(Notification.permission==='denied');
   return '<div data-f="notifAjak" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid #d9d7fb;background:#f3f2ff;border-radius:11px;padding:10px 13px;margin-bottom:12px;font-size:11px">'+
-    '<span style="font-size:16px">🔔</span><span style="flex:1;min-width:220px;line-height:1.5"><b>Nyalakan notifikasi</b> — tugas baru dan pengingat tugas yang belum diperbarui muncul di taskbar Windows / layar HP walau HUB sedang di belakang, dan tetap di layar sampai tugasnya diperbarui.'+
+    '<span style="font-size:16px">🔔</span><span style="flex:1;min-width:220px;line-height:1.5"><b>Nyalakan notifikasi</b> — tugas baru dan pengingat tugas yang belum diperbarui muncul di taskbar Windows / layar HP '+(pushServer()?'walau HUB ditutup.':'walau HUB sedang di belakang, dan tetap di layar sampai tugasnya diperbarui.')+
     (tolak?' <span style="color:var(--warn)">Browser ini sedang menolak notifikasi — izinkan lewat ikon gembok di address bar, lalu klik tombol ini.</span>':'')+'</span>'+
     '<button class="btn sm" data-f="notifNyalakan" onclick="notifToggle()">Nyalakan</button></div>';}
 /* Notifikasi sistem — hanya kalau pemakainya sendiri yang menyalakan. */
 function notifBoleh(){return LS.getItem('rovehub_notif')==='1';}
 function notifBrowser(n){
-  if(!notifBoleh()||typeof Notification==='undefined'||Notification.permission!=='granted')return;
+  if(!notifBoleh()||pushAktif()||typeof Notification==='undefined'||Notification.permission!=='granted')return;
   hubNotif('ROVE HUB',{body:n+' tugas menunggu '+(myRoles().join(' / ')||'kamu')+'.',tag:'rovehub-tugas'});}
 function notifTombol(){
   var on=notifBoleh();
   return '<button class="btn ghost sm" style="width:100%;margin-top:6px;font-size:9.5px" onclick="notifToggle()">'+
     (on?'🔔 Notifikasi browser: nyala':'🔕 Nyalakan notifikasi browser')+'</button>';}
 function notifToggle(){
-  if(notifBoleh()){LS.removeItem('rovehub_notif');render();return;}
+  if(notifBoleh()){LS.removeItem('rovehub_notif');pushLepas();render();return;}
   if(typeof Notification==='undefined'){alert(hpIos()?'Di iPhone, notifikasi hanya bisa untuk HUB yang dipasang ke Layar Utama:\n\n1. Buka HUB di Safari\n2. Ketuk Bagikan (kotak panah ke atas) → Tambah ke Layar Utama\n3. Buka HUB dari ikon itu, masuk, lalu ketuk Nyalakan lagi.':'Browser ini tak mendukung notifikasi sistem.');return;}
   Notification.requestPermission().then(function(izin){
-    if(izin==='granted'){LS.setItem('rovehub_notif','1');
+    if(izin==='granted'){LS.setItem('rovehub_notif','1');pushDaftar(true);
       hubNotif('ROVE HUB',{body:'Notifikasi dinyalakan. Tugas baru dan pengingat tugas yang belum diperbarui akan muncul di sini.'});}
     else alert('Izin notifikasi ditolak browser. Nyalakan lewat ikon gembok di address bar kalau berubah pikiran.');
     render();});}
@@ -13787,12 +13789,68 @@ function ingatJalan(kini){var h={tampil:[],tutup:[]};if(!ST.user||!notifBoleh())
   D.forEach(function(x){ada[x.tag]=1;var r=S[x.tag];
     if(r&&x.m>r.m){ingatTutup(x.tag);h.tutup.push(x.tag);r=S[x.tag]={t:r.t,m:x.m,u:t};}          // ada update → notif hilang
     var tenang=r&&((t-(r.t||0))<jeda||(r.u&&(t-r.u)<jeda));
-    if(!tenang&&ingatJamKerja(new Date(t))&&izin==='granted'){if(ingatTampil(x)){S[x.tag]={t:t,m:x.m};h.tampil.push(x.tag);}}});
+    if(!tenang&&!pushAktif()&&ingatJamKerja(new Date(t))&&izin==='granted'){if(ingatTampil(x)){S[x.tag]={t:t,m:x.m};h.tampil.push(x.tag);}}});
   Object.keys(S).forEach(function(k){if(!ada[k]){ingatTutup(k);h.tutup.push(k);delete S[k];}});   // tugas selesai / pindah orang
   ingatSimpan(S);return h;}
 function ingatCek(){var t=Date.now();if(t-_ingatT<60000||hubDilihat())return;   // sedang dilihat: tak perlu diingatkan
   _ingatT=t;try{ingatJalan(t);}catch(e){}}
 try{setInterval(function(){_ingatT=0;ingatCek();},5*60000);}catch(e){}
+
+/* ================= NOTIFIKASI WALAU HUB DITUTUP (patch296, 21 Des 2026) =================
+   User: "gas, lanjut notif saat ditutup sekalipun". Butuh Code.gs 3.9 yang pengingatnya sudah dipasang (pasangPengingat).
+   Perangkat yang notifikasinya dinyalakan didaftarkan ke server (Web Push); server yang mengirim, jadi HUB / App Rove boleh ditutup.
+   Aturan tugas tetap satu mesin: HUB menghitung yang belum beres per order (chkKurang) untuk SEMUA jabatan dan mengirim ringkasnya
+   (push.tugas) tiap ada yang berubah; server membaginya per orang. Prospek dihitung server. Selama push jalan, pengingat dari halaman
+   sendiri dimatikan supaya tak dobel. Server lama / belum dipasang = cara lama tetap dipakai. */
+function pushDukung(){try{return typeof window!=='undefined'&&'PushManager' in window&&!!(navigator&&navigator.serviceWorker)&&typeof Notification!=='undefined';}catch(e){return false;}}
+function pushServer(){return !!(ST.user&&ST.cfg&&ST.cfg.url&&kredGet()&&parseFloat(ST._rilis||'0')>=3.9);}
+function pushAktif(){return !!(ST._push&&ST._push.ok&&ST._push.nyala&&ST._push.u===(kredGet()||{}).u);}
+function pushAlat(){var d='';try{d=LS.getItem('rovehub_alat')||'';if(!d){d='A'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);LS.setItem('rovehub_alat',d);}}catch(e){}return d;}
+function pushNamaAlat(){var u='';try{u=navigator.userAgent||'';}catch(e){}return /iPhone/i.test(u)?'iPhone':/iPad/i.test(u)?'iPad':/Android/i.test(u)?'HP Android':/Windows/i.test(u)?'Laptop Windows':/Mac/i.test(u)?'Mac':'Perangkat';}
+function pushB64(b){var s='',a=new Uint8Array(b);for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function pushByte(t){t=String(t).replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';var s=atob(t),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a;}
+var _pushSibuk=null;
+/* aman dipanggil berkali-kali; sekali berhasil per akun, diulang tiap 12 jam (alamat perangkat bisa berganti) */
+function pushDaftar(paksa){if(!pushServer()||!pushDukung()||!notifBoleh()||Notification.permission!=='granted')return Promise.resolve(false);
+  var u=kredGet().u;if(!paksa&&ST._push&&ST._push.u===u&&Date.now()-ST._push.t<(ST._push.ok?12*3600000:10*60000))return Promise.resolve(ST._push.ok);
+  if(_pushSibuk)return _pushSibuk;
+  _pushSibuk=navigator.serviceWorker.ready.then(function(reg){_swReg=reg;return backendTanya('push.kunci').then(function(k){if(!k||!k.ok||!k.kunci)throw new Error((k&&k.error)||'server belum siap');
+      return reg.pushManager.getSubscription().then(function(s){if(s&&s.options&&s.options.applicationServerKey&&pushB64(s.options.applicationServerKey)!==k.kunci)return s.unsubscribe().then(function(){return null;});return s;})
+        .then(function(s){return s||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushByte(k.kunci)});})
+        .then(function(s){return backendTanya('push.daftar',{d:pushAlat(),e:s.endpoint,p:pushB64(s.getKey('p256dh')),a:pushB64(s.getKey('auth')),ua:pushNamaAlat()});});});})
+    .then(function(d){ST._push={ok:!!(d&&d.ok),nyala:!!(d&&d.nyala),u:u,t:Date.now(),galat:(d&&d.error)||''};return ST._push.ok;})
+    .catch(function(e){ST._push={ok:false,nyala:false,u:u,t:Date.now(),galat:String((e&&e.message)||e)};return false;})
+    .then(function(h){_pushSibuk=null;return h;});
+  return _pushSibuk;}
+/* dimatikan / keluar: perangkat ini dicabut (permintaan berkunci dikirim sebelum kuncinya dihapus) */
+function pushLepas(){try{if(pushServer()&&pushDukung())backendTanya('push.lepas',{d:pushAlat()}).catch(function(){});}catch(e){}ST._push=null;
+  try{if(_swReg&&_swReg.pushManager)_swReg.pushManager.getSubscription().then(function(s){if(s)return s.unsubscribe();}).catch(function(){});}catch(e){}}
+/* yang belum beres per order, untuk semua jabatan. x = jabatan yang dikecualikan: PO vendor lain dipegang Event & Gudang, PO Radja PM & Finance */
+function pushTugasOrder(o){var f=+o.phase||0,G={};chkKurang(o,f).forEach(function(it){var r=PIC2ROLE[it.pic]||it.pic,x=[];if(!r)return;
+    if(it.pic==='Purchasing')x=PF_PO_LAIN.indexOf(it.k)>=0?['Project Manager','Finance']:['Event Management','Packing & Shipping','Warehouse'];
+    var k=r+'|'+x.join();if(!G[k])G[k]={r:r,x:x,n:0,i:(((PH[f]||{}).n)||'')+' · '+String(it.t||'').split(' — ')[0]};G[k].n++;});
+  return {id:o.id,ph:f,m:+o._m||0,T:Object.keys(G).map(function(k){return G[k];})};}
+var _pushSidik={},_pushT=null;
+function pushTugasBerubah(){var out=[],baru={};(ST.orders||[]).forEach(function(o){if(!o||o.deleted||o.done||o._arsip||o.status==='Cancel'||(+o.phase||0)>=PH.length)return;try{if(cloudContoh(o))return;var x=pushTugasOrder(o),h=hashTeks(JSON.stringify(x));baru[o.id]=h;if(_pushSidik[o.id]!==h)out.push(x);}catch(e){}});return {kirim:out,sidik:baru};}
+function pushTugasKirim(){if(!pushServer())return Promise.resolve(0);var B=pushTugasBerubah();if(!B.kirim.length)return Promise.resolve(0);
+  return backendTanya('push.tugas',{o:B.kirim}).then(function(d){if(d&&d.ok){Object.keys(B.sidik).forEach(function(k){_pushSidik[k]=B.sidik[k];});return B.kirim.length;}return 0;}).catch(function(){return 0;});}
+function pushNanti(){if(_pushT||!pushServer())return;_pushT=setTimeout(function(){_pushT=null;pushDaftar();pushTugasKirim();},8000);}
+try{setInterval(pushNanti,5*60000);}catch(e){}
+/* notifikasi push yang tugasnya sudah beres ditutup begitu HUB dibuka */
+function pushRapikan(){if(!pushAktif()||!_swReg||!_swReg.getNotifications)return;var D={},n=0;ingatDaftar().forEach(function(x){D[x.tag]=1;n++;});
+  _swReg.getNotifications().then(function(N){N.forEach(function(x){var t=String(x.tag||'');if(t.indexOf('rovehub-ingat-')!==0)return;var kel=/^rovehub-ingat-(baru|ringkas)$/.test(t);if(kel?!n:!D[t])x.close();});}).catch(function(){});}
+/* Panel Holding → Kesehatan sistem → Notifikasi */
+function pushStatusMuat(){return backendTanya('push.status').then(function(d){ST._pushSt=d;}).catch(function(e){ST._pushSt={ok:false,error:String((e&&e.message)||e)};}).then(function(){if(ST.user==='Holding'&&ST.view==='tasks')render();});}
+function pushRingkas(){var d=ST._pushSt,R=parseFloat(ST._rilis||'0');if(R<3.9)return '<span style="color:var(--muted)">butuh Code.gs 3.9</span>';if(!d)return '<span style="color:var(--muted)">memuat…</span>';if(!d.ok)return '<span style="color:var(--red)">'+esc(d.error||'gagal memuat')+'</span>';
+  if(!d.nyala)return '<b style="color:var(--warn)">Belum dipasang</b> · <span>jalankan pasangPengingat di Apps Script</span>';
+  var n=Object.keys(d.orang||{}).length;return '<b style="color:var(--ok)">✓</b> <span>orang yang sudah menyalakan</span> <b>'+n+'</b>'+(d.jalan?(' · <span>terakhir jalan</span> <b>'+esc(new Date(d.jalan).toLocaleString('id-ID',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))+'</b>'):'');}
+function pushKartu(){var d=ST._pushSt||{},P=d.orang||{},U=((ST.master||{}).users||[]).filter(function(x){return x&&x.aktif&&x.username;});
+  return '<div data-f="pushKartu" style="font-size:12px">'+U.map(function(x){var L=P[String(x.username).trim().toLowerCase()]||[];return '<div style="display:flex;gap:10px;padding:4px 0;border-top:1px solid var(--line)"><b style="min-width:110px">'+esc(x.nama||x.username)+'</b>'+(L.length?('<span>'+esc(L.join(', '))+'</span>'):'<span style="color:var(--warn)">belum menyalakan</span>')+'</div>';}).join('')+
+    '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost sm" data-f="pushUji" onclick="pushUji()">Kirim notifikasi uji ke perangkatku</button><button class="btn ghost sm" onclick="pushStatusMuat()">Muat ulang daftar</button></div></div>';}
+function pushUji(){var gagal=function(t){alert('Notifikasi uji belum terkirim.\n\n'+t);};
+  if(!notifBoleh()){gagal('Nyalakan dulu notifikasinya di perangkat ini (menu samping → Nyalakan notifikasi browser).');return;}
+  pushDaftar(true).then(function(ok){if(!ok){gagal((ST._push&&ST._push.galat)||'Perangkat ini tidak mendukung notifikasi.');return;}
+    return backendTanya('push.uji').then(function(d){if(d&&d.ok)alert('Terkirim ke '+d.kirim+' perangkatmu. Kalau tidak muncul dalam satu menit, cek izin notifikasi browser di Windows / HP.');else gagal((d&&d.error)||'Server menolak.');pushStatusMuat();});}).catch(function(e){gagal(String((e&&e.message)||e));});}
 
 function login(r,name,roles){ST.user=r;ST.userName=name||'';ST._roles=(roles&&roles.length)?roles.slice():[r];
   sesiSet('rovehub_user',r);sesiSet('rovehub_username',ST.userName);
@@ -13820,7 +13878,7 @@ function loginTerimaCloud(d){
     LS.setItem('rovehub_master',JSON.stringify(ST.master));try{buildCollatData();}catch(e){}}
   try{mergeOrders(d,false);simpanLokal();}catch(e){}
   try{mergeLeads(d);}catch(e){}}
-function logout(){ST.user=null;ST.userName='';ST._roles=null;kredHapus();sesiHapus('rovehub_user');sesiHapus('rovehub_username');sesiHapus('rovehub_roles');ST.cur=null;
+function logout(){pushLepas();ST.user=null;ST.userName='';ST._roles=null;kredHapus();sesiHapus('rovehub_user');sesiHapus('rovehub_username');sesiHapus('rovehub_roles');ST.cur=null;
   _tandaN=-1;perbaruiTanda();render();}
 function taskOrders(role){
   return ST.orders.filter(o=>{

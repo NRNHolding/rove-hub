@@ -44,6 +44,16 @@ self.addEventListener('fetch', function (e) {
   if (!halaman(e.request.url)) return;   /* rove-hub/preview/ dan rove-hub/app/ bukan urusan sw HUB */
   e.respondWith(buka());
 });
+/* 21 Des 2026 (patch296): notifikasi dari server — tetap masuk walau HUB / app ditutup. Isinya {j,i,tag,o,n}.
+   Sedang dilihat = tak perlu muncul (kecuali Safari / iPhone, yang mewajibkan tiap push ditampilkan). */
+self.addEventListener('push', function (e) {
+  var d = {}; try { d = e.data.json(); } catch (x) {}
+  var ua = self.navigator.userAgent || '', safari = /Safari/.test(ua) && !/Chrome|Chromium|Android/.test(ua);
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (L) {
+    if (!safari && d.tag !== 'rovehub-uji' && L.some(function (c) { return c.focused && c.visibilityState === 'visible'; })) return null;
+    return self.registration.showNotification('ROVE — ' + (d.j || 'Ada tugas yang menunggumu'), { body: d.i || '', tag: d.tag || 'rovehub-ingat-ringkas', renotify: true, requireInteraction: true, icon: 'ikon-192.png', badge: 'ikon-192.png', data: { order: d.o || '' } });
+  }).then(function () { try { if (d.n && self.navigator.setAppBadge) return self.navigator.setAppBadge(d.n); } catch (x) {} }));
+});
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
   var id = (e.notification.data && e.notification.data.order) || '';
@@ -54,6 +64,6 @@ self.addEventListener('notificationclick', function (e) {
       try { c.postMessage({ hub: 'bukaOrder', id: id }); } catch (x) {}
       if ('focus' in c) return c.focus();
     }
-    return self.clients.openWindow('./');
+    return self.clients.openWindow(id ? './?o=' + encodeURIComponent(id) : './');
   }));
 });

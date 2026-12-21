@@ -148,6 +148,10 @@ function renderApp(){var m=document.getElementById('main')||document.querySelect
   if(ST._mjAtas){ST._mjAtas=0;try{m.scrollTop=0;window.scrollTo(0,0);}catch(e){}}}
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Logbook':'Logbook','Kalkulator':'Calculator','Jawaban client':'Client replies','Laporan harian':'Daily report','Pengajuan biaya':'Expense claim','Hari ini':'Today','Buka Meja kerja':'Open My desk','Logbook kunjungan':'Visit logbook','＋ Client baru':'＋ New client','Prospek yang masih ditagih':'Leads still being chased','Lewat':'Via','Hasilnya':'Outcome','Simpan, masih dibicarakan':'Save, still talking','Jadi order':'Became an order','Tidak jadi':'Not going ahead','Catatan sebelumnya':'Earlier notes','Kalkulator harga':'Price calculator','Jumlah (pcs)':'Quantity (pcs)','Tingkat harga':'Price tier','Jadikan prospek baru':'Make a new lead','Tambah ke prospek yang ada':'Add to an existing lead','Tambah ke prospek':'Add to lead','Tambah':'Add','Ganti':'Change','Menunggu client':'Waiting for client','Catat':'Record','‹ Kembali':'‹ Back','App HP':'Phone app','Versi baru tersedia':'New version available','Versi yang sekarang tetap bisa dipakai sampai kamu update.':'You can keep using this version until you update.','Update app':'Update app','Mengunduh…':'Downloading…','Nanti':'Later','Cek update':'Check for updates','Versi':'Version','Memeriksa…':'Checking…','Sudah versi terbaru.':'You have the latest version.','Tidak bisa memeriksa. Cek internet.':'Could not check. Check your internet.','Versi baru belum siap diunduh. Coba lagi beberapa menit lagi.':'The new version is not ready to download yet. Try again in a few minutes.','Gagal mengunduh. Cek internet, lalu coba lagi. Versi sekarang tetap dipakai.':'Download failed. Check your internet and try again. The current version stays in use.'});}catch(e){}
 
+function apBukaDari(id){if(!ST.user||!mjOrder(id))return false;var P=apProfil();if(!P)return false;
+  if(P==='sales'){var x=null;try{x=mjSemua().filter(function(y){return y.o&&y.id===id;})[0];}catch(e){}ST._ap=(x&&AP_JWB.indexOf(x.f)>=0)?{a:'jwb',o:id,f:x.f}:{a:'order',o:id};ST.view='app';render();return true;}
+  var A=(AP_ORANG[P]||[]).filter(function(a){return a[0]!=='kon'&&apDaftarApp(a[0]).some(function(y){return y.id===id;});})[0];if(A){apBukaOrder(A[0],id);return true;}
+  ST._ap={a:'order',o:id};ST.view='app';render();return true;}
 /* ================= UPDATE APP (21 Des 2026) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app".
    sw.js membuka app dari versi yang terpasang di perangkat. Di sini: memeriksa versi.txt, menampilkan ajakan di beranda dan
@@ -186,10 +190,12 @@ function apVersiSehat(){try{if(typeof caches!=='undefined'&&VERSI!=='-')caches.o
   bukaProspek=function(id){if(ST._apL){apSesudahLead(id);return;}ST._ap={a:'log',l:id};ST.view='app';render();};
   /* Simpan di tahap milik orang lain (mis. Project Pricing): kembali ke daftar app-nya */
   var PS=pfSelesai;pfSelesai=function(id){var S=ST._ap||{};PS(id);if(ST.view==='app'||S.a==='d'){var o=mjOrder(id);if(S.a==='d'&&o&&(o.phase||0)===S.ph&&!ST._mj){ST._ap={a:'m',app:S.app,ok:'Tersimpan.'};render();}}};
+  /* notifikasi diklik: buka order itu di app yang memegangnya (patch296) */
+  try{navigator.serviceWorker.addEventListener('message',function(e){var d=e&&e.data;if(d&&d.hub==='bukaOrder'&&d.id)apBukaDari(d.id);});}catch(e){}
   /* sesudah login, layar selalu app; layar masuk tetap milik HUB */
   var R0=render;
   render=function(){if(!ST.user){document.body.classList.remove('mjOn','mjPenuh','apMode');var h=R0.apply(this,arguments);apVersiPasang();return h;}
     ST.view='app';ST.cur=null;document.body.classList.add('mjOn','mjPenuh','apMode');renderApp();apVersiPasang();};
-  try{if(ST.user){ST.view='app';render();}}catch(e){console.warn('app',e);}
+  try{if(ST.user){var c0=ST.cur;ST.view='app';if(!c0||!apBukaDari(c0))render();}}catch(e){console.warn('app',e);}
   try{apVersiSehat();apVersiCek();}catch(e){}
 })();
