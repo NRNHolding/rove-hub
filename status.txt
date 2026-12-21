@@ -1,1 +1,1 @@
-proses|Sample sesudah PO turun
+proses|Sample sesudah PO + tombol Update app di HUB
