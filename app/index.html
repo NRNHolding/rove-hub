@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261221-184258';
+const VERSI='20261221-190724';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -9161,6 +9161,15 @@ function jasaLiveSendiri(o){
   var L=[];try{L=liveList(o.liveSvc);}catch(e){}
   var adaBaris=function(n){return (((o.pricing||{}).lines)||[]).some(function(l){return l.jasa==='Live service'&&namaJasaBaris(l)===n;});};
   return L.filter(function(n){return !adaBaris(n);});}
+/* patch310 (21 Des): add-on yang masih dipesan tapi baris biayanya sudah dihapus dari tabel. Harga jualnya tetap wajib (jasaTanpaHarga), dulu
+   kotaknya tak ada di layar mana pun sehingga order macet di Project Pricing. */
+function jasaTanpaBaris(o){var N={};(((o.pricing||{}).lines)||[]).forEach(function(l){if(l)N[namaJasaBaris(l)]=1;});
+  return liveList(o.svc).filter(function(n){return !N[n];});}
+function jasaJualPcsSet(id,nama,v){
+  var o=ST.orders.find(function(x){return x.id===id;});if(!o)return;
+  var h=Math.max(0,moneyVal(v)),plat=+(((o.jasaHarga||{})[nama]||{}).fix)||0;if(!o.jasaHarga)o.jasaHarga={};
+  if(h>0||plat>0)o.jasaHarga[nama]={fix:plat,harga:h};else delete o.jasaHarga[nama];
+  logHist(o,'Harga jual '+nama+' untuk order ini: '+(h>0?(fmt0(h)+'/pcs'):'kembali ke master'));o._m=Date.now();save();render();}
 /* Ketikan di blok itu = harga jual live service untuk order ini. Satuannya
    mengikuti harga yang berlaku sekarang: master per pcs → per pcs, selain
    itu sekali per event. Kosong = kembali ke harga standar master. */
@@ -9727,7 +9736,8 @@ function hargaOpsiTabel(o,s,baca){
   var m=((oc.pricing||{}).margin||0)/100;
   var L=(((oc.pricing||{}).lines)||[]).map(function(l,i){return {l:l,i:i};}).filter(function(x){return (x.l.qty||0)>0;});
   var S=[];try{S=jasaLiveSendiri(oc);}catch(e){}
-  if(!L.length&&!S.length)return '<div style="color:var(--muted);font-size:11px">Belum ada baris pricing.</div>';
+  var SB=[];try{SB=jasaTanpaBaris(oc);}catch(e){}
+  if(!L.length&&!S.length&&!SB.length)return '<div style="color:var(--muted);font-size:11px">Belum ada baris pricing.</div>';
   var H=function(f,k,i){
     if(utama){if(f==='qtyPO')return 'spareSet(\''+o.id+'\','+i+',this.value)';return 'profitSet(\''+o.id+'\','+i+',\''+f+'\',this.value)';}
     return 'opsiSet('+jsArg(o.id)+','+jsArg(opId)+','+jsArg(f)+','+jsArg(k)+',this.value)';};
@@ -9784,6 +9794,11 @@ function hargaOpsiTabel(o,s,baca){
       '<td data-l="Total profit" class="num" style="font-weight:800;color:'+profitWarna(pctL)+'">'+fmt0(untung)+'</td>'+
       '<td data-l="Profit %" class="num" style="font-weight:800;color:'+profitWarna(pctL)+'">'+pctL+'%</td>'+
       (edit?'<td></td>':'')+'</tr>';}).join('');
+  var rowsSisa=SB.map(function(nm){var Hh=jasaHargaOrder(o,nm),q=jasaQtyOrder(oc,nm),jual=+Hh.perPc||0,om=jual*q+(+Hh.fix||0),kosong='<td class="num">—</td>';n++;tKotor+=om;tBersih+=om;tProfit+=om;
+    return '<tr data-f="jualJasaSisa"><td class="num">'+n+'</td><td><b>'+esc(nm)+'</b><div class="kecil" style="color:var(--warn);font-weight:700">biaya vendornya tidak tercatat, barisnya sudah dihapus</div></td>'+kosong+
+      '<td data-l="HPP/pcs" class="num">—</td><td data-l="Qty client" class="num">'+q+'</td><td data-l="Margin %" class="num">—</td>'+
+      '<td data-l="Harga jual kotor/pcs" class="num">'+((edit&&utama)?('<input class="pin n money" inputmode="numeric" style="width:110px" data-f="jualJasa_s_'+esc(nm)+'" value="'+moneyInp(jual)+'" placeholder="Rp 0" onchange="jasaJualPcsSet('+jsArg(o.id)+','+jsArg(nm)+',this.value)">'):('<b>'+fmt0(jual)+'</b>'))+((+Hh.fix||0)>0?('<div class="kecil">+ plat '+fmt0(Hh.fix)+' /order</div>'):'')+'</td>'+
+      '<td data-l="Diskon/pcs"><span style="color:var(--muted)">—</span></td><td data-l="Harga jual bersih/pcs" class="num"><b>'+fmt0(jual)+'</b></td>'+kosong+'<td data-l="Total profit" class="num">'+fmt0(om)+'</td>'+kosong+(edit?'<td></td>':'')+'</tr>';}).join('');
   var untungLive=jualLive-liveHppTotal(o);
   tKotor+=jualLive;tBersih+=jualLive;tProfit+=untungLive;
   var pctT=tBersih>0?Math.round(tProfit/tBersih*100):0,pk=function(v){return tBersih>0?(Math.round(v/tBersih*100)+'%'):'—';};
@@ -9792,7 +9807,7 @@ function hargaOpsiTabel(o,s,baca){
   return '<div class="xscroll"><table class="rtable mstack hj" data-f="tabelOpsi_'+esc(opId)+'"><thead><tr>'+
     '<th style="width:26px">No</th><th style="min-width:140px">Item</th><th class="num" style="width:70px">Qty vendor</th><th class="num" style="width:110px">HPP/pcs</th><th class="num" style="width:62px">Qty client</th><th class="num" style="width:64px">Margin %</th>'+
     '<th class="num" style="width:112px">Harga jual kotor/pcs</th><th style="width:132px">Diskon/pcs</th><th class="num" style="width:96px">Harga jual bersih/pcs</th><th class="num" style="width:92px">Profit/pcs</th><th class="num" style="width:104px">Total profit</th><th class="num" style="width:60px">Profit %</th>'+
-    (edit?'<th style="width:30px"></th>':'')+'</tr></thead><tbody>'+rows+rowsLive+'</tbody><tfoot>'+foot+'</tfoot></table></div>';}
+    (edit?'<th style="width:30px"></th>':'')+'</tr></thead><tbody>'+rows+rowsLive+rowsSisa+'</tbody><tfoot>'+foot+'</tfoot></table></div>';}
 function hargaOpsiBlok(o,s,baca){
   var oc=s.klon,utama=!!s.utama,opId=utama?'utama':s.op.id,T=orderTotals(oc),P=profitTotals(oc),edit=!baca;
   var judul=edit?('<input class="pin" style="width:250px;font-weight:800;font-size:12px" value="'+esc(s.nama)+'" title="nama opsi ini di quotation" onchange="opsiSet('+jsArg(o.id)+','+jsArg(opId)+',\'nama\',\'\',this.value)">'):('<b style="font-size:12.5px;color:var(--brand)">'+esc(s.nama)+'</b>');
@@ -14284,6 +14299,8 @@ function mjHarga(o){var id=jsArg(o.id),m=((o.pricing||{}).margin||0)/100,P=profi
   /* patch306: live service tim sendiri tak punya baris vendor; dulu harganya hanya bisa diisi di HUB lengkap */
   R+=jasaLiveSendiri(o).map(function(nm){var H=jasaHargaOrder(o,nm),pcs=(+H.perPc||0)>0&&!((+H.fix||0)>0),jl=pcs?(+H.perPc||0):(+H.fix||0);
     return '<div class="mj-hg">'+mjFoto({o:{pricing:{lines:[]}},n:nm},'kc')+'<div><b>'+esc(nm)+'</b><small>live service, dikerjakan tim sendiri · '+(pcs?'per pcs':'per event')+'</small></div><span></span><input class="mj-rp" inputmode="numeric" data-f="jualLive_'+esc(nm)+'" aria-label="harga jual '+esc(nm)+'" placeholder="Rp 0" value="'+moneyInp(jl)+'" onchange="jasaJualLiveSet('+id+','+jsArg(nm)+',this.value)"></div>';}).join('');
+  R+=jasaTanpaBaris(o).map(function(nm){var H=jasaHargaOrder(o,nm);
+    return '<div class="mj-hg">'+mjFoto({o:{pricing:{lines:[]}},n:nm},'kc')+'<div><b>'+esc(nm)+'</b><small>per pcs · '+jasaQtyOrder(o,nm)+' pcs · biaya vendornya tidak tercatat</small></div><span></span><input class="mj-rp" inputmode="numeric" data-f="jualJasa_s_'+esc(nm)+'" aria-label="harga jual '+esc(nm)+'" placeholder="Rp 0" value="'+moneyInp(+H.perPc||0)+'" onchange="jasaJualPcsSet('+id+','+jsArg(nm)+',this.value)"></div>';}).join('');
   return '<div class="lb">'+R+'<div class="mj-tt"><span>Total <b>'+fmt0(T.grand)+'</b></span><span>Profit <b style="color:'+(P.pct<DIR_MARGIN_TIPIS?'var(--mjw)':'inherit')+'">'+fmt0(P.profit)+' · '+P.pct+'%</b></span></div>'+
       (P.pct<DIR_MARGIN_TIPIS?'<p class="mj-wn">Profit di bawah '+DIR_MARGIN_TIPIS+'%. Tetap bisa lanjut, tapi '+esc(mjOrang('Direktur'))+' wajib menulis alasan saat menyetujui.</p>':'')+'</div>'+
     mjIsi('Diskon total (Rp)',D.discType==='pct'?'':moneyInp(+D.disc||0),'diskonOrderSet('+id+',\'disc\',this.value)',{uang:1,df:'mjDisc',ph:D.discType==='pct'?((+D.disc||0)+'% (diatur di HUB)'):'Rp 0'})+
