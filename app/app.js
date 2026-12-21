@@ -19,11 +19,11 @@ function apKepala(judul,kembali){return '<div class="ap-top">'+(kembali?('<butto
 /* ---------- beranda ---------- */
 function apHomeSales(){var A=[];try{A=mjSemua().filter(function(x){return x.kel==='kerja'||x.kel==='client';});}catch(e){}
   var buka=function(x){if(x.l)return 'apKe(\'log\','+'{l:'+jsArg(x.id)+'})';if(x.o&&AP_JWB.indexOf(x.f)>=0)return 'apKe(\'jwb\',{o:'+jsArg(x.id)+',f:'+jsArg(x.f)+'})';return 'apKe(\'order\',{o:'+jsArg(x.id)+'})';};
-  return apKepala('Rove')+'<div class="ap-isi"><p class="mj-m">'+esc(mjSapa())+' · Sales</p>'+(ST.user==='Holding'?'':notifAjakBlok())+'<div class="ap-grid">'+AP_SALES.map(function(a){return apTombol(a[0],a[2],a[3],a[1],'apKe(\''+a[0]+'\')');}).join('')+
-    apTombol('lap','H','#8a8f9c','Laporan harian','',1)+apTombol('biaya','B','#8a8f9c','Pengajuan biaya','',1)+'</div>'+
+  return apKepala('Rove')+'<div class="ap-isi"><p class="mj-m">'+esc(mjSapa())+' · Sales</p>'+(ST.user==='Holding'?'':notifAjakBlok())+lhAjak()+'<div class="ap-grid">'+AP_SALES.map(function(a){return apTombol(a[0],a[2],a[3],a[1],'apKe(\''+a[0]+'\')');}).join('')+
+    apTombol('lap','H','#19713f','Laporan harian','lhBuka()')+apTombol('biaya','B','#8a8f9c','Pengajuan biaya','',1)+'</div>'+
     '<div class="mj-kt"><h3>Hari ini</h3>'+(A.length?A.slice(0,6).map(function(x){return '<div class="mj-b">'+mjFoto(x,'kc')+'<div><button type="button" class="mj-n" onclick="'+buka(x)+'">'+esc(x.n)+'</button>'+(x.tg?('<span class="mj-tg">'+esc(x.tg)+'</span>'):'')+'<small>'+esc(x.t)+'</small></div></div>';}).join(''):'<p class="mj-m">Tidak ada yang menunggumu.</p>')+'</div>'+
     '<div class="mj-ak"><a class="mj-t2" data-f="apHub" href="../" style="text-align:center;text-decoration:none">Buka HUB lengkap</a>'+(ST.user==='Sales'?'<button type="button" class="mj-t2" onclick="logout()">Keluar</button>':'')+'</div>'+
-    '<p class="mj-m" style="font-size:13.5px">Laporan harian dan pengajuan biaya menyusul untuk semua orang.</p>'+apVersiKaki()+'</div>';}
+    '<p class="mj-m" style="font-size:13.5px">Pengajuan biaya menyusul untuk semua orang.</p>'+apVersiKaki()+'</div>';}
 /* ---------- logbook ---------- */
 function apLeadAktif(){var q=String((ST._ap||{}).cari||'').toLowerCase();return leadsHidup().filter(function(l){return leadAktif(l)&&(!q||[l.nama,l.kontak,l.produk].join(' ').toLowerCase().indexOf(q)>=0);}).sort(function(a,b){return leadDiam(b)-leadDiam(a);});}
 function apBaru(lanjut){ST._apL=lanjut||{a:'log'};leadAdd();}
@@ -115,6 +115,8 @@ function apDr(){var S=ST._ap||{},a=AP_ORANG.dr.filter(function(x){return x[0]===
   else{var D=drData(),X=drKartu(D);h=a[0]==='ord'?X.order.split('pfBuka(').join('apDrOrder('):a[0]==='byr'?(D.bayar.length?('<div class="mj-hub">'+bayarAjuDirekturBlok()+'</div>'):''):(X.dp+X.tbh+X.vip+X.beli+X.gab);
     if(!h)h='<div class="mj-kt"><p class="mj-m">Tidak ada yang menunggu di sini.</p></div>';}
   return apKepala(a[1],'apKe(\'home\')')+'<div class="ap-isi">'+(S.ok?('<p class="ap-ok">'+esc(S.ok)+'</p>'):'')+'<p class="mj-m">'+esc(a[4])+'</p>'+apHubkan(h)+'</div>';}
+/* patch305: layar laporan sama dengan di HUB; Holding yang melihat app orang lain mendapat laporan timnya */
+function apLapor(){return apKepala('Laporan harian','apKe(\'home\')')+'<div class="ap-isi">'+(timBoleh()?('<div class="tim">'+(apHubkan(lhTim()).replace('<h2>Laporan harian</h2>','')||'<p>Laporan harian butuh sambungan ke server. Coba muat ulang.</p>')+'</div>'):lhHtml().replace('<h1>Laporan harian</h1>',''))+'</div>';}
 function apDrOrder(id){apBukaOrder('ord',id);}
 const AP_NAMA={sales:'Sales',pf:'PM & Finance',ep:'Event, Packing & Gudang',cm:'Creative & Marketing',dr:'Direktur'};
 /* profil app: Holding memilih; yang lain dari jabatannya */
@@ -132,9 +134,9 @@ function apHome(){var P=apProfil();if(P==='dr')return apDrHome();if(P==='sales')
   var buka=function(x){var id='';A.forEach(function(a){if(!id&&apDaftarApp(a[0]).some(function(y){return y.id===x.id;}))id=a[0];});return id?('apBukaOrder('+jsArg(id)+','+jsArg(x.id)+')'):('apKe(\'order\',{o:'+jsArg(x.id)+'})');};
   var samping='';try{samping=P==='pf'?pfUangKartu():P==='ep'?pfGudangKartu():'';}catch(e){}
   samping=samping.replace(/<button type="button" class="mj-a" onclick="mjKe\([^"]*\)">[^<]*<\/button>/g,'');
-  return apKepala('Rove')+'<div class="ap-isi">'+apProfilChip()+'<p class="mj-m">'+esc(pfSapa())+' · '+esc(AP_NAMA[P]||'')+'</p>'+(ST.user==='Holding'?'':notifAjakBlok())+
+  return apKepala('Rove')+'<div class="ap-isi">'+apProfilChip()+'<p class="mj-m">'+esc(pfSapa())+' · '+esc(AP_NAMA[P]||'')+'</p>'+(ST.user==='Holding'?'':notifAjakBlok())+lhAjak()+
     '<div class="ap-grid">'+A.map(function(a){var n=a[0]==='kon'?0:apDaftarApp(a[0]).length;return apTombol(a[0],a[2],a[3],a[1]+(n?(' ('+n+')'):''),'apKe('+jsArg(a[0]==='kon'?'kon':'m')+','+(a[0]==='kon'?'{}':'{app:'+jsArg(a[0])+'}')+')');}).join('')+
-      apTombol('lap','H','#8a8f9c','Laporan harian','',1)+apTombol('biaya','B','#8a8f9c','Pengajuan biaya','',1)+'</div>'+
+      apTombol('lap','H','#19713f','Laporan harian','lhBuka()')+apTombol('biaya','B','#8a8f9c','Pengajuan biaya','',1)+'</div>'+
     '<div class="mj-kt"><h3>Hari ini</h3>'+(K.length?K.slice(0,6).map(function(x){return '<div class="mj-b">'+mjFoto(x,'kc')+'<div><button type="button" class="mj-n" onclick="'+buka(x)+'">'+esc(x.n)+'</button>'+pfTopiH(x.h)+(x.tg?('<span class="mj-tg">'+esc(x.tg)+'</span>'):'')+'<small>'+esc(x.t)+'</small></div></div>';}).join(''):'<p class="mj-m">Tidak ada yang menunggumu.</p>')+'</div>'+
     samping+'<div class="mj-ak"><a class="mj-t2" data-f="apHub" href="../" style="text-align:center;text-decoration:none">Buka HUB lengkap</a>'+(ST.user!=='Holding'?'<button type="button" class="mj-t2" onclick="logout()">Keluar</button>':'')+'</div>'+apVersiKaki()+'</div>';}
 function apListApp(){var S=ST._ap||{},P=apProfil();if(P==='dr')return apDr();var A=(AP_ORANG[P]||[]).filter(function(x){return x[0]===S.app;})[0];if(!A)return apHome();var L=apDaftarApp(A[0]);
@@ -161,7 +163,7 @@ function apKon(){var S=ST._ap||{},T=[],D=[];try{T=konTugasDaftar();D=pfKontenDek
 function renderApp(){var m=document.getElementById('main')||document.querySelector('#main');if(!m)return;
   if(!apBoleh()){m.innerHTML='<div class="mejaS apS">'+apKepala('Rove')+'<div class="ap-isi"><div class="mj-kt"><h3>App untuk jabatanmu belum ada</h3><p class="mj-m">Sementara itu, pakai HUB lengkap.</p><a class="mj-t1" href="../" style="text-align:center;text-decoration:none">Buka HUB lengkap</a><button type="button" class="mj-t2" onclick="logout()">Keluar</button></div></div></div>';return;}
   var S=ST._ap||(ST._ap={a:'home'}),h='';
-  try{h=S.a==='log'?apLog():S.a==='kal'?apKal():S.a==='jwb'?apJwb():S.a==='order'?apOrder():S.a==='m'?apListApp():S.a==='d'?apDetail():S.a==='kon'?apKon():S.a==='dr'?apDr():apHome();}
+  try{h=S.a==='log'?apLog():S.a==='kal'?apKal():S.a==='jwb'?apJwb():S.a==='order'?apOrder():S.a==='m'?apListApp():S.a==='d'?apDetail():S.a==='kon'?apKon():S.a==='dr'?apDr():S.a==='lapor'?apLapor():apHome();}
   catch(e){console.warn('app',e);h=apKepala('Rove','apKe(\'home\')')+'<div class="ap-isi"><div class="mj-kt"><h3>Bagian ini gagal ditampilkan</h3><p class="mj-m">'+esc(e.message||e)+'</p><button type="button" class="mj-t2" onclick="mjKe(\'kerja\')">Buka Meja kerja</button></div></div>';}
   if(S.ok&&S.a==='log'&&!S.l){h=h.replace('<div class="ap-isi">','<div class="ap-isi"><p class="ap-ok">'+esc(S.ok)+(S.hub?' <a href="../">Buka HUB</a>':'')+'</p>');}
   m.innerHTML='<div class="mejaS apS">'+h+'</div>';
@@ -211,12 +213,13 @@ function apVersiSehat(){try{if(typeof caches!=='undefined'&&VERSI!=='-')caches.o
   /* Simpan di tahap milik orang lain (mis. Project Pricing): kembali ke daftar app-nya */
   var PS=pfSelesai;pfSelesai=function(id){var S=ST._ap||{};PS(id);if(ST.view==='app'||S.a==='d'){var o=mjOrder(id);if(S.a==='d'&&o&&(o.phase||0)===S.ph&&!ST._mj){ST._ap={a:'m',app:S.app,ok:'Tersimpan.'};render();}}};
   drBuka=function(){if(ST.user==='Holding')ST._apSiapa='dr';apKe('home');};
+  lhBuka=function(){apKe('lapor');};
   /* notifikasi diklik: buka order itu di app yang memegangnya (patch296) */
   try{navigator.serviceWorker.addEventListener('message',function(e){var d=e&&e.data;if(d&&d.hub==='bukaOrder'&&d.id)apBukaDari(d.id);});}catch(e){}
   /* sesudah login, layar selalu app; layar masuk tetap milik HUB */
   var R0=render;
   render=function(){if(!ST.user){document.body.classList.remove('mjOn','mjPenuh','apMode');var h=R0.apply(this,arguments);apVersiPasang();return h;}
     ST.view='app';ST.cur=null;document.body.classList.add('mjOn','mjPenuh','apMode');renderApp();apVersiPasang();try{tjPasang();}catch(e){}};
-  try{if(ST.user){var c0=ST.cur;ST.view='app';if(!c0||!apBukaDari(c0))render();}}catch(e){console.warn('app',e);}
+  try{if(ST.user){var c0=ST.cur;if(ST._mjP==='lapor'){ST._mjP='kerja';ST._ap={a:'lapor'};}ST.view='app';if(!c0||!apBukaDari(c0))render();}}catch(e){console.warn('app',e);}
   try{apVersiSehat();apVersiCek();}catch(e){}
 })();

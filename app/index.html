@@ -40,6 +40,7 @@
   #tjBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:44;display:flex;align-items:center;gap:14px;width:min(768px,calc(100vw - 24px));margin:0;background:#13213b;color:#fff;border-radius:14px;padding:11px 12px 11px 18px;box-shadow:0 8px 24px rgba(19,33,59,.26);box-sizing:border-box}#tjBar span{flex:1;min-width:0}#tjBar small{display:block;color:#c6cde3;font-size:12.5px}#tjBar b{font-size:15px;display:block;line-height:1.35}#tjBar button{border:0;background:#fff;color:#13213b;border-radius:10px;padding:11px 16px;font:700 14.5px system-ui,sans-serif;cursor:pointer;flex:none}
   @media(min-width:821px){body:not(.mjPenuh):not(.apMode) #tjBar{left:calc(50% + 125px);width:min(768px,calc(100vw - 290px))}}body.hpC:not(.mjPenuh):not(.apMode) #tjBar{bottom:calc(70px + env(safe-area-inset-bottom))}body:has(#versiBar) #tjBar{display:none}.mejaS:has(~#tjBar){padding-bottom:96px}@media print{#tjBar,.tj-tanda{display:none}}
   .tim-tab{display:inline-flex;gap:4px;background:#e4e6f7;border-radius:12px;padding:4px;margin:0 0 16px}.tim-tab button{border:0;background:none;border-radius:9px;padding:9px 16px;font:600 14px system-ui,sans-serif;color:#46507a;cursor:pointer}.tim-tab button[aria-pressed=true]{background:#fff;color:#13213b;box-shadow:0 1px 4px rgba(19,33,59,.14)}
+  .lh-l{list-style:none;margin:8px 0 0;padding:0}.lh-l li{border-top:1px solid #e6e9f6;padding:9px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;overflow-wrap:anywhere}.lh-l li>span:last-child{grid-column:1/-1;color:#46507a}.lh-ok,.lh-no{border-radius:12px;padding:11px 14px;margin:12px 0}.lh-ok{background:#e3f4ea;color:#19713f}.lh-no{background:#fdeaea;color:#9b1c1c}.lh-k{background:#fff1d9;color:#7a4200;border-radius:10px;padding:9px 12px;margin:10px 0;overflow-wrap:anywhere}.lh-k b{display:block;font-size:13px}.lh-k span{white-space:pre-line}.lh-o{margin:8px 0;color:#46507a}.lh-t{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 12px}.lh-t select{min-height:42px;border:1px solid #cfd5ec;border-radius:10px;background:#fff;color:#13213b;padding:0 10px;font:inherit}.lh-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tim-o details summary{cursor:pointer;color:#4b49dc;font-weight:600;padding:6px 0}.tim .lh-b{color:#8a4b00;font-weight:600}.mejaS #lhK{width:100%;min-height:110px}
   .tim{color:#13213b;font-size:14px;line-height:1.5}.tim h1{font-size:25px;margin:0}.tim h2,.mejaS .tim h2{font:700 17px/1.4 system-ui,sans-serif;margin:26px 0 12px}.tim small{color:#5b6784;font-size:12.5px}.tim-s{margin:6px 0 16px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:baseline;color:#46507a}.tim-s b{font-size:20px;color:#13213b}.tim-s span{margin-right:16px}
   .tim-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:14px;align-items:start}.tim-o,.tim-t{background:#fff;border:1px solid #dfe3f3;border-radius:14px;padding:16px}.tim-o h3{display:flex;justify-content:space-between;align-items:baseline;font-size:17px;margin:0}.tim-o h3 b{font-size:22px}.tim-o ul{list-style:none;margin:10px 0 0;padding:0}.tim-o li{border-top:1px solid #eceef8;padding:8px 0;display:grid;grid-template-columns:1fr auto;gap:0 10px}.tim-o li>span:last-child{grid-column:1/-1;color:#46507a}.tim-o p{margin:8px 0 0;color:#5b6784}
   .tim button:not(.btn){font-family:inherit}.tim-o li button,.tim-r button{border:0;background:none;padding:0;font:inherit;font-weight:700;color:#13213b;text-align:left;cursor:pointer}.tim-o li button:hover,.tim-r button:hover{text-decoration:underline}
@@ -1217,7 +1218,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261221-140149';
+const VERSI='20261221-143606';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -13714,7 +13715,7 @@ var _swReg=null;
 function swDaftar(){
   try{if(typeof navigator==='undefined'||!navigator.serviceWorker||typeof location==='undefined'||!/^https:$/.test(location.protocol))return;
     navigator.serviceWorker.register('sw.js').then(function(r){_swReg=r;}).catch(function(){});
-    navigator.serviceWorker.addEventListener('message',function(e){var d=e&&e.data;if(d&&d.hub==='tiba'){pushTiba(d);return;}if(d&&d.hub==='bukaTim'){try{timBuka();}catch(x){}return;}if(d&&d.hub==='bukaPutus'){try{drBuka();}catch(x){}return;}if(d&&d.hub==='bukaOrder'&&d.id){try{openOrder(d.id);}catch(x){}}});}catch(e){}}
+    navigator.serviceWorker.addEventListener('message',function(e){var d=e&&e.data;if(d&&d.hub==='tiba'){pushTiba(d);return;}if(d&&d.hub==='bukaTim'){try{timBuka();}catch(x){}return;}if(d&&d.hub==='bukaLapor'){try{lhBuka();}catch(x){}return;}if(d&&d.hub==='bukaPutus'){try{drBuka();}catch(x){}return;}if(d&&d.hub==='bukaOrder'&&d.id){try{openOrder(d.id);}catch(x){}}});}catch(e){}}
 function hubNotif(judul,opsi,klikId){
   opsi=opsi||{};opsi.icon=opsi.icon||'ikon-192.png';opsi.badge=opsi.badge||'ikon-192.png';opsi.data={order:klikId||''};
   try{if(_swReg&&_swReg.showNotification){_swReg.showNotification(judul,opsi).catch(function(){});return true;}}catch(e){}
@@ -13794,6 +13795,8 @@ function ingatDaftar(){var out=[];if(!ST.user||ST.user==='Holding')return out;
   var M=tugasKunciDari(L);Object.keys(M).forEach(function(k){var x=M[k],o=x.o,g=gjGet(o);
     if(g&&myRoles().indexOf(g.r)>=0){if(gjLagi(o))return;var n=gjHari(g);out.push({tag:'rovehub-ingat-o-'+k,judul:(o.customer||'Order')+': '+g.j,isi:(n?('Sudah '+n+' hari. '):'')+g.i,klik:o.id,m:+o._m||0});return;}   // patch297
     out.push({tag:'rovehub-ingat-o-'+k,judul:(o.customer||'Order')+' menunggumu',isi:(((PH[x.fase]||{}).n)||'')+' · '+x.n+' hal belum beres'+(x.it?(': '+chkT(x.it).split(' — ')[0]):''),klik:o.id,m:+o._m||0});});
+  (ST.orders||[]).forEach(function(o){var k=o.id+':'+(o.phase||0);if(o.deleted||o.done||o._arsip||o.status==='Cancel'||M[k])return;var z=null,R=myRoles();try{z=tinggalSelesai(o);}catch(e){}   /* patch305 */
+    if(z&&R.indexOf(z.r)>=0&&!z.x.some(function(j){return R.indexOf(j)>=0;}))out.push({tag:'rovehub-ingat-o-'+k,judul:(o.customer||'Order')+' menunggumu',isi:z.i,klik:o.id,m:+o._m||0});});
   if(myRoles().indexOf('Direktur Utama')>=0){try{drPutusan().forEach(function(x){out.push({tag:'rovehub-ingat-p-'+x.k,judul:x.j,isi:x.i,klik:'',m:0});});}catch(e){}}   // patch301
   if(myRoles().indexOf('Sales')>=0)leadsHidup().forEach(function(l){if(!leadAktif(l))return;var n=leadDiam(l);if(n<1)return;
     out.push({tag:'rovehub-ingat-l-'+l.id,judul:'Follow-up '+(l.nama||'prospek'),isi:'Belum ada kabar '+n+' hari. Catat hasil follow-up-nya.',klik:'',m:+l._m||0});});
@@ -13946,7 +13949,7 @@ function timHtml(){var D=timData(),n=D.order.length;
     return '<section class="tim-t"><h3>'+esc(t[0])+' <span>'+L.length+'</span></h3>'+L.map(function(x){return '<div class="tim-r"><div><button type="button" onclick="openOrder('+jsArg(x.o.id)+')">'+esc(x.o.customer||'Order')+'</button><small>'+esc([String(x.o.product||'').slice(0,60),x.o.qty?(x.o.qty+' pcs'):''].filter(Boolean).join(', '))+'</small></div>'+
       '<div><span>'+esc((PH[x.f]||{}).n||'')+'</span><small>'+(x.f+1)+' / '+PH.length+'</small></div><div><span>'+esc(x.t)+'</span>'+(x.fu?('<small>'+esc(x.fu.t+' '+x.fu.by+': '+x.fu.txt)+'</small>'):'')+'</div><div>'+esc(x.siapa.join(', '))+'</div><div>'+timLama(x.h)+'</div></div>';}).join('')+'</section>';}).join('');
   return '<div class="tim" data-f="timHalaman"><h1>Pekerjaan tim</h1><p class="tim-s"><b>'+n+'</b> <span>order berjalan</span><b>'+D.lama+'</b> <span>menunggu 3 hari atau lebih</span><b>'+D.maju+'</b> <span>pindah tahap sejak kemarin</span></p>'+(ST.user==='Holding'?notifAjakBlok():'')+
-    '<h2>Siapa mengerjakan apa</h2><div class="tim-g">'+(orang||'<p>Belum ada akun tim di Master User.</p>')+'</div><h2>Order sudah sampai mana</h2>'+(n?('<div class="tim-r tim-k"><div>Client</div><div>Tahap</div><div>Yang ditunggu</div><div>Dipegang</div><div>Lama</div></div>'+tahap):'<p>Belum ada order berjalan.</p>')+'</div>';}
+    lhTim()+'<h2>Siapa mengerjakan apa</h2><div class="tim-g">'+(orang||'<p>Belum ada akun tim di Master User.</p>')+'</div><h2>Order sudah sampai mana</h2>'+(n?('<div class="tim-r tim-k"><div>Client</div><div>Tahap</div><div>Yang ditunggu</div><div>Dipegang</div><div>Lama</div></div>'+tahap):'<p>Belum ada order berjalan.</p>')+'</div>';}
 function timBoleh(){return ST.user==='Holding'||ST.user==='Direktur Utama';}
 function timTab(){if(!timBoleh())return '';var a=!!ST._ringTim;return '<div class="tim-tab" role="group" aria-label="Bagian ringkasan">'+[['0','Angka',!a],['1','Pekerjaan tim',a]].map(function(x){return '<button type="button" data-f="timTab_'+x[0]+'" aria-pressed="'+x[2]+'" onclick="ST._ringTim='+x[0]+';render()">'+x[1]+'</button>';}).join('')+'</div>';}
 function timBuka(){if(!timBoleh())return;ST._ringTim=1;ST.cur=null;ST.view='dash';render();}
@@ -13973,7 +13976,7 @@ function pushDaftar(paksa){if(!pushServer()||!pushDukung()||!notifBoleh()||Notif
   _pushSibuk=navigator.serviceWorker.ready.then(function(reg){_swReg=reg;return backendTanya('push.kunci').then(function(k){if(!k||!k.ok||!k.kunci)throw new Error((k&&k.error)||'server belum siap');
       return reg.pushManager.getSubscription().then(function(s){if(s&&s.options&&s.options.applicationServerKey&&pushB64(s.options.applicationServerKey)!==k.kunci)return s.unsubscribe().then(function(){return null;});return s;})
         .then(function(s){return s||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushByte(k.kunci)});})
-        .then(function(s){return backendTanya('push.daftar',{d:pushAlat(),e:s.endpoint,p:pushB64(s.getKey('p256dh')),a:pushB64(s.getKey('auth')),ua:pushNamaAlat()});});});})
+        .then(function(s){return backendTanya('push.daftar',{d:pushAlat(),e:s.endpoint,p:pushB64(s.getKey('p256dh')),a:pushB64(s.getKey('auth')),ua:pushNamaAlat(),lh:1});});});})
     .then(function(d){ST._push={ok:!!(d&&d.ok),nyala:!!(d&&d.nyala),u:u,t:Date.now(),galat:(d&&d.error)||''};return ST._push.ok;})
     .catch(function(e){ST._push={ok:false,nyala:false,u:u,t:Date.now(),galat:String((e&&e.message)||e)};return false;})
     .then(function(h){_pushSibuk=null;return h;});
@@ -13982,9 +13985,12 @@ function pushDaftar(paksa){if(!pushServer()||!pushDukung()||!notifBoleh()||Notif
 function pushLepas(){try{if(pushServer()&&pushDukung())backendTanya('push.lepas',{d:pushAlat()}).catch(function(){});}catch(e){}ST._push=null;
   try{if(_swReg&&_swReg.pushManager)_swReg.pushManager.getSubscription().then(function(s){if(s)return s.unsubscribe();}).catch(function(){});}catch(e){}}
 /* yang belum beres per order, untuk semua jabatan. x = jabatan yang dikecualikan: PO vendor lain dipegang Event & Gudang, PO Radja PM & Finance */
+function tinggalSelesai(o){var f=+o.phase||0,ph=PH[f];if(!ph||chkKurang(o,f).length)return null;var r=PIC2ROLE[ph.pic]||ph.pic;return r?{r:r,x:ph.pic==='Purchasing'?['Event Management','Packing & Shipping','Warehouse']:[],n:1,i:ph.n+' · Isian lengkap, tinggal tekan Selesai'}:null;}
 function pushTugasOrder(o){var f=+o.phase||0,G={};chkKurang(o,f).forEach(function(it){var r=PIC2ROLE[it.pic]||it.pic,x=[];if(!r)return;
     if(it.pic==='Purchasing')x=PF_PO_LAIN.indexOf(it.k)>=0?['Project Manager','Finance']:['Event Management','Packing & Shipping','Warehouse'];
     var k=r+'|'+x.join();if(!G[k])G[k]={r:r,x:x,n:0,i:(((PH[f]||{}).n)||'')+' · '+String(it.t||'').split(' — ')[0]};G[k].n++;});
+  /* patch305: isian lengkap tapi belum ditekan Selesai = tetap tugas pemegang tahapnya; dulu tak ditagih ke siapa pun */
+  if(!Object.keys(G).length){var z=tinggalSelesai(o);if(z)G.z=z;}
   var x={id:o.id,ph:f,m:+o._m||0,s:gjTgl(o._faseSejak),T:Object.keys(G).map(function(k){return G[k];})},g=gjGet(o);if(g)x.g={r:g.r,j:g.j,i:g.i,s:g.s,l:((o.fu||{}).ph===f&&+(o.fu||{}).lagi)||0};
   return x;}
 var _pushSidik={},_pushT=null;
@@ -14340,7 +14346,7 @@ function mjMeja(){var A=mjSemua(),K=A.filter(function(x){return x.kel==='kerja';
   G.forEach(function(g,i){var d=new Date(g.t+'T00:00:00'),sama=i&&G[i-1].t===g.t;if(!sama)hr+=(i?'</div></div>':'')+'<div class="mj-hr"><span>'+(g.d===0?'Hari ini':(d.toLocaleDateString('id-ID',{weekday:'short'})+', '+d.toLocaleDateString('id-ID',{month:'short'})))+'<b>'+d.getDate()+'</b></span><div>';
     hr+='<button type="button" onclick="mjLihat('+jsArg(g.x.id)+')">'+mjFoto(g.x,'mn')+esc(g.teks)+'</button>';});if(G.length)hr+='</div></div>';
   var banyak=function(L,n,p){return L.slice(0,n).map(mjBaris).join('')+(L.length>n?('<button type="button" class="mj-a" onclick="ST._mjKel='+jsArg(p)+';mjKe(\'order\')">Lihat semua ('+L.length+')</button>'):'');};
-  return '<h1>Halo, '+esc(mjSapa())+'</h1><p class="mj-m">'+esc(new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'}))+'</p>'+(ST.user==='Holding'?'':notifAjakBlok())+
+  return '<h1>Halo, '+esc(mjSapa())+'</h1><p class="mj-m">'+esc(new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'}))+'</p>'+(ST.user==='Holding'?'':notifAjakBlok())+lhAjak()+
     '<div class="mj-ang"><div><b>'+K.length+'</b>harus dikerjakan</div><div><b>'+C.length+'</b>menunggu client</div><div><b>'+T.length+'</b>sedang di tim</div></div>'+
     '<div class="mj-2"><div>'+(u?('<div class="mj-ut" data-f="mjUtama"><div>'+(u.tg?('<span class="mj-tg">'+esc(u.tg)+'</span>'):'')+'<h2>'+esc(u.t.replace(/-/g,'‑'))+', '+esc(u.n)+'</h2><p>'+esc(u.p)+'</p><div class="mj-ak"><button type="button" class="mj-t1" onclick="mjKerja('+jsArg(u.id)+')">Kerjakan sekarang</button><button type="button" class="mj-t2" onclick="mjLihat('+jsArg(u.id)+')">Lihat detailnya</button></div></div>'+mjFoto(u,'bs')+'</div>')
         :'<div class="mj-ut"><div><h2>Semua beres</h2><p>Tidak ada yang menunggumu sekarang.</p></div></div>')+
@@ -14386,9 +14392,60 @@ function mjAlur(o){var M=ST._mj,S=mjSales(o,M.f),f=MJ_FASE[M.f];if(!S.length)ret
   if(!banyak)return kep+blok(S[0])+(S[0].pilih?'':('<div class="mj-ak kn">'+kur+sel+'</div>'));
   if(!ak)return kep+blok(S[s])+'<div class="mj-ak kn">'+(s?('<button type="button" class="mj-t2" onclick="mjLangkah('+(s-1)+')">Kembali</button>'):'')+'<button type="button" class="mj-t1" data-f="mjLanjut" onclick="mjLangkah('+(s+1)+')">'+(s===S.length-1?'Periksa':'Lanjut')+'</button></div>';
   return kep+'<div class="mj-q"><div><h2>Sudah benar?</h2><p class="mj-m">'+(kr.length?'Lengkapi dulu yang masih kurang.':'Semua yang wajib sudah terisi.')+'</p></div><div class="mj-ck">'+K.map(function(x){var d=chkDone(o,f,x.k),acc=x.k==='accJual'&&M.f==='hrg';return '<div class="'+((d||acc)?'ok':(x.w?'ku':''))+'"><span>'+((d||acc)?'✓':(x.w?'!':'–'))+'</span><p>'+esc(chkT(x).split(' — ')[0])+(x.w?'':' <em>boleh kosong</em>')+'</p>'+(acc?'':('<button type="button" class="mj-a" onclick="mjLangkah('+ke(x.k)+')">'+(d?'Lihat':'Isi')+'</button>'))+'</div>';}).join('')+'</div></div><div class="mj-ak kn"><button type="button" class="mj-t2" onclick="mjLangkah('+(S.length-1)+')">Kembali</button>'+sel+'</div>';}
+/* ================= LAPORAN HARIAN (patch305, 21 Des 2026) =================
+   User: "laporan harian lebih ke kendala apa aja, sama what to do besok ya? tapi harusnya what to do besok udah otomatis" · "jam 5 oke".
+   Orangnya hanya menulis kendala (boleh kosong). Daftar besok = tugas yang sama dengan Pekerjaan tim, dikurangi follow-up yang memang
+   ditunda melewati besok. Disimpan di server (lapor.kirim, Code.gs 4.4), bukan di data order, jadi HUB versi lama tak terganggu. */
+function lhWajib(){return !!ST.user&&!timBoleh()&&!myRoles().some(function(r){return r==='Holding'||r==='Direktur Utama';});}
+function lhBisa(){return !!(ST.user&&ST.cfg&&ST.cfg.url&&kredGet()&&parseFloat(ST._rilis||'0')>=4.4);}
+function lhAku(){return String((kredGet()||{}).u||ST.userName||'').trim().toLowerCase();}
+function lhIso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function lhBesokTgl(){var d=new Date();d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);if(d.getDay()===0)d.setDate(d.getDate()+1);return lhIso(d);}   /* Sabtu: berikutnya Senin */
+function lhHariTeks(t){var d=new Date(t+'T00:00:00');return isNaN(d)?'':d.toLocaleDateString(lang()==='en'?'en-GB':'id-ID',{weekday:'long',day:'numeric',month:'long'});}
+function lhJam(w){var d=new Date(+w||0);return ('0'+d.getHours()).slice(-2)+'.'+('0'+d.getMinutes()).slice(-2);}
+function lhBesok(u){var p=timData().orang.filter(function(x){return x.nama.toLowerCase()===u;})[0],a=+new Date(lhBesokTgl()+'T23:59:59');
+  var L=p?p.L.slice():[];if(pfMode()==='cm'&&u===lhAku())try{pfSemua().forEach(function(x){if(x.kel==='kerja'&&!L.some(function(y){return y.id===x.id;}))L.push({id:x.id,n:x.n,t:x.t,h:mjHari(x.o._faseSejak)});});}catch(e){}   /* preview lebih awal: ada di meja Creative, tak ditagih tiap jam */
+  return L.filter(function(x){var o=x.id?mjOrder(x.id):null,f=o&&o.fu;return !(f&&(+f.ph||0)===(+o.phase||0)&&+f.lagi>a);}).map(function(x){return {o:x.id||'',n:x.n,t:x.t,h:x.h};});}
+function lhMuat(paksa){var D=ST._lh||(ST._lh={L:[],w:0});if(!lhBisa()||D.sibuk||(!paksa&&Date.now()-D.w<120000))return Promise.resolve(false);D.sibuk=1;var u=lhAku();
+  return backendTanya('lapor.daftar').then(function(d){if(!d||!d.ok)throw new Error((d&&d.error)||'server belum siap');return {L:Array.isArray(d.L)?d.L:[],w:Date.now(),ok:1,u:u};})
+    .catch(function(e){return {L:D.L,w:Date.now(),ok:D.ok,u:D.u,galat:String((e&&e.message)||e)};})
+    .then(function(n){var b=JSON.stringify([D.L,D.ok,D.galat])!==JSON.stringify([n.L,n.ok,n.galat]);ST._lh=n;if(b&&ST.user&&!ST.cur&&(ST.view==='meja'||ST.view==='app'||ST.view==='dash'))render();return true;});}
+function lhPunya(u,t){return ((ST._lh||{}).L||[]).filter(function(x){return x.u===u&&x.t===t;})[0]||null;}
+function lhKunci(){return 'rovehub_lh|'+lhAku()+'|'+hariIni();}
+function lhTulis(v){ST._lhK={k:lhKunci(),v:v};try{LS.setItem('rovehub_lh',JSON.stringify(ST._lhK));}catch(e){}}
+function lhDraf(){var x=ST._lhK;if(!x)try{x=JSON.parse(LS.getItem('rovehub_lh')||'null');}catch(e){}return x&&x.k===lhKunci()?String(x.v||''):null;}
+function lhDaftar(B){return '<ul class="lh-l">'+B.map(function(x){return '<li><b>'+esc(x.n)+'</b>'+timLama(+x.h||0)+'<span>'+esc(x.t)+'</span></li>';}).join('')+'</ul>';}
+function lhHtml(){var j='<h1>Laporan harian</h1><p class="mj-m">'+esc(lhHariTeks(hariIni()))+'</p>';if(!lhWajib())return j+'<div class="mj-kt"><p class="mj-m">Laporan tim ada di Pekerjaan tim.</p></div>';
+  if(!lhBisa())return j+'<div class="mj-kt"><p class="mj-m">Laporan harian butuh sambungan ke server. Coba muat ulang.</p></div>';lhMuat();
+  var u=lhAku(),r=lhPunya(u,hariIni()),dr=lhDraf(),k=dr!==null?dr:(r?r.k:''),B=lhBesok(u),t=lhBesokTgl();
+  return j+(r?('<p class="lh-ok" role="status" data-f="lhOk"><b>'+(lang()==='en'?'Sent at ':'Terkirim jam ')+lhJam(r.w)+'</b> <span>Masih bisa diubah hari ini.</span></p>'):'')+(ST._lhG?('<p class="lh-no" role="alert">'+esc(ST._lhG)+'</p>'):'')+
+    '<div class="mj-kt"><label class="mj-i lb"><span>Ada kendala apa hari ini?</span><textarea id="lhK" data-f="lhK" rows="4" maxlength="1500" placeholder="mis. Radja bilang kulit coklat baru ada Kamis" oninput="lhTulis(this.value)">'+esc(k)+'</textarea></label><p class="mj-m">Kosongkan kalau tidak ada kendala.</p></div>'+
+    '<div class="mj-kt" data-f="lhBesok"><h3>'+(lang()==='en'?'To do on ':'Dikerjakan ')+esc(lhHariTeks(t))+' ('+B.length+')</h3><p class="mj-m">Terisi otomatis dari HUB.</p>'+(B.length?lhDaftar(B.slice(0,40)):'<p>Tidak ada tugas yang menunggu.</p>')+'</div>'+
+    '<div class="mj-ak"><button type="button" class="mj-t1" data-f="lhKirim" onclick="lhKirim()"'+(ST._lhS?' disabled':'')+'>'+(ST._lhS?'Mengirim…':r?'Kirim perubahan':'Kirim laporan')+'</button></div>';}
+function lhKirim(){if(ST._lhS||!lhBisa())return Promise.resolve(false);var e=document.getElementById('lhK'),k=String(e&&e.value!=null?e.value:(lhDraf()||'')).trim();lhTulis(k);ST._lhS=1;ST._lhG='';render();
+  return backendTanya('lapor.kirim',{k:k,bt:lhBesokTgl(),b:lhBesok(lhAku())}).then(function(d){if(!d||!d.ok||!d.r)throw new Error((d&&d.error)||'server belum siap');
+      var D=ST._lh||(ST._lh={L:[],w:0});D.L=D.L.filter(function(x){return !(x.u===d.r.u&&x.t===d.r.t);}).concat([d.r]);D.ok=1;ST._lhK=null;try{LS.removeItem('rovehub_lh');}catch(x){}
+      try{if(_swReg&&_swReg.getNotifications)_swReg.getNotifications({tag:'rovehub-lapor'}).then(function(N){N.forEach(function(n){n.close();});}).catch(function(){});}catch(x){}
+      ST._lhS=0;kilat('✓ Laporan terkirim');render();return true;})
+    .catch(function(x){ST._lhS=0;ST._lhG=(lang()==='en'?'Not sent yet: ':'Belum terkirim: ')+String((x&&x.message)||x).replace(/^Failed to fetch$/,'cek internet, lalu coba lagi')+'. '+(lang()==='en'?'Your text is kept.':'Tulisanmu masih tersimpan di sini.');render();return false;});}
+function lhNav(P){return lhWajib()?('<button type="button" data-f="mjNav_lapor"'+(P==='lapor'?' aria-current="page"':'')+' onclick="mjKe(\'lapor\')">Laporan harian</button>'):'';}
+function lhBuka(){if(!lhWajib()){timBuka();return;}mjKe('lapor');}
+/* mulai jam 17.00, selama belum dikirim: ajakan di halaman depan */
+function lhAjak(){if(!lhWajib()||!lhBisa()||new Date().getHours()<17||new Date().getDay()===0)return '';lhMuat();var D=ST._lh||{};if(!D.ok||lhPunya(lhAku(),hariIni()))return '';
+  return '<div class="mj-kt mj-b nf" data-f="lhAjak"><div><b>Laporan harian belum dikirim</b><small>Tulis kendalanya kalau ada. Daftar kerja besok sudah terisi.</small></div><button type="button" class="mj-t1" onclick="lhBuka()">Isi laporan</button></div>';}
+/* Holding & Direktur Utama: di Pekerjaan tim */
+function lhTim(){if(!timBoleh()||!lhBisa())return '';lhMuat();var D=ST._lh||{L:[]},hi=hariIni(),T={};D.L.forEach(function(x){T[x.t]=1;});if(new Date().getHours()>=17&&new Date().getDay()!==0)T[hi]=1;
+  var H=Object.keys(T).sort().reverse(),t=T[ST._lhT]?ST._lhT:H[0],kp='<h2>Laporan harian</h2>';
+  if(!D.ok)return kp+'<p>'+(D.galat?('Laporan belum bisa dimuat: '+esc(D.galat)):'Memuat…')+'</p>';if(!t)return kp+'<p>Belum ada laporan. Tim diingatkan tiap hari kerja jam 17.00.</p>';
+  var U=timOrang().filter(function(u){return jabatanList(u).indexOf('Direktur Utama')<0;}).map(function(u){return String(u.username).trim().toLowerCase();});D.L.forEach(function(x){if(x.t===t&&U.indexOf(x.u)<0)U.push(x.u);});
+  var K=U.map(function(u){return {u:u,r:lhPunya(u,t)};}),n=K.filter(function(x){return x.r;}).length,kd=K.filter(function(x){return x.r&&x.r.k;}).length,s=function(x){return x.r?(x.r.k?0:1):2;};K.sort(function(a,b){return s(a)-s(b);});
+  return kp+'<div class="lh-t"><label><span class="lh-sr">Tanggal laporan</span><select data-f="lhTgl" onchange="ST._lhT=this.value;render()">'+H.slice(0,31).map(function(x){return '<option value="'+x+'"'+(x===t?' selected':'')+'>'+esc(lhHariTeks(x))+'</option>';}).join('')+'</select></label><span>'+(lang()==='en'?(n+' of '+K.length+' sent, '+kd+' with obstacles'):(n+' dari '+K.length+' sudah mengirim, '+kd+' ada kendala'))+'</span></div>'+
+    '<div class="tim-g">'+K.map(function(x){var r=x.r,B=(r&&r.b)||[];return '<section class="tim-o" data-f="lhOrang"><h3>'+esc(timBesar(x.u))+'</h3>'+(r?('<small>'+(lang()==='en'?'Sent at ':'Terkirim jam ')+lhJam(r.w)+'</small>'+(r.k?('<div class="lh-k"><b>Kendala</b><span>'+esc(r.k)+'</span></div>'):'<p class="lh-o">Tidak ada kendala.</p>')+
+      (B.length?('<details><summary>'+(lang()==='en'?'Next: ':'Besok: ')+B.length+(lang()==='en'?' tasks':' tugas')+'</summary>'+lhDaftar(B)+'</details>'):'<small>Tidak ada tugas untuk besok.</small>')):'<small class="lh-b">Belum mengirim</small>')+'</section>';}).join('')+'</div>';}
+try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Laporan harian':'Daily report','Isian lengkap, tinggal tekan Selesai':'All filled in, just press Done','Hanya live service.':'Live service only.','Tidak ada barang yang dikirim, jadi ongkir tidak perlu diisi.':'Nothing is shipped, so no shipping cost is needed.','Order ini belum punya barang. Kalau client hanya memesan live service, ongkir tidak perlu.':'This order has no items yet. If the client only ordered live service, no shipping cost is needed.','Hanya live service, tanpa ongkir':'Live service only, no shipping','Laporan tim ada di Pekerjaan tim.':'Team reports are in Team work.','Laporan harian butuh sambungan ke server. Coba muat ulang.':'The daily report needs a server connection. Try reloading.','Masih bisa diubah hari ini.':'You can still change it today.','Ada kendala apa hari ini?':'Any obstacles today?','mis. Radja bilang kulit coklat baru ada Kamis':'e.g. Radja says brown leather only arrives on Thursday','Kosongkan kalau tidak ada kendala.':'Leave empty if there are none.','Terisi otomatis dari HUB.':'Filled in automatically from HUB.','Tidak ada tugas yang menunggu.':'No tasks are waiting.','Kirim laporan':'Send report','Kirim perubahan':'Send changes','Mengirim…':'Sending…','Laporan harian belum dikirim':'Daily report not sent yet','Tulis kendalanya kalau ada. Daftar kerja besok sudah terisi.':'Write down any obstacles. Tomorrow’s to-do list is already filled in.','Isi laporan':'Fill in report','Belum ada laporan. Tim diingatkan tiap hari kerja jam 17.00.':'No reports yet. The team is reminded every working day at 17:00.','Tanggal laporan':'Report date','Tidak ada kendala.':'No obstacles.','Tidak ada tugas untuk besok.':'No tasks for tomorrow.','Belum mengirim':'Not sent yet','Kendala':'Obstacles','✓ Laporan terkirim':'✓ Report sent'});}catch(e){}
 function mjKaki(k){return '<button type="button"'+k+' title="tampilan HUB yang lama, semua menu" onclick="ST._mj=null;ST.view=\'tasks\';render()">HUB lengkap</button><button type="button"'+k+' onclick="logout()">Keluar</button>';}
 function mjNav(){var P=(ST._mj&&!ST._mj.p)?'':(ST._mjP||'kerja'),sendiri=ST.user==='Sales';
-  return '<div class="mj-nv"><b>ROVE HUB</b>'+[['kerja','Kerjaan'],['order','Semua order'],['client','Client'],['sheets','Google Sheets']].map(function(x){return '<button type="button" data-f="mjNav_'+x[0]+'"'+(P===x[0]?' aria-current="page"':'')+' onclick="ST._mjQ=\'\';mjKe(\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+
+  return '<div class="mj-nv"><b>ROVE HUB</b>'+[['kerja','Kerjaan'],['order','Semua order'],['client','Client'],['sheets','Google Sheets']].map(function(x){return '<button type="button" data-f="mjNav_'+x[0]+'"'+(P===x[0]?' aria-current="page"':'')+' onclick="ST._mjQ=\'\';mjKe(\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+lhNav(P)+
     '<span></span><button type="button" class="mj-t1" data-f="mjBaru" onclick="mjProspekBaru()">+ Prospek baru</button>'+(sendiri?(mjKaki(' class="lp"')):'')+'</div>';}
 function renderMeja(){var m=document.getElementById('main')||document.querySelector('#main');if(!m)return;if(!mjBoleh()){ST.view='tasks';return renderTasks();}
   if(pfMode())return renderPF(m);   // patch287
@@ -14396,9 +14453,9 @@ function renderMeja(){var m=document.getElementById('main')||document.querySelec
   if(M&&((M.o&&!o)||(M.l&&(!l||!leadAktif(l)))))M=ST._mj=null;
   if(M&&o&&M.f&&MJ_FASE[M.f]!==(o.phase||0)){M=ST._mj={o:o.id};}          // ordernya sudah pindah tahap: tampilkan ordernya, bukan isian yang sudah lewat
   var P=ST._mjP||'kerja',h='';
-  try{h=M?(l?mjFu(l):(M.f?mjAlur(o):mjHal(o))):(P==='order'?mjDaftar():P==='client'?mjClient():P==='sheets'?gsHalaman():mjMeja());}
+  try{h=M?(l?mjFu(l):(M.f?mjAlur(o):mjHal(o))):(P==='order'?mjDaftar():P==='client'?mjClient():P==='sheets'?gsHalaman():P==='lapor'?lhHtml():mjMeja());}
   catch(e){console.warn('meja',e);h='<div class="mj-kt"><h3>Bagian ini gagal ditampilkan</h3><p class="mj-m">'+esc(e.message||e)+'</p>'+(o?('<button type="button" class="mj-t2" onclick="mjKeHub('+jsArg(o.id)+')">Buka di HUB lengkap</button>'):'')+'</div>';}
-  m.innerHTML='<div class="mejaS">'+mjNav()+'<div class="mj-w'+(M||P==='client'||P==='order'||P==='sheets'?' sm':'')+'">'+h+(ST.user==='Sales'?('<div class="mj-ft">'+mjKaki(' class="mj-a"')+'</div>'):'')+'</div></div>';
+  m.innerHTML='<div class="mejaS">'+mjNav()+'<div class="mj-w'+(M||P==='client'||P==='order'||P==='sheets'||P==='lapor'?' sm':'')+'">'+h+(ST.user==='Sales'?('<div class="mj-ft">'+mjKaki(' class="mj-a"')+'</div>'):'')+'</div></div>';
   if(ST._mjAtas){ST._mjAtas=0;try{m.scrollTop=0;window.scrollTo(0,0);}catch(e){}}}
 /* Sales: layar penuh tanpa menu kiri; yang lain (Holding) melihatnya dengan menu HUB tetap ada */
 function mjBingkai(){try{var on=ST.view==='meja'&&!ST.cur&&!!ST.user,pf=pfMode();document.body.classList.toggle('mjOn',on);document.body.classList.toggle('mjPenuh',on&&!timBoleh()&&(ST.user==='Sales'||pf));
@@ -14565,7 +14622,7 @@ function pfMeja(){var md=pfMode(),P=pfProf(),A=pfSaring(pfSemua()),K=A.filter(fu
   var banyak=function(L,n,p){return L.slice(0,n).map(pfBaris).join('')+(L.length>n?('<button type="button" class="mj-a" onclick="ST._mjKel='+jsArg(p)+';mjKe(\'order\')">Lihat semua ('+L.length+')</button>'):'');};
   var semua=pfSemua(),tunggu=md==='ep'?'menunggu vendor / ekspedisi':md==='cm'?'menunggu client':'menunggu vendor / client';
   var samping=md==='ep'?pfGudangKartu():md==='cm'?((H!=='mk'?pfSketsaKartu():'')+(H!=='cr'?pfKontenKartu():'')):((H!=='pm'&&pfFinance())?pfUangKartu():'');
-  return '<h1>Halo, '+esc(pfSapa())+'</h1><p class="mj-m">'+esc(new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'}))+'</p>'+(ST.user==='Holding'?'':notifAjakBlok())+
+  return '<h1>Halo, '+esc(pfSapa())+'</h1><p class="mj-m">'+esc(new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'}))+'</p>'+(ST.user==='Holding'?'':notifAjakBlok())+lhAjak()+
     '<div class="mj-cs mj-hs" data-f="pfTopi">'+P.hats.map(function(x){return mjC(x[1],H===x[0],'ST._pfH='+jsArg(x[0])+';render()');}).join('')+'</div>'+
     '<div class="mj-ang"><div><b>'+K.length+'</b>harus dikerjakan</div><div><b>'+C.length+'</b>'+tunggu+'</div><div><b>'+T.length+'</b>sedang di tim</div></div>'+
     '<div class="mj-2"><div>'+(u?('<div class="mj-ut" data-f="mjUtama"><div><span style="display:flex;gap:8px;flex-wrap:wrap">'+pfTopiH(u.h)+(u.tg?('<span class="mj-tg">'+esc(u.tg)+'</span>'):'')+'</span><h2>'+esc(u.t.replace(/-/g,'‑'))+', '+esc(u.n)+'</h2><p>'+esc(u.p)+'</p><div class="mj-ak"><button type="button" class="mj-t1" onclick="pfBuka('+jsArg(u.id)+')">Kerjakan sekarang</button><button type="button" class="mj-t2" onclick="pfLihat('+jsArg(u.id)+')">Lihat ordernya</button></div></div>'+mjFoto(u,'bs')+'</div>')
@@ -14648,13 +14705,13 @@ function pfAlur(o){var M=ST._mj,S=pfLangkah(o),f=o.phase||0;if(!S.length)return 
   if(!ak)return kep+blok(S[s])+'<div class="mj-ak kn">'+(s?('<button type="button" class="mj-t2" onclick="mjLangkah('+(s-1)+')">Kembali</button>'):'')+'<button type="button" class="mj-t1" data-f="mjLanjut" onclick="mjLangkah('+(s+1)+')">'+(s===S.length-1?'Periksa':('<span>Lanjut:</span>&nbsp;'+esc(S[s+1].t)))+'</button></div>';
   return kep+'<div class="mj-q"><div><h2>Sudah benar?</h2><p class="mj-m">'+(kr.length?'Lengkapi dulu yang masih kurang.':'Semua yang wajib sudah terisi.')+'</p></div><div class="mj-ck">'+K.map(function(x){var d=chkDone(o,f,x.k);return '<div class="'+(d?'ok':(x.w?'ku':''))+'"><span>'+(d?'✓':(x.w?'!':'–'))+'</span><p>'+esc(chkT(x).split(' — ')[0])+(x.w?'':' <em>boleh kosong</em>')+'</p><button type="button" class="mj-a" onclick="mjLangkah('+ke(x.k)+')">'+(d?'Lihat':'Isi')+'</button></div>';}).join('')+'</div></div><div class="mj-ak kn"><button type="button" class="mj-t2" onclick="mjLangkah('+(S.length-1)+')">Kembali</button>'+sel+'</div>';}
 function pfNav(){var P=ST._mj?'':(ST._mjP||'kerja'),sendiri=!timBoleh();
-  return '<div class="mj-nv"><b>ROVE HUB</b>'+pfProf().nav.map(function(x){return '<button type="button" data-f="mjNav_'+x[0]+'"'+(P===x[0]?' aria-current="page"':'')+' onclick="ST._mjQ=\'\';ST._mjKel=\'*\';mjKe(\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+
+  return '<div class="mj-nv"><b>ROVE HUB</b>'+pfProf().nav.map(function(x){return '<button type="button" data-f="mjNav_'+x[0]+'"'+(P===x[0]?' aria-current="page"':'')+' onclick="ST._mjQ=\'\';ST._mjKel=\'*\';mjKe(\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+lhNav(P)+
     '<span></span>'+(sendiri?(mjKaki(' class="lp"')):'')+'</div>';}
 function renderPF(m){var M=ST._mj,o=M&&M.o?mjOrder(M.o):null,md=pfMode();
   if(M&&(!M.o||!o))M=ST._mj=null;
   if(M&&o&&M.f==='pf'&&M.ph!==(o.phase||0))M=ST._mj={o:o.id};          // ordernya sudah pindah tahap: tampilkan ordernya
-  var P=ST._mjP||'kerja',hal=pfProf().nav.map(function(x){return x[0];});if(hal.indexOf(P)<0)P=ST._mjP='kerja';var h='';
-  try{h=M?(M.f==='pf'?pfAlur(o):pfHal(o)):(P==='order'?pfDaftar():P==='uang'?pfUang():P==='gudang'?pfGudang():P==='konten'?pfKonten():md==='dr'?drMeja():pfMeja());}
+  var P=ST._mjP||'kerja',hal=pfProf().nav.map(function(x){return x[0];});if(hal.indexOf(P)<0&&!(P==='lapor'&&lhWajib()))P=ST._mjP='kerja';var h='';
+  try{h=M?(M.f==='pf'?pfAlur(o):pfHal(o)):(P==='order'?pfDaftar():P==='uang'?pfUang():P==='gudang'?pfGudang():P==='konten'?pfKonten():P==='lapor'?lhHtml():md==='dr'?drMeja():pfMeja());}
   catch(e){console.warn('meja '+md,e);h='<div class="mj-kt"><h3>Bagian ini gagal ditampilkan</h3><p class="mj-m">'+esc(e.message||e)+'</p>'+(o?('<button type="button" class="mj-t2" onclick="mjKeHub('+jsArg(o.id)+')">Buka di HUB lengkap</button>'):'')+'</div>';}
   m.innerHTML='<div class="mejaS">'+pfNav()+'<div class="mj-w'+(M||P!=='kerja'?' sm':'')+'">'+h+(!timBoleh()?('<div class="mj-ft">'+mjKaki(' class="mj-a"')+'</div>'):'')+'</div></div>';
   if(ST._mjAtas){ST._mjAtas=0;try{m.scrollTop=0;window.scrollTo(0,0);}catch(e){}}}
@@ -19098,8 +19155,19 @@ function liveSajaDariProspek(o,l){var L=leadLiveBaca(l);
     (pax?(' · '+pax+' pax'):'')+' — fase produk dilewati otomatis');}
 /* order live service saja: jenisnya Live service DAN tak ada baris produk / collateral ber-qty.
    Begitu produk ditambahkan, fase produk otomatis hidup lagi. */
-function orderLiveSaja(o){if(!o||o.type!=='Live service')return false;
-  return !((((o.pricing||{}).lines)||[]).some(function(l){return l&&!l.svcFee&&lineJenis(l)!=='jasa'&&(+l.qty||0)>0;}));}
+function orderAdaBarang(o){return (((o.pricing||{}).lines)||[]).some(function(l){return l&&!l.svcFee&&lineJenis(l)!=='jasa'&&(+l.qty||0)>0;});}
+/* patch305 (user: "yang wedding maria itu harusnya tanpa ongkir dia bisa jalan, karena dia cuman beli live service doang"): jenis ordernya
+   boleh bukan "Live service" (dibuat sebelum jenis itu ada, atau salah pilih). Sesudah Inquiry, isinya yang menentukan: ada live service,
+   tanpa baris barang, tanpa personalisasi, tanpa kemasan. Kemasan yang tercentang bawaan ditegaskan lewat tombol di kotak ongkir (hanyaLive). */
+function orderLiveSaja(o){if(!o||orderAdaBarang(o))return false;if(o.type==='Live service')return true;if(!orderAdaLive(o)||susulanInduk(o))return false;if(o.hanyaLive)return true;
+  var c=o.coll||{};return (+o.phase||0)>=1&&!liveList(o.svc).length&&!c.box&&!c.pouch&&!c.card&&!String(c.others||'').trim();}
+function orderAdaLive(o){return adaLive(o)||(((o.pricing||{}).lines)||[]).some(function(l){return l&&l.jasa==='Live service';});}
+function hanyaLiveBisa(o){return !!o&&!o.done&&!orderAdaBarang(o)&&orderAdaLive(o)&&!orderLiveSaja(o)&&!susulanInduk(o);}
+function hanyaLiveSet(id){var o=mjOrder(id);if(!hanyaLiveBisa(o))return;
+  if(!confirm('Order '+(o.customer||'ini')+' hanya live service, tanpa barang yang dikirim?\n\nOngkir tidak diminta lagi. Sketsa, PO, pembayaran vendor 1 & 2, produksi, QC, dokumentasi produk, dan pengiriman dilewati otomatis.'))return;
+  o.hanyaLive=true;logHist(o,'🎪 Ditandai hanya live service: tanpa barang & tanpa ongkir');o._m=Date.now();save();render();}
+function hanyaLiveBlok(o){if(orderLiveSaja(o))return '<div data-f="hanyaLiveKet" style="border-radius:10px;padding:10px 12px;margin-bottom:9px;background:var(--ok-bg);color:var(--ok);font-size:12px"><b>Hanya live service.</b> <span>Tidak ada barang yang dikirim, jadi ongkir tidak perlu diisi.</span></div>';
+  return hanyaLiveBisa(o)?('<div style="border-radius:10px;padding:10px 12px;margin-bottom:9px;background:var(--warn-bg);font-size:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:180px">Order ini belum punya barang. Kalau client hanya memesan live service, ongkir tidak perlu.</span><button type="button" class="btn sm" data-f="hanyaLive" onclick="hanyaLiveSet('+jsArg(o.id)+')">Hanya live service, tanpa ongkir</button></div>'):'';}
 const LIVE_SAJA_LEWAT=/^(Product Sketch|Purchase Order Issuing|Vendor Payment Processing [12]$|Production Process|QC & Packing|Product Documentation|Product Shipping)/;
 function faseLiveSajaLewat(o,i){var ph=PH[i];return !!ph&&LIVE_SAJA_LEWAT.test(String(ph.n||''))&&orderLiveSaja(o);}
 /* checklist yang tak berlaku untuk order tanpa produk (kunci unik per fase — dicek 10 Des) */
@@ -20218,6 +20286,7 @@ function bukaDariTautan(){
   var q;
   try{q=new URLSearchParams(location.search);}catch(e){return;}
   if(q.get('ke')==='putus'){ST._mjSiapa='dr';ST._mjP='kerja';ST._mj=null;ST.view='meja';ST.cur=null;try{history.replaceState(null,'',hubUrl());}catch(e){}return;}   /* patch301 */
+  if(q.get('ke')==='lapor'){ST._mjP='lapor';ST._mj=null;ST.view='meja';ST.cur=null;try{history.replaceState(null,'',hubUrl());}catch(e){}return;}   /* patch305: notifikasi laporan harian */
   if(q.get('ke')==='beli'){ST.view='buy';ST.cur=null;ST._mj=null;try{history.replaceState(null,'',hubUrl());}catch(e){}return;}   /* patch304: dari app Direktur */
   if(q.get('ke')==='tim'){ST._ringTim=1;ST.view='dash';ST.cur=null;try{history.replaceState(null,'',hubUrl());}catch(e){}return;}   /* patch298: rangkuman pagi diklik */
   var id=q.get('o'),isi=q.get('isi');
@@ -25167,7 +25236,8 @@ function negoTutup(o,l,hppBaru){
 /* Ongkir dihitung di sini — angkanya masuk hitungan profit. Dulu kolomnya
    cuma ada di panel Pricing, yang memaksa panel itu dibuka di fase yang
    belum butuh quotation. */
-function ongkirBlok(o){
+function ongkirBlok(o){return hanyaLiveBlok(o)+(orderLiveSaja(o)&&!o.shipTarif&&!((o.pricing||{}).ship)?'':ongkirIsi(o));}
+function ongkirIsi(o){
   var P=o.pricing||{};
   /* kota mengikuti Alamat kirim (juga saat alamatnya baru diisi belakangan) */
   var kotaBaru=false;try{kotaBaru=shipKotaIkutAlamat(o);}catch(x){}
@@ -32864,11 +32934,11 @@ function apKepala(judul,kembali){return '<div class="ap-top">'+(kembali?('<butto
 /* ---------- beranda ---------- */
 function apHomeSales(){var A=[];try{A=mjSemua().filter(function(x){return x.kel==='kerja'||x.kel==='client';});}catch(e){}
   var buka=function(x){if(x.l)return 'apKe(\'log\','+'{l:'+jsArg(x.id)+'})';if(x.o&&AP_JWB.indexOf(x.f)>=0)return 'apKe(\'jwb\',{o:'+jsArg(x.id)+',f:'+jsArg(x.f)+'})';return 'apKe(\'order\',{o:'+jsArg(x.id)+'})';};
-  return apKepala('Rove')+'<div class="ap-isi"><p class="mj-m">'+esc(mjSapa())+' · Sales</p>'+(ST.user==='Holding'?'':notifAjakBlok())+'<div class="ap-grid">'+AP_SALES.map(function(a){return apTombol(a[0],a[2],a[3],a[1],'apKe(\''+a[0]+'\')');}).join('')+
-    apTombol('lap','H','#8a8f9c','Laporan harian','',1)+apTombol('biaya','B','#8a8f9c','Pengajuan biaya','',1)+'</div>'+
+  return apKepala('Rove')+'<div class="ap-isi"><p class="mj-m">'+esc(mjSapa())+' · Sales</p>'+(ST.user==='Holding'?'':notifAjakBlok())+lhAjak()+'<div class="ap-grid">'+AP_SALES.map(function(a){return apTombol(a[0],a[2],a[3],a[1],'apKe(\''+a[0]+'\')');}).join('')+
+    apTombol('lap','H','#19713f','Laporan harian','lhBuka()')+apTombol('biaya','B','#8a8f9c','Pengajuan biaya','',1)+'</div>'+
     '<div class="mj-kt"><h3>Hari ini</h3>'+(A.length?A.slice(0,6).map(function(x){return '<div class="mj-b">'+mjFoto(x,'kc')+'<div><button type="button" class="mj-n" onclick="'+buka(x)+'">'+esc(x.n)+'</button>'+(x.tg?('<span class="mj-tg">'+esc(x.tg)+'</span>'):'')+'<small>'+esc(x.t)+'</small></div></div>';}).join(''):'<p class="mj-m">Tidak ada yang menunggumu.</p>')+'</div>'+
     '<div class="mj-ak"><a class="mj-t2" data-f="apHub" href="../" style="text-align:center;text-decoration:none">Buka HUB lengkap</a>'+(ST.user==='Sales'?'<button type="button" class="mj-t2" onclick="logout()">Keluar</button>':'')+'</div>'+
-    '<p class="mj-m" style="font-size:13.5px">Laporan harian dan pengajuan biaya menyusul untuk semua orang.</p>'+apVersiKaki()+'</div>';}
+    '<p class="mj-m" style="font-size:13.5px">Pengajuan biaya menyusul untuk semua orang.</p>'+apVersiKaki()+'</div>';}
 /* ---------- logbook ---------- */
 function apLeadAktif(){var q=String((ST._ap||{}).cari||'').toLowerCase();return leadsHidup().filter(function(l){return leadAktif(l)&&(!q||[l.nama,l.kontak,l.produk].join(' ').toLowerCase().indexOf(q)>=0);}).sort(function(a,b){return leadDiam(b)-leadDiam(a);});}
 function apBaru(lanjut){ST._apL=lanjut||{a:'log'};leadAdd();}
@@ -32960,6 +33030,8 @@ function apDr(){var S=ST._ap||{},a=AP_ORANG.dr.filter(function(x){return x[0]===
   else{var D=drData(),X=drKartu(D);h=a[0]==='ord'?X.order.split('pfBuka(').join('apDrOrder('):a[0]==='byr'?(D.bayar.length?('<div class="mj-hub">'+bayarAjuDirekturBlok()+'</div>'):''):(X.dp+X.tbh+X.vip+X.beli+X.gab);
     if(!h)h='<div class="mj-kt"><p class="mj-m">Tidak ada yang menunggu di sini.</p></div>';}
   return apKepala(a[1],'apKe(\'home\')')+'<div class="ap-isi">'+(S.ok?('<p class="ap-ok">'+esc(S.ok)+'</p>'):'')+'<p class="mj-m">'+esc(a[4])+'</p>'+apHubkan(h)+'</div>';}
+/* patch305: layar laporan sama dengan di HUB; Holding yang melihat app orang lain mendapat laporan timnya */
+function apLapor(){return apKepala('Laporan harian','apKe(\'home\')')+'<div class="ap-isi">'+(timBoleh()?('<div class="tim">'+(apHubkan(lhTim()).replace('<h2>Laporan harian</h2>','')||'<p>Laporan harian butuh sambungan ke server. Coba muat ulang.</p>')+'</div>'):lhHtml().replace('<h1>Laporan harian</h1>',''))+'</div>';}
 function apDrOrder(id){apBukaOrder('ord',id);}
 const AP_NAMA={sales:'Sales',pf:'PM & Finance',ep:'Event, Packing & Gudang',cm:'Creative & Marketing',dr:'Direktur'};
 /* profil app: Holding memilih; yang lain dari jabatannya */
@@ -32977,9 +33049,9 @@ function apHome(){var P=apProfil();if(P==='dr')return apDrHome();if(P==='sales')
   var buka=function(x){var id='';A.forEach(function(a){if(!id&&apDaftarApp(a[0]).some(function(y){return y.id===x.id;}))id=a[0];});return id?('apBukaOrder('+jsArg(id)+','+jsArg(x.id)+')'):('apKe(\'order\',{o:'+jsArg(x.id)+'})');};
   var samping='';try{samping=P==='pf'?pfUangKartu():P==='ep'?pfGudangKartu():'';}catch(e){}
   samping=samping.replace(/<button type="button" class="mj-a" onclick="mjKe\([^"]*\)">[^<]*<\/button>/g,'');
-  return apKepala('Rove')+'<div class="ap-isi">'+apProfilChip()+'<p class="mj-m">'+esc(pfSapa())+' · '+esc(AP_NAMA[P]||'')+'</p>'+(ST.user==='Holding'?'':notifAjakBlok())+
+  return apKepala('Rove')+'<div class="ap-isi">'+apProfilChip()+'<p class="mj-m">'+esc(pfSapa())+' · '+esc(AP_NAMA[P]||'')+'</p>'+(ST.user==='Holding'?'':notifAjakBlok())+lhAjak()+
     '<div class="ap-grid">'+A.map(function(a){var n=a[0]==='kon'?0:apDaftarApp(a[0]).length;return apTombol(a[0],a[2],a[3],a[1]+(n?(' ('+n+')'):''),'apKe('+jsArg(a[0]==='kon'?'kon':'m')+','+(a[0]==='kon'?'{}':'{app:'+jsArg(a[0])+'}')+')');}).join('')+
-      apTombol('lap','H','#8a8f9c','Laporan harian','',1)+apTombol('biaya','B','#8a8f9c','Pengajuan biaya','',1)+'</div>'+
+      apTombol('lap','H','#19713f','Laporan harian','lhBuka()')+apTombol('biaya','B','#8a8f9c','Pengajuan biaya','',1)+'</div>'+
     '<div class="mj-kt"><h3>Hari ini</h3>'+(K.length?K.slice(0,6).map(function(x){return '<div class="mj-b">'+mjFoto(x,'kc')+'<div><button type="button" class="mj-n" onclick="'+buka(x)+'">'+esc(x.n)+'</button>'+pfTopiH(x.h)+(x.tg?('<span class="mj-tg">'+esc(x.tg)+'</span>'):'')+'<small>'+esc(x.t)+'</small></div></div>';}).join(''):'<p class="mj-m">Tidak ada yang menunggumu.</p>')+'</div>'+
     samping+'<div class="mj-ak"><a class="mj-t2" data-f="apHub" href="../" style="text-align:center;text-decoration:none">Buka HUB lengkap</a>'+(ST.user!=='Holding'?'<button type="button" class="mj-t2" onclick="logout()">Keluar</button>':'')+'</div>'+apVersiKaki()+'</div>';}
 function apListApp(){var S=ST._ap||{},P=apProfil();if(P==='dr')return apDr();var A=(AP_ORANG[P]||[]).filter(function(x){return x[0]===S.app;})[0];if(!A)return apHome();var L=apDaftarApp(A[0]);
@@ -33006,7 +33078,7 @@ function apKon(){var S=ST._ap||{},T=[],D=[];try{T=konTugasDaftar();D=pfKontenDek
 function renderApp(){var m=document.getElementById('main')||document.querySelector('#main');if(!m)return;
   if(!apBoleh()){m.innerHTML='<div class="mejaS apS">'+apKepala('Rove')+'<div class="ap-isi"><div class="mj-kt"><h3>App untuk jabatanmu belum ada</h3><p class="mj-m">Sementara itu, pakai HUB lengkap.</p><a class="mj-t1" href="../" style="text-align:center;text-decoration:none">Buka HUB lengkap</a><button type="button" class="mj-t2" onclick="logout()">Keluar</button></div></div></div>';return;}
   var S=ST._ap||(ST._ap={a:'home'}),h='';
-  try{h=S.a==='log'?apLog():S.a==='kal'?apKal():S.a==='jwb'?apJwb():S.a==='order'?apOrder():S.a==='m'?apListApp():S.a==='d'?apDetail():S.a==='kon'?apKon():S.a==='dr'?apDr():apHome();}
+  try{h=S.a==='log'?apLog():S.a==='kal'?apKal():S.a==='jwb'?apJwb():S.a==='order'?apOrder():S.a==='m'?apListApp():S.a==='d'?apDetail():S.a==='kon'?apKon():S.a==='dr'?apDr():S.a==='lapor'?apLapor():apHome();}
   catch(e){console.warn('app',e);h=apKepala('Rove','apKe(\'home\')')+'<div class="ap-isi"><div class="mj-kt"><h3>Bagian ini gagal ditampilkan</h3><p class="mj-m">'+esc(e.message||e)+'</p><button type="button" class="mj-t2" onclick="mjKe(\'kerja\')">Buka Meja kerja</button></div></div>';}
   if(S.ok&&S.a==='log'&&!S.l){h=h.replace('<div class="ap-isi">','<div class="ap-isi"><p class="ap-ok">'+esc(S.ok)+(S.hub?' <a href="../">Buka HUB</a>':'')+'</p>');}
   m.innerHTML='<div class="mejaS apS">'+h+'</div>';
@@ -33056,13 +33128,14 @@ function apVersiSehat(){try{if(typeof caches!=='undefined'&&VERSI!=='-')caches.o
   /* Simpan di tahap milik orang lain (mis. Project Pricing): kembali ke daftar app-nya */
   var PS=pfSelesai;pfSelesai=function(id){var S=ST._ap||{};PS(id);if(ST.view==='app'||S.a==='d'){var o=mjOrder(id);if(S.a==='d'&&o&&(o.phase||0)===S.ph&&!ST._mj){ST._ap={a:'m',app:S.app,ok:'Tersimpan.'};render();}}};
   drBuka=function(){if(ST.user==='Holding')ST._apSiapa='dr';apKe('home');};
+  lhBuka=function(){apKe('lapor');};
   /* notifikasi diklik: buka order itu di app yang memegangnya (patch296) */
   try{navigator.serviceWorker.addEventListener('message',function(e){var d=e&&e.data;if(d&&d.hub==='bukaOrder'&&d.id)apBukaDari(d.id);});}catch(e){}
   /* sesudah login, layar selalu app; layar masuk tetap milik HUB */
   var R0=render;
   render=function(){if(!ST.user){document.body.classList.remove('mjOn','mjPenuh','apMode');var h=R0.apply(this,arguments);apVersiPasang();return h;}
     ST.view='app';ST.cur=null;document.body.classList.add('mjOn','mjPenuh','apMode');renderApp();apVersiPasang();try{tjPasang();}catch(e){}};
-  try{if(ST.user){var c0=ST.cur;ST.view='app';if(!c0||!apBukaDari(c0))render();}}catch(e){console.warn('app',e);}
+  try{if(ST.user){var c0=ST.cur;if(ST._mjP==='lapor'){ST._mjP='kerja';ST._ap={a:'lapor'};}ST.view='app';if(!c0||!apBukaDari(c0))render();}}catch(e){console.warn('app',e);}
   try{apVersiSehat();apVersiCek();}catch(e){}
 })();
 

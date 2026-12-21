@@ -64,7 +64,7 @@ self.addEventListener('notificationclick', function (e) {
     L = L.filter(function (c) { return halaman(c.url); });
     for (var i = 0; i < L.length; i++) {
       var c = L[i];
-      try { c.postMessage(ke ? { hub: ke === 'tim' ? 'bukaTim' : 'bukaPutus' } : { hub: 'bukaOrder', id: id }); } catch (x) {}
+      try { c.postMessage(ke ? { hub: ke === 'tim' ? 'bukaTim' : ke === 'lapor' ? 'bukaLapor' : 'bukaPutus' } : { hub: 'bukaOrder', id: id }); } catch (x) {}
       if ('focus' in c) return c.focus();
     }
     return self.clients.openWindow(ke ? './?ke=' + encodeURIComponent(ke) : id ? './?o=' + encodeURIComponent(id) : './');
