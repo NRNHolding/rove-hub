@@ -40,6 +40,7 @@
   #tjBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:44;display:flex;align-items:center;gap:14px;width:min(768px,calc(100vw - 24px));margin:0;background:#13213b;color:#fff;border-radius:14px;padding:11px 12px 11px 18px;box-shadow:0 8px 24px rgba(19,33,59,.26);box-sizing:border-box}#tjBar span{flex:1;min-width:0}#tjBar small{display:block;color:#c6cde3;font-size:12.5px}#tjBar b{font-size:15px;display:block;line-height:1.35}#tjBar button{border:0;background:#fff;color:#13213b;border-radius:10px;padding:11px 16px;font:700 14.5px system-ui,sans-serif;cursor:pointer;flex:none}
   @media(min-width:821px){body:not(.mjPenuh):not(.apMode) #tjBar{left:calc(50% + 125px);width:min(768px,calc(100vw - 290px))}}body.hpC:not(.mjPenuh):not(.apMode) #tjBar{bottom:calc(70px + env(safe-area-inset-bottom))}body:has(#versiBar) #tjBar{display:none}.mejaS:has(~#tjBar){padding-bottom:96px}@media print{#tjBar,.tj-tanda{display:none}}
   .tim-tab{display:inline-flex;gap:4px;background:#e4e6f7;border-radius:12px;padding:4px;margin:0 0 16px}.tim-tab button{border:0;background:none;border-radius:9px;padding:9px 16px;font:600 14px system-ui,sans-serif;color:#46507a;cursor:pointer}.tim-tab button[aria-pressed=true]{background:#fff;color:#13213b;box-shadow:0 1px 4px rgba(19,33,59,.14)}
+  #mejaPita{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:#e6e6fd;color:#13213b;border-radius:12px;padding:8px 14px;margin:0 0 12px;font-size:14px}#mejaPita button{border:0;border-radius:9px;background:#4b49dc;color:#fff;font:600 14px system-ui,sans-serif;min-height:38px;padding:0 14px;cursor:pointer}
   .lh-l{list-style:none;margin:8px 0 0;padding:0}.lh-l li{border-top:1px solid #e6e9f6;padding:9px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;overflow-wrap:anywhere}.lh-l li>span:last-child{grid-column:1/-1;color:#46507a}.lh-ok,.lh-no{border-radius:12px;padding:11px 14px;margin:12px 0}.lh-ok{background:#e3f4ea;color:#19713f}.lh-no{background:#fdeaea;color:#9b1c1c}.lh-k{background:#fff1d9;color:#7a4200;border-radius:10px;padding:9px 12px;margin:10px 0;overflow-wrap:anywhere}.lh-k b{display:block;font-size:13px}.lh-k span{white-space:pre-line}.lh-o{margin:8px 0;color:#46507a}.lh-t{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 12px}.lh-t select{min-height:42px;border:1px solid #cfd5ec;border-radius:10px;background:#fff;color:#13213b;padding:0 10px;font:inherit}.lh-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tim-o details summary{cursor:pointer;color:#4b49dc;font-weight:600;padding:6px 0}.tim .lh-b{color:#8a4b00;font-weight:600}.mejaS #lhK{width:100%;min-height:110px}
   .tim{color:#13213b;font-size:14px;line-height:1.5}.tim h1{font-size:25px;margin:0}.tim h2,.mejaS .tim h2{font:700 17px/1.4 system-ui,sans-serif;margin:26px 0 12px}.tim small{color:#5b6784;font-size:12.5px}.tim-s{margin:6px 0 16px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:baseline;color:#46507a}.tim-s b{font-size:20px;color:#13213b}.tim-s span{margin-right:16px}
   .tim-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:14px;align-items:start}.tim-o,.tim-t{background:#fff;border:1px solid #dfe3f3;border-radius:14px;padding:16px}.tim-o h3{display:flex;justify-content:space-between;align-items:baseline;font-size:17px;margin:0}.tim-o h3 b{font-size:22px}.tim-o ul{list-style:none;margin:10px 0 0;padding:0}.tim-o li{border-top:1px solid #eceef8;padding:8px 0;display:grid;grid-template-columns:1fr auto;gap:0 10px}.tim-o li>span:last-child{grid-column:1/-1;color:#46507a}.tim-o p{margin:8px 0 0;color:#5b6784}
@@ -1218,7 +1219,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261221-143606';
+const VERSI='20261221-152706';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -4217,13 +4218,13 @@ function leadPanel(){
     /* satu client saja — persis seperti membuka satu order, lengkap dengan
        jalan kembalinya. Penyaring & ringkasan sengaja disembunyikan: yang
        sedang dilihat cuma satu, tak ada yang perlu disaring. */
-    return '<div class="back" onclick="lepasFokusProspek()">‹ Kembali ke pipeline</div>'+
+    return '<div class="back" onclick="lepasFokusProspek()">'+(punyaMeja()?'‹ Kembali ke Meja kerja':'‹ Kembali ke pipeline')+'</div>'+
       '<div class="topbar" style="margin-top:8px"><h1>'+esc(fokus.nama||'(tanpa nama)')+'</h1>'+
         '<span class="demo">'+esc(fokus.status)+'</span>'+
         (isVip(fokus)?('<span style="margin-left:8px">'+vipLencana()+'</span>'):'')+
         '<div class="sp"></div></div>'+
       baris;
-  return '<div class="back" onclick="ST.view=\'board\';ST.cur=null;render()">‹ Kembali ke pipeline</div>'+
+  return '<div class="back" onclick="ST.view=\'board\';ST.cur=null;render()">'+(punyaMeja()?'‹ Kembali ke Meja kerja':'‹ Kembali ke pipeline')+'</div>'+
     '<div class="topbar"><h1>Project Prospecting</h1><span class="demo">'+aktif+' aktif</span>'+
       (telat?'<span style="margin-left:auto;background:var(--warn-bg);color:var(--warn);border-radius:20px;padding:5px 13px;font-size:11px;font-weight:800">🔔 '+telat+' perlu di-follow up</span>':'')+
       '<div class="sp"></div><button class="btn" onclick="leadAdd()">＋ Prospek baru</button></div>'+
@@ -4237,7 +4238,7 @@ function leadPanel(){
 /* Tak ada halaman daftar prospek (permintaan user 9 Sep 2026): semua prospek ada di
    kolom 0 papan. Halaman ini hanya untuk SATU prospek yang diklik; tanpa fokus → papan. */
 function renderLeads(){
-  if(!ST._lfokus||!leadsHidup().some(function(l){return l.id===ST._lfokus;})){ST._lfokus=null;ST.view='board';ST._omTab='board';renderOM();return;}
+  if(!ST._lfokus||!leadsHidup().some(function(l){return l.id===ST._lfokus;})){ST._lfokus=null;ST.view='board';ST._omTab='board';if(papanDialihkan()){render();return;}renderOM();return;}   /* patch306: tim → Meja kerja */
   $('#main').innerHTML=leadPanel();}
 /* ================= INVENTORY & WAREHOUSE (flow VI) =================
    Barang masuk → input stok → picking order → packing → stock opname.
@@ -10295,6 +10296,7 @@ function render(){
   if(!ST.user){renderLogin();return;}
   if(ST._tautanGagal){var pesanTautan=ST._tautanGagal;ST._tautanGagal=null;setTimeout(function(){alert(pesanTautan);},200);}
   if(!ST.cur&&{report:1,master:1,board:1,live:1}[ST.view]&&!(ST.view==='report'?(can('report')||lapMenuBoleh()):can(ST.view)))ST.view=can('tasks')?'tasks':'board';
+  try{papanDialihkan();}catch(e){}
   syncSidebar();
   $('#main').dataset.v=ST.view;
   try{$('#main').classList.toggle('detail',!!ST.cur);}catch(e){}   // halaman order: mentok kanan-kiri
@@ -10314,6 +10316,7 @@ function render(){
   else if(ST.view==='inv'){renderInv();}
   else if(ST.view==='buy'){renderBuy();}
   else{renderOM();}
+  mejaPita();
   loadImages();catLazyLoad();panTandai();xtip();trDOM(document.body);
 }
 /* Lebar layar menentukan bentuk tabel (kartu vs baris), jadi render ulang
@@ -13715,11 +13718,11 @@ var _swReg=null;
 function swDaftar(){
   try{if(typeof navigator==='undefined'||!navigator.serviceWorker||typeof location==='undefined'||!/^https:$/.test(location.protocol))return;
     navigator.serviceWorker.register('sw.js').then(function(r){_swReg=r;}).catch(function(){});
-    navigator.serviceWorker.addEventListener('message',function(e){var d=e&&e.data;if(d&&d.hub==='tiba'){pushTiba(d);return;}if(d&&d.hub==='bukaTim'){try{timBuka();}catch(x){}return;}if(d&&d.hub==='bukaLapor'){try{lhBuka();}catch(x){}return;}if(d&&d.hub==='bukaPutus'){try{drBuka();}catch(x){}return;}if(d&&d.hub==='bukaOrder'&&d.id){try{openOrder(d.id);}catch(x){}}});}catch(e){}}
+    navigator.serviceWorker.addEventListener('message',function(e){var d=e&&e.data;if(d&&d.hub==='tiba'){pushTiba(d);return;}if(d&&d.hub==='bukaTim'){try{timBuka();}catch(x){}return;}if(d&&d.hub==='bukaLapor'){try{lhBuka();}catch(x){}return;}if(d&&d.hub==='bukaPutus'){try{drBuka();}catch(x){}return;}if(d&&d.hub==='bukaOrder'&&d.id){try{bukaTugas(d.id);}catch(x){}}});}catch(e){}}
 function hubNotif(judul,opsi,klikId){
   opsi=opsi||{};opsi.icon=opsi.icon||'ikon-192.png';opsi.badge=opsi.badge||'ikon-192.png';opsi.data={order:klikId||''};
   try{if(_swReg&&_swReg.showNotification){_swReg.showNotification(judul,opsi).catch(function(){});return true;}}catch(e){}
-  try{var N=new Notification(judul,opsi);N.onclick=function(){try{window.focus();}catch(x){}if(klikId){try{openOrder(klikId);}catch(x){}}try{N.close();}catch(x){}};return true;}catch(e){return false;}}
+  try{var N=new Notification(judul,opsi);N.onclick=function(){try{window.focus();}catch(x){}if(klikId){try{bukaTugas(klikId);}catch(x){}}try{N.close();}catch(x){}};return true;}catch(e){return false;}}
 function hpIos(){try{return /iPhone|iPad|iPod/i.test(navigator.userAgent||'');}catch(e){return false;}}
 function hpTerpasang(){try{return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;}catch(e){return false;}}
 try{swDaftar();}catch(e){}
@@ -14273,6 +14276,9 @@ function mjHarga(o){var id=jsArg(o.id),m=((o.pricing||{}).margin||0)/100,P=profi
     return '<div class="mj-hg">'+mjFoto({o:{pricing:{lines:[l]}},n:l.produk},'kc')+'<div><b>'+esc(namaBarisTampil(l)||l.produk||'-')+'</b><small>'+(hv?('biaya '+fmt0(hv)):(mg==null?'biaya belum ada':'dikerjakan tim sendiri'))+' · '+(+l.qty||0)+' pcs</small></div>'+
       '<div class="mj-pm"><button type="button" aria-label="kurangi margin"'+(hv?'':' disabled')+' onclick="mjMargin('+id+','+i+',-5)">−</button><b>'+(mg==null?'—':(mg+'%'))+'</b><button type="button" aria-label="tambah margin"'+(hv?'':' disabled')+' onclick="mjMargin('+id+','+i+',5)">+</button></div>'+
       '<input class="mj-rp" inputmode="numeric" data-f="mjJual_'+i+'" aria-label="harga jual per pcs" value="'+moneyInp(jl)+'" onchange="profitSet('+id+','+i+',\'jual\',this.value)"></div>';}).join('');
+  /* patch306: live service tim sendiri tak punya baris vendor; dulu harganya hanya bisa diisi di HUB lengkap */
+  R+=jasaLiveSendiri(o).map(function(nm){var H=jasaHargaOrder(o,nm),pcs=(+H.perPc||0)>0&&!((+H.fix||0)>0),jl=pcs?(+H.perPc||0):(+H.fix||0);
+    return '<div class="mj-hg">'+mjFoto({o:{pricing:{lines:[]}},n:nm},'kc')+'<div><b>'+esc(nm)+'</b><small>live service, dikerjakan tim sendiri · '+(pcs?'per pcs':'per event')+'</small></div><span></span><input class="mj-rp" inputmode="numeric" data-f="jualLive_'+esc(nm)+'" aria-label="harga jual '+esc(nm)+'" placeholder="Rp 0" value="'+moneyInp(jl)+'" onchange="jasaJualLiveSet('+id+','+jsArg(nm)+',this.value)"></div>';}).join('');
   return '<div class="lb">'+R+'<div class="mj-tt"><span>Total <b>'+fmt0(T.grand)+'</b></span><span>Profit <b style="color:'+(P.pct<DIR_MARGIN_TIPIS?'var(--mjw)':'inherit')+'">'+fmt0(P.profit)+' · '+P.pct+'%</b></span></div>'+
       (P.pct<DIR_MARGIN_TIPIS?'<p class="mj-wn">Profit di bawah '+DIR_MARGIN_TIPIS+'%. Tetap bisa lanjut, tapi '+esc(mjOrang('Direktur'))+' wajib menulis alasan saat menyetujui.</p>':'')+'</div>'+
     mjIsi('Diskon total (Rp)',D.discType==='pct'?'':moneyInp(+D.disc||0),'diskonOrderSet('+id+',\'disc\',this.value)',{uang:1,df:'mjDisc',ph:D.discType==='pct'?((+D.disc||0)+'% (diatur di HUB)'):'Rp 0'})+
@@ -14324,6 +14330,21 @@ function mjSales(o,f){var id=jsArg(o.id);
 function mjBuka(x){ST._mj=x;ST.cur=null;ST.view='meja';ST._mjAtas=1;render();}
 function mjKe(p){ST._mj=null;ST._mjP=p;ST.cur=null;ST.view='meja';ST._mjAtas=1;render();}
 function mjLangkah(n){if(!ST._mj)return;ST._mj.s=Math.max(0,n);ST._mjAtas=1;render();}
+/* ---- patch306 (user: "app PM tbtb balik tampilan lama, tbtb balik tampilan baru") ----
+   Notifikasi & link order dulu selalu membuka halaman order HUB lengkap; begitu ditutup, kembali ke Meja kerja. Sekarang orang yang
+   punya Meja kerja diantar ke langkahnya di sana. HUB lengkap hanya terbuka bila diminta, dan selalu ada jalan kembalinya. */
+function punyaMeja(){try{return !!ST.user&&ST.view!=='app'&&!timBoleh()&&mjBoleh()&&!!(ST.user==='Sales'||pfMode());}catch(e){return false;}}
+/* patch306 (user, melihat Papan order: "tidak ada yang bisa ke arah tampilan ini selain holding"): Papan order, kolom Prospek, dan Overview
+   order khusus Holding & Direktur Utama. Yang lain dikembalikan ke Meja kerja dari jalan mana pun; Antrean PO vendor tetap bisa dibuka. */
+function papanDialihkan(){if(ST.cur||ST.view!=='board'||ST._omTab==='tasks'||!punyaMeja())return false;if((ST._omTab||'board')==='board'&&ST._papanTab==='antrean'&&gabBolehLihat())return false;
+  ST.view='meja';ST._mj=null;ST._mjP='kerja';ST._omTab='board';ST._papanTab='papan';ST._keProspek=0;return true;}
+function mejaTuju(o,k){if(!o||o._arsip||!punyaMeja())return false;ST._tjK='';
+  if(pfMode()){ST._mj={o:o.id,f:'pf',ph:o.phase||0,s:tjMulai(o)};if(k&&pfItems(o).some(function(x){return x.k===k;})){ST._tjK=k;ST._mj.s=Math.max(0,tjPanel(pfLangkah(o),k));}}else ST._mj={o:o.id,f:mjTugas(o).f,s:0};
+  ST.cur=null;ST.view='meja';ST._mjAtas=1;return true;}
+function bukaTugas(id){if(mejaTuju(mjOrder(id)))render();else openOrder(id);}
+function mejaKembali(){var o=ST.cur?mjOrder(ST.cur):null;if(o&&mejaTuju(o)){render();return;}mjKe('kerja');}
+function mejaPita(){try{var m=document.getElementById('main');if(!m||!m.insertBefore||!punyaMeja()||(ST.view==='meja'&&!ST.cur))return;var d=document.createElement('div');d.id='mejaPita';d.setAttribute('data-f','mejaPita');
+  d.innerHTML='<span>'+tr('Kamu sedang di HUB lengkap.')+'</span><button type="button" onclick="mejaKembali()">'+tr('Kembali ke Meja kerja')+'</button>';m.insertBefore(d,m.firstChild);}catch(e){}}
 function mjKeHub(id){ST._mj=null;openOrder(id);}
 function mjSelesai(id){var o=mjOrder(id);if(!o)return;var f=(ST._mj||{}).f,pre=o.phase;
   if(f==='hrg'&&!(((o.pricing||{}).jualAppr||{}).tgl))tandaSet(id,'jual','tgl','Harga jual disetujui Sales');
@@ -14442,7 +14463,7 @@ function lhTim(){if(!timBoleh()||!lhBisa())return '';lhMuat();var D=ST._lh||{L:[
   return kp+'<div class="lh-t"><label><span class="lh-sr">Tanggal laporan</span><select data-f="lhTgl" onchange="ST._lhT=this.value;render()">'+H.slice(0,31).map(function(x){return '<option value="'+x+'"'+(x===t?' selected':'')+'>'+esc(lhHariTeks(x))+'</option>';}).join('')+'</select></label><span>'+(lang()==='en'?(n+' of '+K.length+' sent, '+kd+' with obstacles'):(n+' dari '+K.length+' sudah mengirim, '+kd+' ada kendala'))+'</span></div>'+
     '<div class="tim-g">'+K.map(function(x){var r=x.r,B=(r&&r.b)||[];return '<section class="tim-o" data-f="lhOrang"><h3>'+esc(timBesar(x.u))+'</h3>'+(r?('<small>'+(lang()==='en'?'Sent at ':'Terkirim jam ')+lhJam(r.w)+'</small>'+(r.k?('<div class="lh-k"><b>Kendala</b><span>'+esc(r.k)+'</span></div>'):'<p class="lh-o">Tidak ada kendala.</p>')+
       (B.length?('<details><summary>'+(lang()==='en'?'Next: ':'Besok: ')+B.length+(lang()==='en'?' tasks':' tugas')+'</summary>'+lhDaftar(B)+'</details>'):'<small>Tidak ada tugas untuk besok.</small>')):'<small class="lh-b">Belum mengirim</small>')+'</section>';}).join('')+'</div>';}
-try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Laporan harian':'Daily report','Isian lengkap, tinggal tekan Selesai':'All filled in, just press Done','Hanya live service.':'Live service only.','Tidak ada barang yang dikirim, jadi ongkir tidak perlu diisi.':'Nothing is shipped, so no shipping cost is needed.','Order ini belum punya barang. Kalau client hanya memesan live service, ongkir tidak perlu.':'This order has no items yet. If the client only ordered live service, no shipping cost is needed.','Hanya live service, tanpa ongkir':'Live service only, no shipping','Laporan tim ada di Pekerjaan tim.':'Team reports are in Team work.','Laporan harian butuh sambungan ke server. Coba muat ulang.':'The daily report needs a server connection. Try reloading.','Masih bisa diubah hari ini.':'You can still change it today.','Ada kendala apa hari ini?':'Any obstacles today?','mis. Radja bilang kulit coklat baru ada Kamis':'e.g. Radja says brown leather only arrives on Thursday','Kosongkan kalau tidak ada kendala.':'Leave empty if there are none.','Terisi otomatis dari HUB.':'Filled in automatically from HUB.','Tidak ada tugas yang menunggu.':'No tasks are waiting.','Kirim laporan':'Send report','Kirim perubahan':'Send changes','Mengirim…':'Sending…','Laporan harian belum dikirim':'Daily report not sent yet','Tulis kendalanya kalau ada. Daftar kerja besok sudah terisi.':'Write down any obstacles. Tomorrow’s to-do list is already filled in.','Isi laporan':'Fill in report','Belum ada laporan. Tim diingatkan tiap hari kerja jam 17.00.':'No reports yet. The team is reminded every working day at 17:00.','Tanggal laporan':'Report date','Tidak ada kendala.':'No obstacles.','Tidak ada tugas untuk besok.':'No tasks for tomorrow.','Belum mengirim':'Not sent yet','Kendala':'Obstacles','✓ Laporan terkirim':'✓ Report sent'});}catch(e){}
+try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Laporan harian':'Daily report','Isian lengkap, tinggal tekan Selesai':'All filled in, just press Done','Hanya live service.':'Live service only.','Tidak ada barang yang dikirim, jadi ongkir tidak perlu diisi.':'Nothing is shipped, so no shipping cost is needed.','Order ini belum punya barang. Kalau client hanya memesan live service, ongkir tidak perlu.':'This order has no items yet. If the client only ordered live service, no shipping cost is needed.','Hanya live service, tanpa ongkir':'Live service only, no shipping','Kamu sedang di HUB lengkap.':'You are in the full HUB.','Kembali ke Meja kerja':'Back to My desk','‹ Kembali ke Meja kerja':'‹ Back to My desk','Laporan tim ada di Pekerjaan tim.':'Team reports are in Team work.','Laporan harian butuh sambungan ke server. Coba muat ulang.':'The daily report needs a server connection. Try reloading.','Masih bisa diubah hari ini.':'You can still change it today.','Ada kendala apa hari ini?':'Any obstacles today?','mis. Radja bilang kulit coklat baru ada Kamis':'e.g. Radja says brown leather only arrives on Thursday','Kosongkan kalau tidak ada kendala.':'Leave empty if there are none.','Terisi otomatis dari HUB.':'Filled in automatically from HUB.','Tidak ada tugas yang menunggu.':'No tasks are waiting.','Kirim laporan':'Send report','Kirim perubahan':'Send changes','Mengirim…':'Sending…','Laporan harian belum dikirim':'Daily report not sent yet','Tulis kendalanya kalau ada. Daftar kerja besok sudah terisi.':'Write down any obstacles. Tomorrow’s to-do list is already filled in.','Isi laporan':'Fill in report','Belum ada laporan. Tim diingatkan tiap hari kerja jam 17.00.':'No reports yet. The team is reminded every working day at 17:00.','Tanggal laporan':'Report date','Tidak ada kendala.':'No obstacles.','Tidak ada tugas untuk besok.':'No tasks for tomorrow.','Belum mengirim':'Not sent yet','Kendala':'Obstacles','✓ Laporan terkirim':'✓ Report sent'});}catch(e){}
 function mjKaki(k){return '<button type="button"'+k+' title="tampilan HUB yang lama, semua menu" onclick="ST._mj=null;ST.view=\'tasks\';render()">HUB lengkap</button><button type="button"'+k+' onclick="logout()">Keluar</button>';}
 function mjNav(){var P=(ST._mj&&!ST._mj.p)?'':(ST._mjP||'kerja'),sendiri=ST.user==='Sales';
   return '<div class="mj-nv"><b>ROVE HUB</b>'+[['kerja','Kerjaan'],['order','Semua order'],['client','Client'],['sheets','Google Sheets']].map(function(x){return '<button type="button" data-f="mjNav_'+x[0]+'"'+(P===x[0]?' aria-current="page"':'')+' onclick="ST._mjQ=\'\';mjKe(\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+lhNav(P)+
@@ -16982,7 +17003,7 @@ function renderOM(){
   var m=$('#main'),bar=document.createElement('div');
   bar.style.cssText='display:flex;gap:7px;flex-wrap:wrap;margin:0 0 14px';
   bar.innerHTML=OM_TABS.filter(function(x){
-    if(x[0]==='board'||x[0]==='ov')return true;            // ikut hak akses Order Management
+    if(x[0]==='board'||x[0]==='ov')return !punyaMeja();   // patch306: papan khusus Holding & Direktur Utama
     if(x[0]==='tasks'&&ST.user==='Holding')return false;   // sudah ada di menu Panel Holding
     return can(x[0]);}).map(function(x){
     var n=(x[0]==='tasks')?taskOrders(ST.user).length:(x[0]==='leads'?leadsHidup().filter(function(l){return l.status!=='Jadi order'&&l.status!=='Batal';}).length:(x[0]==='ov'?ovList().length:0));
@@ -17431,7 +17452,7 @@ function gabAntreanLayar(){
     tabNote('<b>Antrean PO vendor.</b> PO yang belum turun dikelompokkan menurut vendor + barang + bahan — vendor kulit maupun kemasan, PO 1 maupun PO tambahan. Digabung jadi satu PO supaya kena tier harga yang lebih murah — perlu approval Direktur, harga ke client tetap, dan PO wajib turun paling lambat '+GAB_HK_BATAS+' hari kerja sebelum tanggal kirim tiap order.')+
     gabTabsHTML('antrean')+gabAntreanHTML();}
 function gabTabsHTML(aktif){if(!gabBolehLihat())return '';var n=gabHitungMenunggu(),nK=gabKandidat().length;
-  return '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px"><button class="btn '+(aktif==='papan'?'':'ghost ')+'sm" data-f="gabTabPapan" onclick="gabTab('+jsArg('papan')+')">▦ Papan order</button><button class="btn '+(aktif==='antrean'?'':'ghost ')+'sm" data-f="gabTabAntrean" onclick="gabTab('+jsArg('antrean')+')">₪ Antrean PO vendor'+(nK?(' <span style="background:rgba(0,0,0,.18);border-radius:9px;padding:0 6px;font-size:9px">'+nK+'</span>'):'')+(n?(' <span style="background:#d9534f;color:#fff;border-radius:9px;padding:0 6px;font-size:9px;font-weight:800">'+n+'</span>'):'')+'</button></div>';}
+  return '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">'+(punyaMeja()?'':'<button class="btn '+(aktif==='papan'?'':'ghost ')+'sm" data-f="gabTabPapan" onclick="gabTab('+jsArg('papan')+')">▦ Papan order</button>')+'<button class="btn '+(aktif==='antrean'?'':'ghost ')+'sm" data-f="gabTabAntrean" onclick="gabTab('+jsArg('antrean')+')">₪ Antrean PO vendor'+(nK?(' <span style="background:rgba(0,0,0,.18);border-radius:9px;padding:0 6px;font-size:9px">'+nK+'</span>'):'')+(n?(' <span style="background:#d9534f;color:#fff;border-radius:9px;padding:0 6px;font-size:9px;font-weight:800">'+n+'</span>'):'')+'</button></div>';}
 function gabTugasDaftar(){var R=myRoles(),out=[];gabAll().forEach(function(g){if(g.status==='diajukan'&&(R.indexOf('Direktur Utama')>=0||R.indexOf('Holding')>=0))out.push(g);if(g.status==='disetujui'&&(R.indexOf('Purchasing')>=0||R.indexOf('Holding')>=0))out.push(g);});return out;}
 function gabTugasBlok(){var D=[];try{D=gabTugasDaftar();}catch(e){}if(!D.length)return '';
   return '<div class="rcard" data-f="gabTugas" style="max-width:760px;margin-bottom:14px"><h3 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">₪ PO gabungan<span style="font-size:10px;font-weight:800;color:#2b1d0e;background:var(--gold);border-radius:20px;padding:1px 8px">'+D.length+' menunggu</span><span style="font-size:10px;color:var(--muted);font-weight:600">gabung beberapa order jadi satu PO vendor</span></h3>'+D.map(gabGrupHTML).join('')+'</div>';}
@@ -18514,7 +18535,7 @@ function renderDetail(){
           <div style="font-size:9.5px;color:var(--muted);margin-top:4px">dipegang ${esc(fasePemilik(o))}</div></div>`}</div>`;}
 
   $('#main').innerHTML=`
-   <div style="display:flex;justify-content:space-between;align-items:center"><div class="back" onclick="closeOrder()">‹ Kembali ke pipeline</div>${isVip(o)?vipLencana():''}${bolehAturVip()?vipTombol(o,'order'):''}${previewKepala(o)}${revisiAll(o).length?`<span style="background:var(--accent);color:#2b1d0e;border-radius:5px;padding:1px 7px;font-size:9px;font-weight:800">✎ R${revisiAll(o).length}</span>`:''}${(o.phase===0&&o.status!=='Deal')?`<button class="btn ghost sm" style="color:#d9534f" onclick="delOrder('${o.id}')">🗑 Hapus order</button>`:''}${(o.done||o.status==='Cancel')&&!o._arsip?`<button class="btn ghost sm" data-f="orderUlang" onclick="orderUlang('${o.id}')">⧉ Repeat order</button>`:''}</div>
+   <div style="display:flex;justify-content:space-between;align-items:center"><div class="back" onclick="${punyaMeja()?'mejaKembali()':'closeOrder()'}">${punyaMeja()?'‹ Kembali ke Meja kerja':'‹ Kembali ke pipeline'}</div>${isVip(o)?vipLencana():''}${bolehAturVip()?vipTombol(o,'order'):''}${previewKepala(o)}${revisiAll(o).length?`<span style="background:var(--accent);color:#2b1d0e;border-radius:5px;padding:1px 7px;font-size:9px;font-weight:800">✎ R${revisiAll(o).length}</span>`:''}${(o.phase===0&&o.status!=='Deal')?`<button class="btn ghost sm" style="color:#d9534f" onclick="delOrder('${o.id}')">🗑 Hapus order</button>`:''}${(o.done||o.status==='Cancel')&&!o._arsip?`<button class="btn ghost sm" data-f="orderUlang" onclick="orderUlang('${o.id}')">⧉ Repeat order</button>`:''}</div>
    <div data-f="hadirSlot">${hadirBanner(o)}</div>${arsipBanner(o)}
    <div class="dhead">
      <div><h2># ${nm}</h2>${discordMeta(o)}<div class="meta">${o.type} · ${o.product} · <b>${o.qty} pcs</b> · ${o.mat}${o.soNo?` · <span style="color:#8fd4a8;font-weight:700;cursor:pointer" onclick="soSetManual('${o.id}')" title="klik untuk ubah No. SO">SO ${esc(o.soNo)}</span> <span style="cursor:pointer;opacity:.6" onclick="soClear('${o.id}')" title="batalkan nomor SO">✕</span>`:susulanInduk(o)?'':(` · <span style="cursor:pointer;opacity:.75;border:1px dashed rgba(255,255,255,.35);border-radius:5px;padding:1px 6px;font-size:10px" onclick="soSetManual('${o.id}')" title="tetapkan No. SO manual (untuk order pertama saat transisi)">＋ No. SO</span>`)}</div>${susulanKepalaHTML(o)}</div>
@@ -18922,11 +18943,12 @@ const PH_CHECK=[
      tetap kita bayar ke vendor — dan tak ada satu pun angka di layar order
      ini yang terlihat aneh, karena nolnya memang dijumlahkan dengan benar. */
   {auto:function(o){var K=[];try{K=jasaTanpaHarga(o);}catch(e){}return K.length===0;},
-   k:'jualJasa', t:'Isi harga jual tiap jasa (kolom Harga jual baris jasa, atau blok Live service tim sendiri)',
-   en:'Set each service selling price (Selling price column of its row, or the in-house Live service block)',
+   k:'jualJasa', t:'Isi harga jual jasa ke client (live service, deboss, dan jasa lain)',
+   en:'Set the price charged to the client for each service (live service, debossing, and others)',
    guna:'harga jasa tak ada di baris pricing — kalau di master masih 0, client tak tertagih sementara vendornya tetap dibayar',
    gunaEn:'service prices live in master, not in the pricing rows — left at 0, the client is never charged while the vendor still is',
-   pic:'Purchasing', w:true, jika:'adaJasa'},
+   /* patch306: dulu 'Purchasing' sehingga muncul di PM, padahal harga jual diputuskan Sales di langkah yang sama */
+   pic:'Sales', w:true, jika:'adaJasa'},
   /* 18 Nov 2026 (patch214): quotation dibuat Finance — Sales cukup menulis arahannya; pilihannya langsung menyusun dokumen */
   {auto:function(o){var A=arahanGet(o);return A.pilih.length>0||!!String(A.teks||'').trim();},
    k:'arahanQuo', t:'Tulis arahan quotation untuk Finance — format & susunan itemnya (Format standar pun boleh)',
@@ -20293,7 +20315,10 @@ function bukaDariTautan(){
   if(!id)return;
   var o=(ST.orders||[]).find(function(x){return x.id===id;});
   if(!o){ST._tautanGagal='Order dari link itu tak ada di perangkat ini. Muat dari cloud dulu, atau minta linknya dikirim ulang.';return;}
-  ST.cur=o.id;ST.view='board';
+  /* patch306: ke langkahnya di Meja kerja; permintaan untuk isian yang bukan bagiannya tetap membuka halaman order */
+  var kIsi=isi?String(isi).split('.')[1]||'':'';
+  if((!isi||(+String(isi).split('.')[0]===(o.phase||0)&&pfMode()&&pfItems(o).some(function(x){return x.k===kIsi;})))&&mejaTuju(o,kIsi)){try{history.replaceState(null,'',hubUrl());}catch(e){}return;}
+  ST.cur=o.id;ST.view=punyaMeja()?'meja':'board';
   if(isi){
     var b=String(isi).split('.'),fase=+b[0],k=b[1]||'';
     var pk=chkPanelDari(fase,k);
@@ -32124,12 +32149,14 @@ function susunSide(){
         var A=aktif(),L=0,po=0,om=ST._omTab||'board',gt=ST._papanTab||'papan',bOm=ST.view==='board'&&!ST.cur;
         try{L=leadsHidup().filter(function(l){return l.status!=='Jadi order'&&l.status!=='Batal';}).length;}catch(e){}
         try{po=gabKandidat().length;}catch(e){}
-        var S=[['Papan order',A.length,"ST._keProspek=0;ST._omTab='board';ST._papanTab='papan'",bOm&&om==='board'&&gt!=='antrean'&&!ST._keProspek]];
+        var kunci=false;try{kunci=punyaMeja();}catch(e){}
+        var S=kunci?[]:[['Papan order',A.length,"ST._keProspek=0;ST._omTab='board';ST._papanTab='papan'",bOm&&om==='board'&&gt!=='antrean'&&!ST._keProspek]];
         /* prospek = kolom 0 papan (bukan tab sendiri): buka papan dari kolom paling kiri, tanpa saringan meja */
-        S.push(['Prospek',L,"ST._keProspek=1;ST._omTab='board';ST._papanTab='papan';ST._bmeja='';try{PAPAN_X=0;sessionStorage.setItem('rovehub_papan_x','0');}catch(e){}",bOm&&om==='board'&&gt!=='antrean'&&!!ST._keProspek]);
+        if(!kunci)S.push(['Prospek',L,"ST._keProspek=1;ST._omTab='board';ST._papanTab='papan';ST._bmeja='';try{PAPAN_X=0;sessionStorage.setItem('rovehub_papan_x','0');}catch(e){}",bOm&&om==='board'&&gt!=='antrean'&&!!ST._keProspek]);
         var gab=false;try{gab=gabBolehLihat();}catch(e){}
         if(gab)S.push(['Antrean PO vendor',po,"ST._keProspek=0;ST._omTab='board';ST._papanTab='antrean'",bOm&&om==='board'&&gt==='antrean']);
-        S.push(['Overview order','',"ST._keProspek=0;ST._omTab='ov'",bOm&&om==='ov']);
+        if(!kunci)S.push(['Overview order','',"ST._keProspek=0;ST._omTab='ov'",bOm&&om==='ov']);
+        if(kunci){n.style.display=S.length?'':'none';if(!S.length&&h.nextSibling===n&&anggota.length===1)h.remove();if(S.length)n.setAttribute('onclick',"ST.cur=null;ST.view='board';"+S[0][2]+';render()');}
         S.forEach(function(x){var e=document.createElement('div');e.className='sbC'+(x[3]?' on':'');
           e.setAttribute('onclick',"ST.cur=null;ST.view='board';"+x[2]+";render()");
           e.innerHTML=H(x[0])+(x[1]!==''&&x[1]!=null?'<em>'+x[1]+'</em>':'');after.after(e);after=e;});}
@@ -32737,9 +32764,9 @@ function bilah(main){
   var B=[];
   if(!hold&&can('tasks'))B.push(['tasks','☑','Tugas',nT]);
   if(DASH[ST.user])B.push(['dash','◧','Ringkasan',0]);
-  B.push(['board','▦','Order',0]);
+  var kunci=punyaMeja();B.push(kunci?['meja','☀','Meja kerja',0]:['board','▦','Order',0]);
   if(hold)B.push(['report','▤','Laporan',0]);
-  var aktif=document.body.classList.contains('hpMenu')?'menu':(ST.cur?'board':ST.view);
+  var aktif=document.body.classList.contains('hpMenu')?'menu':(ST.cur?(kunci?'meja':'board'):ST.view);
   b.innerHTML=B.map(function(x){return '<div class="'+(aktif===x[0]?'on':'')+'" onclick="hpKe(\''+x[0]+'\')"><i>'+x[1]+'</i>'+x[2]+(x[3]?'<em>'+x[3]+'</em>':'')+'</div>';}).join('')+
     '<div class="'+(aktif==='menu'?'on':'')+'" onclick="hpMenu()"><i>☰</i>Menu</div>';
   var d=document.querySelector('.hpDim');if(!d){d=document.createElement('div');d.className='hpDim';d.onclick=tutup;document.body.appendChild(d);}
