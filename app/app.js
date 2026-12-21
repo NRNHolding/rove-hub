@@ -99,7 +99,7 @@ const AP_ORANG={
 const AP_NAMA={sales:'Sales',pf:'PM & Finance',ep:'Event, Packing & Gudang',cm:'Creative & Marketing'};
 /* profil app: Holding memilih; yang lain dari jabatannya */
 function apProfil(){if(!ST.user)return '';if(ST.user==='Holding'){var p=ST._apSiapa||'sales';ST._mjSiapa=(p==='sales')?'':p;return p;}
-  if(myRoles().indexOf('Sales')>=0)return 'sales';return pfMode()||'';}
+  if(myRoles().indexOf('Sales')>=0)return 'sales';var m=pfMode();return AP_NAMA[m]?m:'';}   /* Direktur: belum punya app kecil */
 function apPilihProfil(p){ST._apSiapa=p;ST._mjSiapa=(p==='sales')?'':p;apKe('home');}
 function apProfilChip(){if(ST.user!=='Holding')return '';var p=apProfil();
   return mjK('Lihat app sebagai',Object.keys(AP_NAMA).map(function(k){return mjC(AP_NAMA[k],p===k,'apPilihProfil('+jsArg(k)+')');}).join(''),1);}
