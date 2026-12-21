@@ -120,7 +120,7 @@ function apHome(){var P=apProfil();if(P==='sales')return apHomeSales().replace('
 function apListApp(){var S=ST._ap||{},P=apProfil(),A=(AP_ORANG[P]||[]).filter(function(x){return x[0]===S.app;})[0];if(!A)return apHome();var L=apDaftarApp(A[0]);
   return apKepala(A[1],'apKe(\'home\')')+'<div class="ap-isi">'+(S.ok?('<p class="ap-ok">'+esc(S.ok)+'</p>'):'')+'<p class="mj-m">'+esc(A[4])+'</p><div class="mj-kt">'+
     (L.length?L.map(function(x){return '<div class="mj-b">'+mjFoto(x,'kc')+'<div><b>'+esc(x.n)+'</b>'+pfTopiH(x.h)+(x.tg?('<span class="mj-tg">'+esc(x.tg)+'</span>'):'')+'<small>'+esc(x.t)+'</small><small>'+esc(x.p)+'</small></div><button type="button" class="mj-t'+(x.kel==='kerja'?'1':'2')+'" data-f="apBukaOrder" onclick="apBukaOrder('+jsArg(A[0])+','+jsArg(x.id)+')">'+(x.kel==='kerja'?'Kerjakan':'Catat')+'</button></div>';}).join(''):'<p class="mj-m">Tidak ada yang menunggu di sini.</p>')+'</div></div>';}
-function apBukaOrder(app,id){var o=mjOrder(id);if(!o)return;ST._ap={a:'d',app:app,o:id,ph:o.phase||0};ST._mj={o:id,f:'pf',ph:o.phase||0,s:0};ST.view='app';ST._mjAtas=1;render();}
+function apBukaOrder(app,id){var o=mjOrder(id);if(!o)return;ST._ap={a:'d',app:app,o:id,ph:o.phase||0};ST._mj={o:id,f:'pf',ph:o.phase||0,s:tjMulai(o)};ST._tjK='';ST.view='app';ST._mjAtas=1;render();}
 function apDetail(){var S=ST._ap||{},o=S.o?mjOrder(S.o):null;if(!o){ST._ap={a:'m',app:S.app};return apListApp();}
   if((o.phase||0)!==S.ph||o.status==='Cancel'||o.done){ST._mj=null;ST._ap={a:'m',app:S.app,ok:(o.customer||'Order')+' sudah pindah ke langkah berikutnya.'};return apListApp();}
   if(!ST._mj||ST._mj.o!==o.id)ST._mj={o:o.id,f:'pf',ph:o.phase||0,s:0};
@@ -195,7 +195,7 @@ function apVersiSehat(){try{if(typeof caches!=='undefined'&&VERSI!=='-')caches.o
   /* sesudah login, layar selalu app; layar masuk tetap milik HUB */
   var R0=render;
   render=function(){if(!ST.user){document.body.classList.remove('mjOn','mjPenuh','apMode');var h=R0.apply(this,arguments);apVersiPasang();return h;}
-    ST.view='app';ST.cur=null;document.body.classList.add('mjOn','mjPenuh','apMode');renderApp();apVersiPasang();};
+    ST.view='app';ST.cur=null;document.body.classList.add('mjOn','mjPenuh','apMode');renderApp();apVersiPasang();try{tjPasang();}catch(e){}};
   try{if(ST.user){var c0=ST.cur;ST.view='app';if(!c0||!apBukaDari(c0))render();}}catch(e){console.warn('app',e);}
   try{apVersiSehat();apVersiCek();}catch(e){}
 })();
