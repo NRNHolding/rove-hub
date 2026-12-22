@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261222-102857';
+const VERSI='20261222-105714';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -3056,6 +3056,7 @@ if(r){ST.orders=JSON.parse(r);}else{ST.orders=[];}
   try{var nyusut=0;ST.orders.forEach(function(o){if(tombstoneRingkas(o))nyusut++;});if(nyusut)simpanLokal();}catch(e){}
   ST.user=sesiGet('rovehub_user')||null;ST.userName=sesiGet('rovehub_username')||'';
   try{ST._roles=JSON.parse(sesiGet('rovehub_roles')||'null');}catch(e){ST._roles=null;}
+  if(ST.user==='Holding'&&!ST.cur)ST._mjSiapa='hd';   // patch312: dibuka ulang = Dashboard Holding
   if((ST.user==='Sales'||(function(){try{return pfMode();}catch(e){return false;}})())&&!ST.cur)ST.view='meja';   // patch282: Sales mendarat di meja kerjanya; patch287: PM & Finance juga
   try{ST.cfg=JSON.parse(LS.getItem('rovehub_cfg')||'{"url":"","live":false,"catalogUrl":""}');}catch(e){ST.cfg={url:'',live:false,catalogUrl:''};}
   ST.cfg=cfgBawaan(ST.cfg);
@@ -3197,6 +3198,7 @@ function kesehatanKartu(){
          ['cad','🗂','Cadangan',sCad,r24?tb('cad','Pulihkan…'):'',cadanganKartu],
          ['gal','⚠','Error',sGal,r24?tb('gal','Lihat'):'',galatKartu],
          ['arsip','📦','Arsip',sArs,r24?'<button class="btn ghost sm" data-f="kesArsipAtur" onclick="arsipAtur()">Atur…</button>':'',null],
+         ['adm','◆','Admin HUB',(((ST.master||{}).hubAdmin||[]).length?('<b>'+esc(ST.master.hubAdmin.join(', '))+'</b>'):'<span>semua akun Holding</span>'),tb('adm','Atur'),hdAdminKartu],
          ['notif','🔔','Notifikasi',pushRingkas(),(parseFloat(ST._rilis||'0')>=3.9&&ST._pushSt&&ST._pushSt.ok)?tb('notif','Lihat'):'',pushKartu]];
   return '<div class="rcard" data-f="kesehatanKartu" style="max-width:660px"><h3>Kesehatan sistem</h3>'+R.map(function(r,i){
     return '<div data-f="kes_'+r[0]+'" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;font-size:12px'+(i?';border-top:1px solid var(--line)':'')+'">'+
@@ -10315,6 +10317,7 @@ function render(){
   if(ST._tautanGagal){var pesanTautan=ST._tautanGagal;ST._tautanGagal=null;setTimeout(function(){alert(pesanTautan);},200);}
   if(!ST.cur&&{report:1,master:1,board:1,live:1}[ST.view]&&!(ST.view==='report'?(can('report')||lapMenuBoleh()):can(ST.view)))ST.view=can('tasks')?'tasks':'board';
   try{papanDialihkan();}catch(e){}
+  try{hdDialihkan();}catch(e){}
   syncSidebar();
   $('#main').dataset.v=ST.view;
   try{$('#main').classList.toggle('detail',!!ST.cur);}catch(e){}   // halaman order: mentok kanan-kiri
@@ -12377,7 +12380,7 @@ function persoVals(){
   return t.length?['-'].concat(t):listArr('perso');}
 function vendorAktif(v){return !!v&&v.aktif!==false;}   // patch233: vendor yang ditandai tak dipakai tak ditawarkan lagi
 var VEN_LUAR_ORDER=['Pengiriman','Non-produk'];   // patch234: tak ditawarkan sebagai vendor produk / kemasan / jasa
-function vendorNames(){return ((ST.master&&ST.master.vendors)||[]).filter(function(v){return vendorAktif(v)&&VEN_LUAR_ORDER.indexOf(v.tipe)<0;}).map(function(v){return v.nama;}).filter(Boolean);}
+function vendorNames(){return ((ST.master&&ST.master.vendors)||[]).filter(function(v){return vendorAktif(v)&&VEN_LUAR_ORDER.indexOf(v.tipe)<0;}).map(function(v){return v.nama;}).filter(function(n,i,A){return !!n&&A.indexOf(n)===i;});}
 /* Baris pricing untuk tiap kemasan yang diminta + tiap jasa yang dipilih.
    Dipanggil waktu order lahir DAN tiap kali kemasan/jasa berubah — barisnya
    dibuat kalau belum ada, tak pernah menimpa harga yang sudah diisi. */
@@ -13974,7 +13977,7 @@ function timHtml(){var D=timData(),n=D.order.length;
     lhTim()+'<h2>Siapa mengerjakan apa</h2><div class="tim-g">'+(orang||'<p>Belum ada akun tim di Master User.</p>')+'</div><h2>Order sudah sampai mana</h2>'+(n?('<div class="tim-r tim-k"><div>Client</div><div>Tahap</div><div>Yang ditunggu</div><div>Dipegang</div><div>Lama</div></div>'+tahap):'<p>Belum ada order berjalan.</p>')+'</div>';}
 function timBoleh(){return ST.user==='Holding'||ST.user==='Direktur Utama';}
 function timTab(){if(!timBoleh())return '';var a=!!ST._ringTim;return '<div class="tim-tab" role="group" aria-label="Bagian ringkasan">'+[['0','Angka',!a],['1','Pekerjaan tim',a]].map(function(x){return '<button type="button" data-f="timTab_'+x[0]+'" aria-pressed="'+x[2]+'" onclick="ST._ringTim='+x[0]+';render()">'+x[1]+'</button>';}).join('')+'</div>';}
-function timBuka(){if(!timBoleh())return;ST._ringTim=1;ST.cur=null;ST.view='dash';render();}
+function timBuka(){if(!timBoleh())return;if(ST.user==='Holding'){ST._mjSiapa='hd';mjKe('tim');return;}ST._ringTim=1;ST.cur=null;ST.view='dash';render();}
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Angka':'Numbers','Pekerjaan tim':'Team work','order berjalan':'orders running','menunggu 3 hari atau lebih':'waiting 3 days or more','pindah tahap sejak kemarin':'moved to a new step since yesterday','Siapa mengerjakan apa':'Who is doing what','Order sudah sampai mana':'Where every order is','Tidak ada yang menunggu.':'Nothing waiting.','Yang ditunggu':'Waiting for','Dipegang':'Held by','Lama':'How long','Tahap':'Step','Isian lengkap, tinggal ditutup':'Everything is filled in, only needs closing','hari ini':'today','Belum ada order berjalan.':'No orders running yet.','Belum ada akun tim di Master User.':'No team accounts in Master User yet.','Kirim rangkuman pagi sekarang':'Send the morning summary now'});}catch(e){}
 
 /* ================= NOTIFIKASI WALAU HUB DITUTUP (patch296, 21 Des 2026) =================
@@ -14050,7 +14053,7 @@ function pushPagiKirim(){var gagal=function(t){alert('Rangkuman pagi belum terki
 function login(r,name,roles){ST.user=r;ST.userName=name||'';ST._roles=(roles&&roles.length)?roles.slice():[r];
   sesiSet('rovehub_user',r);sesiSet('rovehub_username',ST.userName);
   sesiSet('rovehub_roles',JSON.stringify(ST._roles));
-  ST._mj=null;ST._mjP='kerja';ST.view=(r==='Holding'&&window.PIMP_LIVE)?'dash':((r==='Sales'||pfMode())?'meja':'tasks');ST.cur=null;render();}   /* patch255: Holding langsung ke Ringkasan */
+  ST._mj=null;ST._mjP='kerja';if(r==='Holding')ST._mjSiapa='hd';ST.view=(r==='Sales'||pfMode())?'meja':'tasks';ST.cur=null;render();}   /* patch312: Holding mendarat di Dashboard Holding (dulu Ringkasan, patch255) */   /* patch255: Holding langsung ke Ringkasan */
 /* data dari server saat login di perangkat yang (mungkin) masih kosong: master & order dipakai seperti tarikan biasa */
 /* akun yang sedang masuk disamakan dengan barisnya di server (23 Okt) — perangkat bisa memegang akun bawaan / basi.
    Backend lama yang tak memeriksa password pun aman: yang dicocokkan tetap hash di baris server. */
@@ -14501,7 +14504,7 @@ function renderMeja(){var m=document.getElementById('main')||document.querySelec
   m.innerHTML='<div class="mejaS">'+mjNav()+'<div class="mj-w'+(M||P==='client'||P==='order'||P==='sheets'||P==='lapor'?' sm':'')+'">'+h+(ST.user==='Sales'?('<div class="mj-ft">'+mjKaki(' class="mj-a"')+'</div>'):'')+'</div></div>';
   if(ST._mjAtas){ST._mjAtas=0;try{m.scrollTop=0;window.scrollTo(0,0);}catch(e){}}}
 /* Sales: layar penuh tanpa menu kiri; yang lain (Holding) melihatnya dengan menu HUB tetap ada */
-function mjBingkai(){try{var on=ST.view==='meja'&&!ST.cur&&!!ST.user,pf=pfMode();document.body.classList.toggle('mjOn',on);document.body.classList.toggle('mjPenuh',on&&!timBoleh()&&(ST.user==='Sales'||pf));
+function mjBingkai(){try{var on=ST.view==='meja'&&!ST.cur&&!!ST.user,pf=pfMode();document.body.classList.toggle('mjOn',on);document.body.classList.toggle('mjPenuh',on&&((!timBoleh()&&(ST.user==='Sales'||pf))||pf==='hd'));
   var side=document.querySelector('aside.side');if(!side)return;
   /* patch287: Holding membuka dua dashboard (Sales, PM & Finance); orangnya sendiri cukup "Meja kerja" */
   var D=!mjBoleh()?[]:(ST.user==='Holding'?[['mejaC','sales','☀','Dashboard Sales']].concat(Object.keys(MJ_ORANG).map(function(k){return ['meja_'+k,k,MJ_ORANG[k].ikon,MJ_ORANG[k].nama];})):[['mejaC',pf||'sales','☀','Meja kerja']]);   // patch288: satu menu per dashboard
@@ -14545,7 +14548,12 @@ const MJ_ORANG={
     topi:function(){return '';},
     hats:[['*','Semua']],nav:[['kerja','Keputusan'],['order','Semua order']],
     panel:{3:'ringkas',10:'po'},
-    judul:{3:'Setujui atau tolak order',10:'Setujui spesifikasi sebelum PO'}}};
+    judul:{3:'Setujui atau tolak order',10:'Setujui spesifikasi sebelum PO'}},
+  /* patch312 (22 Des, user: "Holding punya dashboard sendiri ... bicara keseluruhan, berikut juga bisa tarik data laporan"): lihat hdRingkas */
+  hd:{nama:'Dashboard Holding',ikon:'◆',roles:['Holding'],fasku:[],
+    milik:function(){return false;},topi:function(){return '';},
+    hats:[['*','Semua']],nav:[['kerja','Ringkasan'],['putus','Keputusan'],['order','Order'],['tim','Tim'],['laporan','Laporan']],
+    panel:{},judul:{}}};
 const PF_TOPI={pm:'PM',fin:'Finance',ev:'Event',pk:'Packing',gd:'Gudang',po:'PO vendor',cr:'Creative',mk:'Marketing'};
 const PF_TAHAP=[['Harga',0,3],['Deal',4,9],['Produksi',10,15],['Kirim',16,19],['Selesai',20,99]];
 /* profil meja yang tampil: '' = meja Sales. Holding memilih lewat menu kiri */
@@ -14696,7 +14704,7 @@ function drPutusan(){var D=drLain(),L=[],T=function(x){x=String(x||'').slice(0,1
   D.vip.forEach(function(v){var m=vipMinta(v.x)||{},n=v.x.nama||v.x.customer||'Client';if(v.j==='order'&&cloudContoh(v.x))return;p('vip:'+v.x.id,n+' diajukan jadi client VIP',(m.oleh||'')+': '+(m.alasan||''),'VIP '+n,m.tgl);});
   D.beli.forEach(function(b){p('beli:'+b.id,'Pembelian '+(b.judul||'')+' menunggu persetujuan',b.estimasi?('Perkiraan '+fmt0(b.estimasi)+'.'):'','Beli '+(b.judul||''),b.tgl);});
   return L;}
-function drBuka(){if(ST.user==='Holding')ST._mjSiapa='dr';if(pfMode()!=='dr'){render();return;}mjKe('kerja');}
+function drBuka(){if(ST.user==='Holding'){ST._mjSiapa='hd';mjKe('putus');return;}if(pfMode()!=='dr'){render();return;}mjKe('kerja');}
 function drLama(o){var h=mjHari(o._faseSejak);return h?(' <span class="mj-tg">'+h+' hari</span>'):'';}
 function drBaris(n,ket,tombol,lama){return '<div class="mj-b nf"><div><b>'+esc(n)+'</b>'+(lama||'')+'<small>'+ket+'</small></div>'+tombol+'</div>';}
 function drBtn(t,js,u){return '<button type="button" class="mj-t'+(u?'1':'2')+'" onclick="'+js+'">'+t+'</button>';}
@@ -14749,14 +14757,14 @@ function pfAlur(o){var M=ST._mj,S=pfLangkah(o),f=o.phase||0;if(!S.length)return 
   return kep+'<div class="mj-q"><div><h2>Sudah benar?</h2><p class="mj-m">'+(kr.length?'Lengkapi dulu yang masih kurang.':'Semua yang wajib sudah terisi.')+'</p></div><div class="mj-ck">'+K.map(function(x){var d=chkDone(o,f,x.k);return '<div class="'+(d?'ok':(x.w?'ku':''))+'"><span>'+(d?'✓':(x.w?'!':'–'))+'</span><p>'+esc(chkT(x).split(' — ')[0])+(x.w?'':' <em>boleh kosong</em>')+'</p><button type="button" class="mj-a" onclick="mjLangkah('+ke(x.k)+')">'+(d?'Lihat':'Isi')+'</button></div>';}).join('')+'</div></div><div class="mj-ak kn"><button type="button" class="mj-t2" onclick="mjLangkah('+(S.length-1)+')">Kembali</button>'+sel+'</div>';}
 function pfNav(){var P=ST._mj?'':(ST._mjP||'kerja'),sendiri=!timBoleh();
   return '<div class="mj-nv"><b>ROVE HUB</b>'+pfProf().nav.map(function(x){return '<button type="button" data-f="mjNav_'+x[0]+'"'+(P===x[0]?' aria-current="page"':'')+' onclick="ST._mjQ=\'\';ST._mjKel=\'*\';mjKe(\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+lhNav(P)+
-    '<span></span>'+(sendiri?(mjKaki(' class="lp"')):'')+'</div>';}
+    '<span></span>'+(sendiri?(mjKaki(' class="lp"')):'')+(pfMode()==='hd'?hdNavKanan():'')+'</div>';}
 function renderPF(m){var M=ST._mj,o=M&&M.o?mjOrder(M.o):null,md=pfMode();
   if(M&&(!M.o||!o))M=ST._mj=null;
   if(M&&o&&M.f==='pf'&&M.ph!==(o.phase||0))M=ST._mj={o:o.id};          // ordernya sudah pindah tahap: tampilkan ordernya
   var P=ST._mjP||'kerja',hal=pfProf().nav.map(function(x){return x[0];});if(hal.indexOf(P)<0&&!(P==='lapor'&&lhWajib()))P=ST._mjP='kerja';var h='';
-  try{h=M?(M.f==='pf'?pfAlur(o):pfHal(o)):(P==='order'?pfDaftar():P==='uang'?pfUang():P==='gudang'?pfGudang():P==='konten'?pfKonten():P==='lapor'?lhHtml():md==='dr'?drMeja():pfMeja());}
+  try{h=M?(M.f==='pf'?pfAlur(o):pfHal(o)):md==='hd'?hdHal(P):(P==='order'?pfDaftar():P==='uang'?pfUang():P==='gudang'?pfGudang():P==='konten'?pfKonten():P==='lapor'?lhHtml():md==='dr'?drMeja():pfMeja());}
   catch(e){console.warn('meja '+md,e);h='<div class="mj-kt"><h3>Bagian ini gagal ditampilkan</h3><p class="mj-m">'+esc(e.message||e)+'</p>'+(o?('<button type="button" class="mj-t2" onclick="mjKeHub('+jsArg(o.id)+')">Buka di HUB lengkap</button>'):'')+'</div>';}
-  m.innerHTML='<div class="mejaS">'+pfNav()+'<div class="mj-w'+(M||P!=='kerja'?' sm':'')+'">'+h+(!timBoleh()?('<div class="mj-ft">'+mjKaki(' class="mj-a"')+'</div>'):'')+'</div></div>';
+  m.innerHTML='<div class="mejaS">'+pfNav()+'<div class="mj-w'+(M||P!=='kerja'?' sm':'')+'">'+h+(!timBoleh()?('<div class="mj-ft">'+mjKaki(' class="mj-a"')+'</div>'):md==='hd'?('<div class="mj-ft">'+hdNavKanan('mj-a')+'</div>'):'')+'</div></div>';
   if(ST._mjAtas){ST._mjAtas=0;try{m.scrollTop=0;window.scrollTo(0,0);}catch(e){}}}
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Dashboard PM & Finance':'PM & Finance dashboard','Dashboard Event & Gudang':'Event & Warehouse dashboard','Uang':'Money','Project Manager':'Project Manager','menunggu vendor / client':'waiting for vendor / client','Menunggu vendor / client':'Waiting for vendor / client','menunggu vendor / ekspedisi':'waiting for vendor / courier','Menunggu vendor / ekspedisi':'Waiting for vendor / courier','Belum dibayar client':'Not yet paid by clients','Belum dibayar ke vendor':'Not yet paid to vendors','Rinciannya':'Details','Per order':'Per order','Lihat ordernya':'See the order','Simpan':'Save','Minta harga ke vendor':'Ask vendors for prices','Pastikan tanggal & biaya lain':'Confirm dates & other costs','Buat quotation':'Make the quotation','Terbitkan faktur pajak':'Issue the tax invoice','Hitung ulang tanggal kirim':'Recalculate the ship date','Terbitkan PO Radja':'Issue the Radja PO','Bayar vendor tahap 1':'Pay vendors, stage 1','Perbarui produksi':'Update production','Bayar vendor tahap 2':'Pay vendors, stage 2','Kirim invoice pelunasan':'Send the final invoice','Catat pelunasan':'Record the final payment','Lunasi semua vendor':'Settle all vendors','Tutup order':'Close the order','Catat jawaban harga vendor':'Record vendor price replies','Tidak ada yang tertunggak.':'Nothing outstanding.','Event':'Event','Packing':'Packing','Gudang':'Warehouse','PO vendor':'Vendor PO','Terbitkan PO vendor lain':'Issue other vendor POs','Kirim collateral ke Radja':'Send collaterals to Radja','Terima barang':'Receive goods','Lengkapi foto barang jadi':'Complete finished-goods photos','Kirim barang':'Ship the goods','Siapkan live event':'Prepare the live event','Catat barang diterima client':'Record client receipt','Barang akan datang':'Goods arriving','Siap atau sedang dikirim':'Ready or in transit','Acara live 2 minggu ke depan':'Live events in the next 2 weeks','Tidak ada barang yang bergerak.':'No goods moving.','Dashboard Creative & Marketing':'Creative & Marketing dashboard','Creative':'Creative','Marketing':'Marketing','Konten':'Content','Buat preview desain':'Make the design preview','Buat preview lebih awal':'Make an early preview','Revisi sketsa':'Revise the sketch','Isi warna logo':'Fill in logo colours','Foto dokumentasi produk':'Product documentation photos','Antrean sketsa':'Sketch queue','Semua konten':'All content','Buka Planner Konten':'Open the Content Planner','Perlu ditindak':'Needs action','Tayang 2 minggu ke depan':'Going live in the next 2 weeks','menunggu client':'waiting for client','Menunggu client':'Waiting for client','Tidak ada sketsa yang sedang dikerjakan.':'No sketches in progress.','Tidak ada konten dalam 2 minggu ke depan.':'No content in the next 2 weeks.'});}catch(e){}
 
@@ -20332,7 +20340,7 @@ function bukaDariTautan(){
   if(q.get('ke')==='putus'){ST._mjSiapa='dr';ST._mjP='kerja';ST._mj=null;ST.view='meja';ST.cur=null;try{history.replaceState(null,'',hubUrl());}catch(e){}return;}   /* patch301 */
   if(q.get('ke')==='lapor'){ST._mjP='lapor';ST._mj=null;ST.view='meja';ST.cur=null;try{history.replaceState(null,'',hubUrl());}catch(e){}return;}   /* patch305: notifikasi laporan harian */
   if(q.get('ke')==='beli'){ST.view='buy';ST.cur=null;ST._mj=null;try{history.replaceState(null,'',hubUrl());}catch(e){}return;}   /* patch304: dari app Direktur */
-  if(q.get('ke')==='tim'){ST._ringTim=1;ST.view='dash';ST.cur=null;try{history.replaceState(null,'',hubUrl());}catch(e){}return;}   /* patch298: rangkuman pagi diklik */
+  if(q.get('ke')==='tim'){ST._ringTim=1;ST.view='dash';ST.cur=null;if(ST.user==='Holding'){ST._mjSiapa='hd';ST.view='meja';ST._mjP='tim';ST._mj=null;}try{history.replaceState(null,'',hubUrl());}catch(e){}return;}   /* patch298: rangkuman pagi diklik */
   var id=q.get('o'),isi=q.get('isi');
   if(!id)return;
   var o=(ST.orders||[]).find(function(x){return x.id===id;});
@@ -26382,7 +26390,7 @@ function toggleHPP(){showHPP=!showHPP;render();}
 const VEN_GRUP={produk:['Kulit','Others'],collateral:['Box','Soft Pouch','Thank You Card'],jasa:['Live Service'],addon:['Kulit','Others','Live Service']};
 function vendorGrup(g){
   var t=VEN_GRUP[g]||[];
-  var L=((ST.master&&ST.master.vendors)||[]).filter(function(v){return v.nama&&vendorAktif(v)&&t.indexOf(v.tipe)>=0;}).map(function(v){return v.nama;});
+  var L=((ST.master&&ST.master.vendors)||[]).filter(function(v){return v.nama&&vendorAktif(v)&&t.indexOf(v.tipe)>=0;}).map(function(v){return v.nama;}).filter(function(n,i,A){return A.indexOf(n)===i;});   // patch312: vendor tercatat dobel cukup sekali
   return L.length?L:vendorNames();}
 function vendorGrupBaris(l){
   /* Jenis barisnya dulu. Menebaknya dari tipe vendor tak bisa bekerja untuk
@@ -33014,6 +33022,95 @@ window.masterTerimaCloud=function(cloud){
 var asliL=window.loginTerimaCloud;
 if(typeof asliL==='function')window.loginTerimaCloud=function(){var r=asliL.apply(this,arguments);
   try{if(!ST.master._bibit&&bhSaring(ST.master))LS.setItem('rovehub_master',JSON.stringify(ST.master));}catch(e){}return r;};
+})();
+/* ================= DASHBOARD HOLDING (patch312, 22 Des 2026) =================
+   User: "tampilan sekarang menurutku untuk admin HUB aja. Holding punya dashboard sendiri" · "holding ini bicara keseluruhan sih, berikut juga
+   bisa tarik data laporan" · mockup disetujui · "admin cuman aku". Profil meja MJ_ORANG.hd: Ringkasan, Keputusan, Order, Tim, Laporan.
+   Angka memakai fungsi laporan yang sama (lapDeals, lapPiutang, kasSaldo, pfUangHitung). HUB Admin = tampilan lengkap lama, hanya untuk
+   akun di ST.master.hubAdmin (daftar username; kosong = semua Holding, supaya tak ada yang terkunci sebelum diatur). */
+function hdAdmin(){if(ST.user!=='Holding')return false;var L=((ST.master||{}).hubAdmin)||[];if(!Array.isArray(L)||!L.length)return true;return L.indexOf(String(ST.userName||'').trim().toLowerCase())>=0;}
+function hdKeAdmin(){if(!hdAdmin())return;ST._mj=null;ST.cur=null;ST.view='dash';render();}
+function hdKeDash(){ST._mjSiapa='hd';mjKe('kerja');}
+function hdNavKanan(c){c=c||'lp';return (hdAdmin()?'<button type="button" class="'+c+'" data-f="hdAdmin'+(c==='lp'?'':'_hp')+'" onclick="hdKeAdmin()">HUB Admin</button>':'')+'<button type="button" class="'+c+'" onclick="logout()">Keluar</button>';}
+/* Holding bukan admin: Dashboard Holding, laporan, dan halaman order (mode lihat) saja */
+function hdDialihkan(){if(ST.user!=='Holding'||hdAdmin()||ST.cur)return false;if(ST.view==='report'||(ST.view==='meja'&&pfMode()==='hd'))return false;
+  ST._mjSiapa='hd';ST.view='meja';ST._mj=null;if(!ST._mjP)ST._mjP='kerja';return true;}
+/* pita di halaman HUB lain: kembali ke dashboard */
+function hdPita(){try{if(ST.user!=='Holding'||(ST.view==='meja'&&pfMode()==='hd'&&!ST.cur))return;var m=document.getElementById('main');if(!m||!m.insertBefore||document.getElementById('hdPita'))return;
+  var d=document.createElement('div');d.id='hdPita';d.setAttribute('data-f','hdPita');d.className='hdPita';
+  d.innerHTML='<span>'+tr(hdAdmin()&&!(ST.view==='report'&&!ST.cur)?'Kamu sedang di HUB Admin.':'Kamu sedang membuka '+(ST.cur?'order':'laporan')+'.')+'</span><button type="button" onclick="hdKeDash()">'+tr('Kembali ke Dashboard Holding')+'</button>';m.insertBefore(d,m.firstChild);}catch(e){}}
+/* angka */
+function hdRp(x){x=Math.round(+x||0);var a=Math.abs(x),t=x<0?'-':'';if(a>=1e9)return t+'Rp '+(a/1e9).toFixed(1).replace('.',',')+' M';if(a>=1e6)return t+'Rp '+(a/1e6).toFixed(1).replace('.',',').replace(',0','')+' jt';return t+'Rp '+a.toLocaleString('id-ID');}
+function hdBulan(n){var d=new Date();d.setDate(1);d.setMonth(d.getMonth()-(n||0));var y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0');return [y+'-'+m+'-01',y+'-'+m+'-31'];}
+function hdAngka(){var a=function(f,b){try{return f();}catch(e){return b;}},D0=a(function(){return lapDeals(hdBulan(0));},[]),D1=a(function(){return lapDeals(hdBulan(1));},[]);
+  var R={jual:lapJumlah(D0,lapGrand),jualLalu:lapJumlah(D1,lapGrand),profit:D0.reduce(function(s,o){return s+(a(function(){return orderProfit(o);},0)||0);},0),n:D0.length};
+  R.kas=a(function(){return kasSaldo();},null);var P=a(function(){return lapPiutang();},[]);R.piutang=0;R.lewat=0;P.forEach(function(x){R.piutang+=+x.d.nom||0;if((+x.telat||0)>0)R.lewat+=+x.d.nom||0;});
+  var U=a(function(){return pfUangHitung();},{keluar:0,nk:0});R.vendor=U.keluar;R.nv=U.nk;return R;}
+function hdTile(j,v,sub,lap,warna){var on=lap&&lapBoleh(lap);return '<button type="button" class="hd-k"'+(on?(' onclick="lapBuka(\''+lap+'\')"'):' disabled')+' data-f="hdK_'+(lap||j)+'"><span>'+j+'</span><b>'+v+'</b>'+(sub?('<small'+(warna?(' class="'+warna+'"'):'')+'>'+sub+'</small>'):'')+'</button>';}
+/* order yang perlu dilihat: macet ≥3 hari, acara ≤14 hari tapi belum dikirim, quotation belum dijawab ≥3 hari */
+function hdPerlu(){var T=[];try{T=timData().order;}catch(e){}var out=[];
+  T.forEach(function(x){var o=x.o,f=x.f,ev=o.eventDate||((o.brief||{}).tglAcara)||'',d=ev?dLeft(ev):null;
+    if(d!==null&&d>=0&&d<=14&&f<18)out.push({o:o,u:30-d,c:'m',t:'Acara '+(d?(d+' hari lagi'):'hari ini'),k:(PH[f]||{}).n+' · '+x.t});
+    else if(x.h>=3)out.push({o:o,u:x.h,c:f===5?'k':'m',t:(f===5?'Quotation ':'Macet ')+x.h+' hari',k:(PH[f]||{}).n+' · menunggu '+x.siapa.join(', ')});});
+  return out.sort(function(a,b){return b.u-a.u;});}
+function hdOrderBaris(x){return '<div class="mj-b nf"><div><span class="hd-c '+x.c+'">'+esc(x.t)+'</span><b>'+esc(x.o.customer||'Order')+'</b><small>'+esc(x.k)+'</small></div><button type="button" class="mj-t2" onclick="openOrder('+jsArg(x.o.id)+')">Lihat</button></div>';}
+function hdTahap(){var A=(ST.orders||[]).filter(function(o){return o&&!o.deleted&&!o._arsip&&papanAktif(o);});
+  return '<div class="hd-th">'+MJ_TAHAP.filter(function(t){return t[1]<20;}).map(function(t){var L=A.filter(function(o){var f=+o.phase||0;return f>=t[1]&&f<=t[2];}),v=L.reduce(function(s,o){return s+(orderOmset(o)||0);},0),tl=L.filter(papanTelat).length;
+    return '<button type="button" onclick="ST._mjQ=\'\';ST._mjKel=\'*\';mjKe(\'order\')"><b>'+L.length+'</b><span>'+esc(t[0])+'</span><small'+(tl?' class="m"':'')+'>'+(tl?(tl+' telat'):hdRp(v))+'</small></button>';}).join('')+'</div>';}
+function hdTim(){var D=null;try{D=timData();}catch(e){return '';}var P=(ST._pushSt&&ST._pushSt.orang)||null,L=(ST._lh||{}).L||[];
+  var akhir=function(n){var u=String(n||'').toLowerCase(),X=L.filter(function(x){return String(x.u||'').toLowerCase()===u;}).sort(function(a,b){return a.t<b.t?1:-1;})[0];return X||null;};
+  return '<div class="hd-tb"><table class="hd-t"><thead><tr><th scope="col">Orang</th><th scope="col">Memegang</th><th scope="col">Macet</th><th scope="col">Laporan harian terakhir</th><th scope="col">Notifikasi</th></tr></thead><tbody>'+
+    D.orang.map(function(p){var m=p.L.filter(function(x){return x.h>=3;}).length,lh=akhir(p.nama),ns=P?(P[String(p.nama).toLowerCase()]||[]):null;
+      return '<tr><th scope="row">'+esc(p.nama)+'<small>'+esc(p.jab)+'</small></th><td>'+p.L.length+'</td><td'+(m?' class="m"':'')+'>'+(m||'—')+'</td><td>'+(lh?(esc(tglID(lh.t))+(lh.k?(': '+esc(String(lh.k).slice(0,90))):', tanpa kendala')):'<span class="hd-mu">belum ada</span>')+'</td><td'+(ns&&!ns.length?' class="m"':'')+'>'+(ns===null?'<span class="hd-mu">—</span>':(ns.length?esc(ns.join(', ')):'belum dinyalakan'))+'</td></tr>';}).join('')+'</tbody></table></div>';}
+function hdKeputusan(){var S=ST._mjSiapa,L=[];ST._mjSiapa='dr';try{var D=drData();L=D.order.map(function(x){return {j:(x.n||'Order')+' menunggu persetujuan',i:x.t};});}catch(e){}finally{ST._mjSiapa=S;}try{L=L.concat(drPutusan());}catch(e){}return L;}
+function hdRingkas(){var R=hdAngka(),nb=hdKeputusan();var X=hdPerlu(),naik=R.jualLalu>0?Math.round((R.jual-R.jualLalu)/R.jualLalu*100):null;
+  if(!ST._pushSt&&parseFloat(ST._rilis||'0')>=3.9){ST._pushSt={memuat:1};try{pushStatusMuat().then(function(){if(ST.view==='meja'&&pfMode()==='hd')render();});}catch(e){}}
+  try{lhMuat();}catch(e){}
+  return '<h1>Halo, '+esc(timBesar(ST.userName)||'Holding')+'</h1><p class="mj-m">'+esc(new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))+'</p>'+notifAjakBlok()+
+    '<div class="hd-ks" data-f="hdAngka">'+hdTile('Penjualan bulan ini',hdRp(R.jual),naik===null?(R.n+' deal'):((naik>=0?'▲ ':'▼ ')+Math.abs(naik)+'% dari bulan lalu'),'jualPeriode',naik!==null&&naik<0?'m':'o')+
+      hdTile('Profit kotor bulan ini',hdRp(R.profit),R.jual>0?(Math.round(R.profit/R.jual*100)+'% dari penjualan'):'','profitBulan')+
+      (R.kas!==null?hdTile('Kas &amp; bank',hdRp(R.kas),'saldo sekarang','bukuKas'):'')+
+      hdTile('Piutang client',hdRp(R.piutang),R.lewat?(hdRp(R.lewat)+' lewat tempo'):'tidak ada yang lewat tempo','umurPiutang',R.lewat?'m':'')+
+      hdTile('Tagihan vendor',hdRp(R.vendor),R.nv+' order belum lunas ke vendor','utang')+'</div>'+
+    '<div class="mj-2"><div><div class="mj-kt" data-f="hdPutus"><h3>Menunggu keputusanmu'+(nb.length?(' ('+nb.length+')'):'')+'</h3>'+(nb.length?(nb.slice(0,4).map(function(x){return '<div class="mj-b nf"><div><b>'+esc(x.j)+'</b><small>'+esc(x.i)+'</small></div></div>';}).join('')+'<button type="button" class="mj-t1" onclick="mjKe(\'putus\')">Putuskan sekarang</button>'):'<p class="mj-m">Tidak ada yang menunggu keputusanmu.</p>')+'</div>'+
+      '<div class="mj-kt" data-f="hdTahap"><h3>Order berjalan per tahap</h3>'+hdTahap()+'</div></div>'+
+    '<div><div class="mj-kt" data-f="hdPerlu"><h3>Order yang perlu dilihat'+(X.length?(' ('+X.length+')'):'')+'</h3>'+(X.length?X.slice(0,5).map(hdOrderBaris).join(''):'<p class="mj-m">Semua order berjalan sesuai jadwal.</p>')+(X.length>5?'<button type="button" class="mj-t2" onclick="mjKe(\'order\')">Lihat semua order</button>':'')+'</div></div></div>'+
+    '<div class="mj-kt" data-f="hdTim"><h3>Tim hari ini</h3>'+hdTim()+'<button type="button" class="mj-t2" onclick="mjKe(\'tim\')">Siapa mengerjakan apa</button></div>'+
+    '<div class="mj-kt" data-f="hdLapKecil"><h3>Laporan</h3><p class="mj-m">Semua laporan HUB: pilih periodenya, lalu salin ke Excel, unduh CSV, atau cetak / simpan sebagai PDF.</p><button type="button" class="mj-t1" onclick="mjKe(\'laporan\')">Buka laporan</button></div>';}
+/* keputusan = isi Dashboard Direktur, dihitung sebagai profil Direktur; tombol order kembali ke sini sesudah Selesai */
+function hdPutus(){var S=ST._mjSiapa,h='';ST._mjSiapa='dr';try{h=drMeja();}finally{ST._mjSiapa=S;}
+  return h.replace(/^<h1>[\s\S]*?<\/p>/,'<h1>Keputusan</h1><p class="mj-m">Semua yang menunggu persetujuanmu.</p>').split('pfBuka(').join('hdDrBuka(').replace(/<div class="mj-kt"><h3>Pekerjaan tim<\/h3>[\s\S]*?Buka Pekerjaan tim<\/button><\/div>/,'');}
+function hdDrBuka(id){ST._hdBalik=1;ST._mjSiapa='dr';pfBuka(id);}
+function hdLaporan(){var G={},urut=[];try{lapDaftarBoleh().forEach(function(d){var k=d.grup||'Lainnya';if(!G[k]){G[k]=[];urut.push(k);}G[k].push(d);});}catch(e){}
+  var q=String(ST._hdQ||'').trim().toLowerCase();
+  return '<h1>Laporan</h1><p class="mj-m">Klik laporannya. Di halaman laporan kamu bisa memilih periode, lalu menekan <b>Salin untuk Excel</b>, <b>CSV</b>, atau <b>Cetak / PDF</b>.</p>'+
+    '<label class="mj-l lb" style="max-width:420px">Cari laporan<input class="mj-ln" type="search" data-f="hdCariLap" value="'+esc(ST._hdQ||'')+'" oninput="ST._hdQ=this.value;hdLapSaring(this.value)"></label>'+
+    '<div class="hd-lg">'+urut.map(function(k){return '<div class="mj-kt" data-g="'+esc(k)+'"><h3>'+esc(k)+'</h3>'+G[k].map(function(d){var cocok=!q||String(d.nama).toLowerCase().indexOf(q)>=0;return '<button type="button" class="hd-lp" data-n="'+esc(String(d.nama).toLowerCase())+'"'+(cocok?'':' hidden')+' onclick="lapBuka(\''+d.id+'\')">'+esc(d.nama)+'</button>';}).join('')+'</div>';}).join('')+'</div>'+
+    (urut.length?'':'<div class="mj-kt"><p class="mj-m">Belum ada laporan yang boleh dibuka akun ini.</p></div>');}
+function hdLapSaring(v){v=String(v||'').trim().toLowerCase();[].forEach.call(document.querySelectorAll('.hd-lp'),function(b){b.hidden=!!v&&String(b.getAttribute('data-n')||'').indexOf(v)<0;});
+  [].forEach.call(document.querySelectorAll('.hd-lg>.mj-kt'),function(k){k.hidden=!k.querySelector('.hd-lp:not([hidden])');});}
+function hdHal(P){if(P==='putus')return hdPutus();if(P==='order')return pfDaftar();if(P==='tim')return timHtml();if(P==='laporan')return hdLaporan();return hdRingkas();}
+/* Panel Holding: siapa yang boleh membuka HUB Admin */
+function hdAdminKartu(){if(ST.user!=='Holding'||!hdAdmin())return '';var U=((ST.master||{}).users||[]).filter(function(u){return u&&u.aktif!==false&&u.username&&jabatanList(u).indexOf('Holding')>=0;}),L=((ST.master||{}).hubAdmin)||[];
+  return '<div class="rcard" data-f="hdAdminKartu" style="max-width:660px"><h3>Admin HUB</h3><div style="font-size:11.5px;color:var(--muted);line-height:1.6;margin-bottom:8px">Holding lain melihat Dashboard Holding, laporan, dan order. Hanya akun yang dicentang yang bisa membuka HUB Admin (tampilan lengkap ini).'+(L.length?'':' <b>Belum diatur: sekarang semua akun Holding bisa.</b>')+'</div>'+
+    U.map(function(u){var k=String(u.username).trim().toLowerCase(),on=!L.length||L.indexOf(k)>=0;return '<label style="display:flex;gap:8px;align-items:center;padding:4px 0;font-size:12.5px"><input type="checkbox" data-f="hdAdmin_'+esc(k)+'" '+(on?'checked':'')+' onchange="hdAdminSet('+jsArg(k)+',this.checked)" style="width:auto"> '+esc(u.nama||u.username)+'</label>';}).join('')+'</div>';}
+function hdAdminSet(k,on){if(!hdAdmin())return;var U=((ST.master||{}).users||[]).filter(function(u){return u&&u.aktif!==false&&u.username&&jabatanList(u).indexOf('Holding')>=0;}).map(function(u){return String(u.username).trim().toLowerCase();});
+  var L=(ST.master.hubAdmin&&ST.master.hubAdmin.length)?ST.master.hubAdmin.slice():U.slice();if(on){if(L.indexOf(k)<0)L.push(k);}else L=L.filter(function(x){return x!==k;});
+  var aku=String(ST.userName||'').trim().toLowerCase();if(L.indexOf(aku)<0){alert('Akunmu sendiri harus tetap admin, supaya HUB Admin tidak terkunci.');render();return;}
+  ST.master.hubAdmin=L;saveMaster();render();}
+(function(){if(typeof document==='undefined'||window.HD_LIVE)return;window.HD_LIVE=true;
+  try{var st=document.createElement('style');st.textContent='.hd-ks{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:18px 0}.hd-k{background:#fff;border:1px solid var(--mjl);border-radius:14px;padding:14px 16px;text-align:left;display:grid;gap:3px;font:inherit;color:inherit;cursor:pointer}.hd-k:disabled{cursor:default}.hd-k:not(:disabled):hover{border-color:var(--mja)}.hd-k span{font-size:14px;color:var(--mjm)}.hd-k b{font:700 24px Georgia,serif}.hd-k small{font-size:13.5px;color:var(--mjm)}.hd-k small.o{color:#19713f;font-weight:600}.hd-k small.m,.hd-t td.m,.hd-th small.m{color:#a3460a;font-weight:600}'+
+    '.hd-c{display:inline-block;border-radius:8px;font-size:12.5px;font-weight:700;padding:1px 8px;margin-right:8px;background:#fde8d8;color:#a3460a}.hd-c.k{background:#fff1d9;color:#8a4b00}'+
+    '.hd-th{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}.hd-th button{border:1px solid var(--mjl);background:#f7f7fe;border-radius:12px;padding:10px 12px;text-align:left;display:grid;gap:1px;font:inherit;color:inherit;cursor:pointer;min-height:44px}.hd-th b{font:700 22px Georgia,serif}.hd-th span{font-size:14px}.hd-th small{font-size:12.5px;color:var(--mjm)}'+
+    '.hd-tb{overflow-x:auto}.hd-t{width:100%;min-width:640px;border-collapse:separate;border-spacing:0;font-size:15px}.hd-t th,.hd-t td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--mjl);vertical-align:top}.hd-t thead th{font-size:13px;color:var(--mjm);font-weight:600}.hd-t tbody th{font-weight:600}.hd-t tbody th small{display:block;font-weight:400;font-size:13px;color:var(--mjm)}.hd-t tbody tr:last-child>*{border-bottom:0}.hd-mu{color:var(--mjm)}'+
+    '.hd-lg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;align-items:start;margin-top:16px}.hd-lg .mj-kt{margin:0}.hd-lp{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--mjl);background:none;padding:10px 0;font:inherit;color:var(--mja);cursor:pointer;min-height:44px}.hd-lp:first-of-type{border-top:0}.hd-lp:hover{text-decoration:underline}'+
+    'body.hdTamu aside.side,body.hdTamu .hpTop,body.hdTamu .hpBot,body.hdTamu #mejaPita{display:none!important}body.hdTamu .app{display:block!important}.hdPita{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#13213b;color:#fff;border-radius:12px;padding:9px 14px;margin:0 0 12px;font-size:13px}.hdPita span{flex:1}.hdPita button{border:0;background:#fff;color:#13213b;border-radius:9px;font-weight:700;padding:8px 14px;cursor:pointer;min-height:40px}';
+    document.head.appendChild(st);}catch(e){}
+  try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Dashboard Holding':'Holding dashboard','Ringkasan':'Summary','Keputusan':'Decisions','Tim':'Team','Laporan':'Reports','HUB Admin':'HUB Admin','Keluar':'Sign out','Penjualan bulan ini':'Sales this month','Profit kotor bulan ini':'Gross profit this month','Piutang client':'Client receivables','Tagihan vendor':'Vendor bills','Menunggu keputusanmu':'Waiting for your decision','Putuskan sekarang':'Decide now','Order berjalan per tahap':'Running orders by stage','Order yang perlu dilihat':'Orders to look at','Tim hari ini':'Team today','Siapa mengerjakan apa':'Who is doing what','Buka laporan':'Open reports','Cari laporan':'Search reports','Kembali ke Dashboard Holding':'Back to the Holding dashboard','Kamu sedang di HUB Admin.':'You are in HUB Admin.','Orang':'Person','Memegang':'Holding','Macet':'Stuck','Laporan harian terakhir':'Latest daily report','Notifikasi':'Notifications','belum dinyalakan':'not turned on','belum ada':'none yet','Lihat':'View','Admin HUB':'HUB admin'});}catch(e){}
+  /* pita kembali di halaman HUB lain */
+  var R0=window.render;if(typeof R0==='function')window.render=function(){var h=R0.apply(this,arguments);try{document.body.classList.toggle('hdTamu',ST.user==='Holding'&&!hdAdmin());hdPita();}catch(e){}return h;};
+  /* sesudah memutuskan order dari halaman Keputusan: kembali ke sini */
+  var PS=window.pfSelesai;if(typeof PS==='function')window.pfSelesai=function(id){var h=PS.apply(this,arguments);try{if(ST._hdBalik&&!ST._mj){ST._hdBalik=0;ST._mjSiapa='hd';ST._mjP='putus';render();}}catch(e){}return h;};
 })();
 /* patch266 (9 Des): dua alat sekali pakai dihapus — Pasang foto produk dari Drive (patch263/263b) & Tandai Katalog Rove 2026 (patch264); keduanya sudah dijalankan user. */
 
