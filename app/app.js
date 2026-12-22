@@ -15,7 +15,7 @@ function apKe(a,x){ST._ap=Object.assign({a:a||'home'},x||{});ST.view='app';ST.cu
 function apSet(k,v){ST._ap=ST._ap||{a:'home'};ST._ap[k]=v;render();}
 function apTeks(k,v){ST._ap=ST._ap||{a:'home'};ST._ap[k]=v;}
 function apTombol(id,ikon,warna,nama,js,mati){return '<button type="button" class="ap-i'+(mati?' mati':'')+'"'+(mati?' disabled':(' data-f="apBuka_'+id+'" onclick="'+js+'"'))+'><i style="background:'+warna+'">'+esc(ikon)+'</i>'+esc(nama)+'</button>';}
-function apKepala(judul,kembali){return '<div class="ap-top">'+(kembali?('<button type="button" class="mj-a" data-f="apKembali" onclick="'+kembali+'">‹ Kembali</button>'):'')+'<b>'+esc(judul)+'</b></div>';}
+function apKepala(judul,kembali){return '<div class="ap-top">'+(kembali?('<button type="button" class="mj-a" data-f="apKembali" onclick="'+kembali+'">‹ Kembali</button>'):'')+'<b>'+esc(judul)+'</b></div>'+sinkronHtml();}   /* patch315: jam data terakhir diperbarui */
 /* ---------- beranda ---------- */
 function apHomeSales(){var A=[];try{A=mjSemua().filter(function(x){return x.kel==='kerja'||x.kel==='client';});}catch(e){}
   var buka=function(x){if(x.l)return 'apKe(\'log\','+'{l:'+jsArg(x.id)+'})';if(x.o&&AP_JWB.indexOf(x.f)>=0)return 'apKe(\'jwb\',{o:'+jsArg(x.id)+',f:'+jsArg(x.f)+'})';return 'apKe(\'order\',{o:'+jsArg(x.id)+'})';};

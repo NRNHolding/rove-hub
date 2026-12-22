@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261222-141701';
+const VERSI='20261222-145853';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -8270,9 +8270,9 @@ function cloudSave(){var c=ST.cfg||{};if(!c.live||!c.url)return;_pushTunggu=Date
   },1500);}
 function cloudAutoLoad(){var c=ST.cfg||{};if(!c.dbUrl&&!kredGet())return;
   cloudAmbil(ST._cloudTsLihat).then(function(d){
-    if(cloudTolak(d))return;
-    if(d&&d.sama){ST.cloudStatus='sinkron '+new Date().toLocaleTimeString('id-ID')+' · tak ada yang baru';try{sinkronBadge();}catch(e){}return;}
-    if(!d||!d.orders)return;
+    if(cloudTolak(d)){ST._tarikGagal=Date.now();try{sinkronSegarkan();}catch(e){}return;}
+    if(d&&d.sama){ST._tarikOk=Date.now();ST._tarikGagal=0;ST.cloudStatus='sinkron '+new Date().toLocaleTimeString('id-ID')+' · tak ada yang baru';try{sinkronBadge();sinkronSegarkan();}catch(e){}return;}
+    if(!d||!d.orders){ST._tarikGagal=Date.now();try{sinkronSegarkan();}catch(e){}return;}
     ST._cloudTsLihat=+d.ts||0;                          // versi ini sudah diproses — tarikan berikut cukup "sama" bila tak berubah
     /* device lain sudah "Mulai bersih" → ikut bersihkan sebelum merge,
        supaya data contoh tidak hidup lagi dari sini */
@@ -8301,8 +8301,8 @@ function cloudAutoLoad(){var c=ST.cfg||{};if(!c.dbUrl&&!kredGet())return;
     try{if(adminTerapkanFakta(false,true))changed=true;}catch(e){}
     if(changed){simpanLokal();ST.cloudStatus='sinkron '+new Date().toLocaleTimeString('id-ID');if(ST.user)render();}
     else{ST.cloudStatus='sinkron '+new Date().toLocaleTimeString('id-ID')+' · tak ada yang baru';}
-    try{sinkronBadge();}catch(e){}
-  }).catch(function(){});}
+    ST._tarikOk=Date.now();ST._tarikGagal=0;try{sinkronBadge();sinkronSegarkan();}catch(e){}
+  }).catch(function(){ST._tarikGagal=Date.now();try{sinkronSegarkan();}catch(e){}});}
 /* Keadaan sinkron, di tempat yang terlihat sambil bekerja. Tanpa ini, "kenapa
    punyaku tak sama dengan punyamu" tak punya jawaban selain menebak. */
 function sinkronBadge(){
@@ -14073,7 +14073,7 @@ function loginAkunDariServer(u,d){var S=(((d||{}).master||{}).users)||[];if(!S.l
   try{LS.setItem('rovehub_master',JSON.stringify(ST.master));}catch(e){}
   return true;}
 function loginTerimaCloud(d){
-  if(!d||!Array.isArray(d.orders))return;
+  if(!d||!Array.isArray(d.orders))return;ST._tarikOk=Date.now();ST._tarikGagal=0;   // patch315
   /* "kosong" juga berarti perangkat yang belum pernah sinkron: isinya master bawaan (akun password = username) — dulu
      master server hanya dipakai bila daftar akun kosong, jadi browser baru menolak password yang sudah diganti */
   var belumSinkron=!(+LS.getItem('rovehub_ts')||0)&&!msDasarGet();
@@ -14508,7 +14508,7 @@ function renderMeja(){var m=document.getElementById('main')||document.querySelec
   var P=ST._mjP||'kerja',h='';
   try{h=M?(l?mjFu(l):(M.f?mjAlur(o):mjHal(o))):(P==='order'?mjDaftar():P==='client'?mjClient():P==='sheets'?gsHalaman():P==='lapor'?lhHtml():mjMeja());}
   catch(e){console.warn('meja',e);h='<div class="mj-kt"><h3>Bagian ini gagal ditampilkan</h3><p class="mj-m">'+esc(e.message||e)+'</p>'+(o?('<button type="button" class="mj-t2" onclick="mjKeHub('+jsArg(o.id)+')">Buka di HUB lengkap</button>'):'')+'</div>';}
-  m.innerHTML='<div class="mejaS">'+mjNav()+'<div class="mj-w'+(M||P==='client'||P==='order'||P==='sheets'||P==='lapor'?' sm':'')+'">'+h+(ST.user==='Sales'?('<div class="mj-ft">'+mjKaki(' class="mj-a"')+'</div>'):'')+'</div></div>';
+  m.innerHTML='<div class="mejaS">'+mjNav()+sinkronHtml()+'<div class="mj-w'+(M||P==='client'||P==='order'||P==='sheets'||P==='lapor'?' sm':'')+'">'+h+(ST.user==='Sales'?('<div class="mj-ft">'+mjKaki(' class="mj-a"')+'</div>'):'')+'</div></div>';
   if(ST._mjAtas){ST._mjAtas=0;try{m.scrollTop=0;window.scrollTo(0,0);}catch(e){}}}
 /* Sales: layar penuh tanpa menu kiri; yang lain (Holding) melihatnya dengan menu HUB tetap ada */
 function mjBingkai(){try{var on=ST.view==='meja'&&!ST.cur&&!!ST.user,pf=pfMode();document.body.classList.toggle('mjOn',on);document.body.classList.toggle('mjPenuh',on&&((!timBoleh()&&(ST.user==='Sales'||pf))||pf==='hd'));
@@ -14771,7 +14771,7 @@ function renderPF(m){var M=ST._mj,o=M&&M.o?mjOrder(M.o):null,md=pfMode();
   var P=ST._mjP||'kerja',hal=pfProf().nav.map(function(x){return x[0];});if(hal.indexOf(P)<0&&!(P==='lapor'&&lhWajib()))P=ST._mjP='kerja';var h='';
   try{h=M?(M.f==='pf'?pfAlur(o):pfHal(o)):md==='hd'?hdHal(P):(P==='order'?pfDaftar():P==='uang'?pfUang():P==='gudang'?pfGudang():P==='konten'?pfKonten():P==='lapor'?lhHtml():md==='dr'?drMeja():pfMeja());}
   catch(e){console.warn('meja '+md,e);h='<div class="mj-kt"><h3>Bagian ini gagal ditampilkan</h3><p class="mj-m">'+esc(e.message||e)+'</p>'+(o?('<button type="button" class="mj-t2" onclick="mjKeHub('+jsArg(o.id)+')">Buka di HUB lengkap</button>'):'')+'</div>';}
-  m.innerHTML='<div class="mejaS">'+pfNav()+'<div class="mj-w'+(M||P!=='kerja'?' sm':'')+'">'+h+(!timBoleh()?('<div class="mj-ft">'+mjKaki(' class="mj-a"')+'</div>'):md==='hd'?('<div class="mj-ft">'+hdNavKanan('mj-a')+'</div>'):'')+'</div></div>';
+  m.innerHTML='<div class="mejaS">'+pfNav()+sinkronHtml()+'<div class="mj-w'+(M||P!=='kerja'?' sm':'')+'">'+h+(!timBoleh()?('<div class="mj-ft">'+mjKaki(' class="mj-a"')+'</div>'):md==='hd'?('<div class="mj-ft">'+hdNavKanan('mj-a')+'</div>'):'')+'</div></div>';
   if(ST._mjAtas){ST._mjAtas=0;try{m.scrollTop=0;window.scrollTo(0,0);}catch(e){}}}
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Dashboard PM & Finance':'PM & Finance dashboard','Dashboard Event & Gudang':'Event & Warehouse dashboard','Uang':'Money','Project Manager':'Project Manager','menunggu vendor / client':'waiting for vendor / client','Menunggu vendor / client':'Waiting for vendor / client','menunggu vendor / ekspedisi':'waiting for vendor / courier','Menunggu vendor / ekspedisi':'Waiting for vendor / courier','Belum dibayar client':'Not yet paid by clients','Belum dibayar ke vendor':'Not yet paid to vendors','Rinciannya':'Details','Per order':'Per order','Lihat ordernya':'See the order','Simpan':'Save','Minta harga ke vendor':'Ask vendors for prices','Pastikan tanggal & biaya lain':'Confirm dates & other costs','Buat quotation':'Make the quotation','Terbitkan faktur pajak':'Issue the tax invoice','Hitung ulang tanggal kirim':'Recalculate the ship date','Terbitkan PO Radja':'Issue the Radja PO','Bayar vendor tahap 1':'Pay vendors, stage 1','Perbarui produksi':'Update production','Bayar vendor tahap 2':'Pay vendors, stage 2','Kirim invoice pelunasan':'Send the final invoice','Catat pelunasan':'Record the final payment','Lunasi semua vendor':'Settle all vendors','Tutup order':'Close the order','Catat jawaban harga vendor':'Record vendor price replies','Tidak ada yang tertunggak.':'Nothing outstanding.','Event':'Event','Packing':'Packing','Gudang':'Warehouse','PO vendor':'Vendor PO','Terbitkan PO vendor lain':'Issue other vendor POs','Kirim collateral ke Radja':'Send collaterals to Radja','Terima barang':'Receive goods','Lengkapi foto barang jadi':'Complete finished-goods photos','Kirim barang':'Ship the goods','Siapkan live event':'Prepare the live event','Catat barang diterima client':'Record client receipt','Barang akan datang':'Goods arriving','Siap atau sedang dikirim':'Ready or in transit','Acara live 2 minggu ke depan':'Live events in the next 2 weeks','Tidak ada barang yang bergerak.':'No goods moving.','Dashboard Creative & Marketing':'Creative & Marketing dashboard','Creative':'Creative','Marketing':'Marketing','Konten':'Content','Buat preview desain':'Make the design preview','Buat preview lebih awal':'Make an early preview','Revisi sketsa':'Revise the sketch','Isi warna logo':'Fill in logo colours','Foto dokumentasi produk':'Product documentation photos','Antrean sketsa':'Sketch queue','Semua konten':'All content','Buka Planner Konten':'Open the Content Planner','Perlu ditindak':'Needs action','Tayang 2 minggu ke depan':'Going live in the next 2 weeks','menunggu client':'waiting for client','Menunggu client':'Waiting for client','Tidak ada sketsa yang sedang dikerjakan.':'No sketches in progress.','Tidak ada konten dalam 2 minggu ke depan.':'No content in the next 2 weeks.'});}catch(e){}
 
@@ -19039,7 +19039,7 @@ const PH_CHECK=[
    en:'Ask where the logo goes and how big',
    guna:'ini yang paling sering membuat Creative menunggu: sketsanya cepat, jawaban client yang lama',
    gunaEn:'this is what most often keeps Creative waiting: the sketch is quick, the client’s answer is slow',
-   pic:'Sales', w:true},
+   pic:'Sales', w:true, jika:'logoProduk'},   // patch315: order tanpa logo / personalisasi tak ditagih letak logo
   {auto:function(o){return !(o.coll||{}).pouch||kemasanAdaGambar(o,'pouch');}, k:'logoPch', t:'Siapkan logo untuk soft pouch', en:'Prepare the logo for the soft pouch', guna:'supaya pouch tak dicetak polos', gunaEn:'so the pouch is not printed blank',            pic:'Creative'},
   {auto:function(o){return !(o.coll||{}).box||kemasanAdaGambar(o,'box');}, k:'logoBox', t:'Siapkan logo untuk box', en:'Prepare the logo for the box', guna:'supaya box tak dicetak polos', gunaEn:'so the box is not printed blank',                   pic:'Creative'},
   {auto:function(o){return !(o.coll||{}).card||kemasanAdaGambar(o,'card');}, k:'logoCard', t:'Siapkan logo untuk thank you card', en:'Prepare the logo for the thank you card', guna:'supaya kartu tak dicetak tanpa logo', gunaEn:'so the card is not printed without a logo',        pic:'Creative'},
@@ -19305,6 +19305,7 @@ function orderTanpaRadja(o){var L=[];try{L=(((o||{}).pricing||{}).lines||[]).fil
   return L.length>0&&L.every(function(l){return !!l.sumber&&vendorTipe(l.sumber)!=='Kulit';});}
 function chkBerlaku(o,it){
   if(it.jika==='liveSaja')return orderLiveSaja(o);   // patch271
+  if(it.jika==='logoProduk')return liveList(o.svc).length>0||adaLogoFile(o)||!!String(((o.brief||{}).logoLetak)||'').trim()||(((o.brief||{}).persoFiles)||[]).length>0;   // patch315: logo / personalisasi di produk (kemasan punya langkah sendiri)
   if(orderLiveSaja(o)&&LIVE_SAJA_CHK_LEPAS.indexOf(it.k)>=0)return false;
   /* order tanpa produk kulit (greeting card saja, 6 Okt): langkah khusus kulit / Radja tak berlaku */
   if(it.jika==='adaKulit')return !orderNonProduk(o)&&!orderLiveSaja(o)&&!orderTanpaRadja(o);
@@ -33149,6 +33150,22 @@ function wajibCek(){try{var k=wajibStatus(),d=document.getElementById('wajibG');
   try{var st=document.createElement('style');st.textContent='.wajibG{position:fixed;inset:0;z-index:10000;background:rgba(19,33,59,.82);display:grid;place-items:center;padding:20px;font-family:"Segoe UI",system-ui,sans-serif}.wajibG .w-k{background:#fff;color:#17223c;border-radius:18px;max-width:440px;width:100%;padding:26px 24px;display:grid;gap:12px;box-shadow:0 18px 50px rgba(0,0,0,.35)}.wajibG h2{margin:0;font:700 24px/1.2 Georgia,serif}.wajibG p{margin:0;font-size:15.5px;line-height:1.55;color:#3a4460}.wajibG .w-m{color:#a3460a;font-weight:600}.wajibG button{min-height:50px;border-radius:12px;font:700 16px system-ui,sans-serif;cursor:pointer}.wajibG .w-1{border:0;background:#4b49dc;color:#fff}.wajibG .w-1:disabled{opacity:.7}.wajibG .w-2{border:1.5px solid #d7daee;background:#fff;color:#17223c}@media print{.wajibG{display:none}}';document.head.appendChild(st);}catch(e){}
   try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Versi baru wajib dipasang':'A new version must be installed','Nyalakan notifikasi dulu':'Turn on notifications first','Nyalakan notifikasi':'Turn on notifications','Notifikasi masih diblokir':'Notifications are still blocked','Sudah, cek lagi':'Done, check again','Notifikasi belum bisa di sini':'Notifications can\'t work here yet','Lanjut dulu tanpa notifikasi':'Continue without notifications for now'});}catch(e){}
   try{setInterval(wajibCek,1500);window.addEventListener('focus',wajibCek);document.addEventListener('visibilitychange',wajibCek);}catch(e){}})();
+/* ================= JAM DATA TERAKHIR DIPERBARUI (patch315, 22 Des 2026) =================
+   User (layar Danis & Andhika dilihat Holding ada tugasnya, di app temannya tidak): "kasih tau jam update terakhirnya kali ya. takutnya belum
+   konek". Data ditarik dari server tiap 15 dtk; ST._tarikOk = tarikan terakhir yang berhasil, ST._tarikGagal = terakhir gagal. */
+function sinkronKeadaan(){var ok=+ST._tarikOk||0,gg=+ST._tarikGagal||0,kini=Date.now(),j=function(t){return new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});};
+  if(!ok&&!gg)return {k:'tunggu',t:'Mengambil data dari server…'};
+  if(!ok)return {k:'gagal',t:'Belum tersambung ke server. Data di layar ini mungkin belum yang terbaru.'};
+  if(gg>ok||kini-ok>180000)return {k:'gagal',t:'Data terakhir diperbarui jam '+j(ok)+'. Sejak itu belum tersambung, data mungkin sudah berubah.'};
+  return {k:'ok',t:'Data diperbarui jam '+j(ok)};}
+function sinkronHtml(){if(!ST.user||!ST.cfg||!(ST.cfg.url||ST.cfg.dbUrl))return '';var S=sinkronKeadaan();
+  return '<div class="snk '+S.k+'" data-f="sinkron" role="status"><span>'+esc(S.t)+'</span>'+(S.k==='gagal'?'<button type="button" onclick="sinkronTarik()">Perbarui sekarang</button>':'')+'</div>';}
+function sinkronSegarkan(){try{var h=sinkronHtml();[].forEach.call(document.querySelectorAll('.snk'),function(e){if(e.outerHTML!==h)e.outerHTML=h;});}catch(e){}}
+function sinkronTarik(){ST._cloudTsLihat=0;try{kilat('Mengambil data terbaru…');}catch(e){}try{cloudAutoLoad();}catch(e){}}
+(function(){if(typeof document==='undefined'||window.SNK_LIVE)return;window.SNK_LIVE=true;
+  try{var st=document.createElement('style');st.textContent='.snk{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:center;font:13px/1.4 "Segoe UI",system-ui,sans-serif;padding:6px 14px;color:#4a5578;background:#f7f7fe;border-bottom:1px solid #e4e6f3}.snk.ok{color:#19713f}.snk.gagal{background:#fff1d9;color:#8a4b00;font-weight:600}.snk button{border:0;background:#13213b;color:#fff;border-radius:9px;font:700 13px system-ui,sans-serif;padding:7px 12px;min-height:36px;cursor:pointer}';document.head.appendChild(st);}catch(e){}
+  try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Perbarui sekarang':'Refresh now','Mengambil data dari server…':'Getting data from the server…'});}catch(e){}
+  try{setInterval(sinkronSegarkan,30000);}catch(e){}})();
 /* patch266 (9 Des): dua alat sekali pakai dihapus — Pasang foto produk dari Drive (patch263/263b) & Tandai Katalog Rove 2026 (patch264); keduanya sudah dijalankan user. */
 
 /* patch268 (10 Des): kotak sekali pakai "Isi HPP produk baru Katalog 2026" (patch267) dihapus — sudah dijalankan user. */
@@ -33172,7 +33189,7 @@ function apKe(a,x){ST._ap=Object.assign({a:a||'home'},x||{});ST.view='app';ST.cu
 function apSet(k,v){ST._ap=ST._ap||{a:'home'};ST._ap[k]=v;render();}
 function apTeks(k,v){ST._ap=ST._ap||{a:'home'};ST._ap[k]=v;}
 function apTombol(id,ikon,warna,nama,js,mati){return '<button type="button" class="ap-i'+(mati?' mati':'')+'"'+(mati?' disabled':(' data-f="apBuka_'+id+'" onclick="'+js+'"'))+'><i style="background:'+warna+'">'+esc(ikon)+'</i>'+esc(nama)+'</button>';}
-function apKepala(judul,kembali){return '<div class="ap-top">'+(kembali?('<button type="button" class="mj-a" data-f="apKembali" onclick="'+kembali+'">‹ Kembali</button>'):'')+'<b>'+esc(judul)+'</b></div>';}
+function apKepala(judul,kembali){return '<div class="ap-top">'+(kembali?('<button type="button" class="mj-a" data-f="apKembali" onclick="'+kembali+'">‹ Kembali</button>'):'')+'<b>'+esc(judul)+'</b></div>'+sinkronHtml();}   /* patch315: jam data terakhir diperbarui */
 /* ---------- beranda ---------- */
 function apHomeSales(){var A=[];try{A=mjSemua().filter(function(x){return x.kel==='kerja'||x.kel==='client';});}catch(e){}
   var buka=function(x){if(x.l)return 'apKe(\'log\','+'{l:'+jsArg(x.id)+'})';if(x.o&&AP_JWB.indexOf(x.f)>=0)return 'apKe(\'jwb\',{o:'+jsArg(x.id)+',f:'+jsArg(x.f)+'})';return 'apKe(\'order\',{o:'+jsArg(x.id)+'})';};
