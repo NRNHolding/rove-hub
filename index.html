@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261222-115256';
+const VERSI='20261222-141701';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -13995,19 +13995,20 @@ function pushDukung(){try{return typeof window!=='undefined'&&'PushManager' in w
 function pushServer(){return !!(ST.user&&ST.cfg&&ST.cfg.url&&kredGet()&&parseFloat(ST._rilis||'0')>=3.9);}
 function pushAktif(){return !!(ST._push&&ST._push.ok&&ST._push.nyala&&ST._push.u===(kredGet()||{}).u);}
 function pushAlat(){var d='';try{d=LS.getItem('rovehub_alat')||'';if(!d){d='A'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);LS.setItem('rovehub_alat',d);}}catch(e){}return d;}
+function pushUa(){return (pushNamaAlat()+(VERSI!=='-'?(' · '+versiTeks(VERSI)):'')).slice(0,40);}
 function pushNamaAlat(){var u='';try{u=navigator.userAgent||'';}catch(e){}return /iPhone/i.test(u)?'iPhone':/iPad/i.test(u)?'iPad':/Android/i.test(u)?'HP Android':/Windows/i.test(u)?'Laptop Windows':/Mac/i.test(u)?'Mac':'Perangkat';}
 function pushB64(b){var s='',a=new Uint8Array(b);for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 function pushByte(t){t=String(t).replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';var s=atob(t),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a;}
 var _pushSibuk=null;
 /* aman dipanggil berkali-kali; sekali berhasil per akun, diulang tiap 12 jam (alamat perangkat bisa berganti) */
 function pushDaftar(paksa){if(!pushServer()||!pushDukung()||!notifBoleh()||Notification.permission!=='granted')return Promise.resolve(false);
-  var u=kredGet().u;if(!paksa&&ST._push&&ST._push.u===u&&Date.now()-ST._push.t<(ST._push.ok?12*3600000:10*60000))return Promise.resolve(ST._push.ok);
+  var u=kredGet().u,pv='';try{pv=LS.getItem('rovehub_push_v')||'';}catch(e){}if(!paksa&&pv===VERSI&&ST._push&&ST._push.u===u&&Date.now()-ST._push.t<(ST._push.ok?12*3600000:10*60000))return Promise.resolve(ST._push.ok);   // patch314: versi baru = daftar ulang, supaya versinya tercatat
   if(_pushSibuk)return _pushSibuk;
   _pushSibuk=navigator.serviceWorker.ready.then(function(reg){_swReg=reg;return backendTanya('push.kunci').then(function(k){if(!k||!k.ok||!k.kunci)throw new Error((k&&k.error)||'server belum siap');
       return reg.pushManager.getSubscription().then(function(s){if(s&&s.options&&s.options.applicationServerKey&&pushB64(s.options.applicationServerKey)!==k.kunci)return s.unsubscribe().then(function(){return null;});return s;})
         .then(function(s){return s||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushByte(k.kunci)});})
-        .then(function(s){return backendTanya('push.daftar',{d:pushAlat(),e:s.endpoint,p:pushB64(s.getKey('p256dh')),a:pushB64(s.getKey('auth')),ua:pushNamaAlat(),lh:1});});});})
-    .then(function(d){ST._push={ok:!!(d&&d.ok),nyala:!!(d&&d.nyala),u:u,t:Date.now(),galat:(d&&d.error)||''};return ST._push.ok;})
+        .then(function(s){return backendTanya('push.daftar',{d:pushAlat(),e:s.endpoint,p:pushB64(s.getKey('p256dh')),a:pushB64(s.getKey('auth')),ua:pushUa(),lh:1});});});})
+    .then(function(d){if(d&&d.ok){try{LS.setItem('rovehub_push_v',VERSI);}catch(e){}}ST._push={ok:!!(d&&d.ok),nyala:!!(d&&d.nyala),u:u,t:Date.now(),galat:(d&&d.error)||''};return ST._push.ok;})
     .catch(function(e){ST._push={ok:false,nyala:false,u:u,t:Date.now(),galat:String((e&&e.message)||e)};return false;})
     .then(function(h){_pushSibuk=null;return h;});
   return _pushSibuk;}
@@ -33062,11 +33063,14 @@ function hdOrderBaris(x){return '<div class="mj-b nf"><div><span class="hd-c '+x
 function hdTahap(){var A=(ST.orders||[]).filter(function(o){return o&&!o.deleted&&!o._arsip&&papanAktif(o);});
   return '<div class="hd-th">'+MJ_TAHAP.filter(function(t){return t[1]<20;}).map(function(t){var L=A.filter(function(o){var f=+o.phase||0;return f>=t[1]&&f<=t[2];}),v=L.reduce(function(s,o){return s+(orderOmset(o)||0);},0),tl=L.filter(papanTelat).length;
     return '<button type="button" onclick="ST._mjQ=\'\';ST._mjKel=\'*\';mjKe(\'order\')"><b>'+L.length+'</b><span>'+esc(t[0])+'</span><small'+(tl?' class="m"':'')+'>'+(tl?(tl+' telat'):hdRp(v))+'</small></button>';}).join('')+'</div>';}
+/* perangkat dari server: "Laptop Windows · 22/12/2026 11.52" — versi lebih lama dari yang terbaru ditandai */
+function hdAlat(x){var m=/(\d\d)\/(\d\d)\/(\d{4}) (\d\d)\.(\d\d)/.exec(String(x)),v=m?(m[3]+m[2]+m[1]+'-'+m[4]+m[5]):'',baru=String(ST._versiBaru||VERSI||'').slice(0,13);
+  return esc(String(x).split(' · ')[0])+(!m?' <span class="hd-mu">(versi tak diketahui)</span>':(v<baru.replace(/(\d{8}-\d{4}).*/,'$1')?' <span class="hd-c">versi lama</span>':''));}
 function hdTim(){var D=null;try{D=timData();}catch(e){return '';}var P=(ST._pushSt&&ST._pushSt.orang)||null,L=(ST._lh||{}).L||[];
   var akhir=function(n){var u=String(n||'').toLowerCase(),X=L.filter(function(x){return String(x.u||'').toLowerCase()===u;}).sort(function(a,b){return a.t<b.t?1:-1;})[0];return X||null;};
   return '<div class="hd-tb"><table class="hd-t"><thead><tr><th scope="col">Orang</th><th scope="col">Memegang</th><th scope="col">Macet</th><th scope="col">Laporan harian terakhir</th><th scope="col">Notifikasi</th></tr></thead><tbody>'+
     D.orang.map(function(p){var m=p.L.filter(function(x){return x.h>=3;}).length,lh=akhir(p.nama),ns=P?(P[String(p.nama).toLowerCase()]||[]):null;
-      return '<tr><th scope="row">'+esc(p.nama)+'<small>'+esc(p.jab)+'</small></th><td>'+p.L.length+'</td><td'+(m?' class="m"':'')+'>'+(m||'—')+'</td><td>'+(lh?(esc(tglID(lh.t))+(lh.k?(': '+esc(String(lh.k).slice(0,90))):', tanpa kendala')):'<span class="hd-mu">belum ada</span>')+'</td><td'+(ns&&!ns.length?' class="m"':'')+'>'+(ns===null?'<span class="hd-mu">—</span>':(ns.length?esc(ns.join(', ')):'belum dinyalakan'))+'</td></tr>';}).join('')+'</tbody></table></div>';}
+      return '<tr><th scope="row">'+esc(p.nama)+'<small>'+esc(p.jab)+'</small></th><td>'+p.L.length+'</td><td'+(m?' class="m"':'')+'>'+(m||'—')+'</td><td>'+(lh?(esc(tglID(lh.t))+(lh.k?(': '+esc(String(lh.k).slice(0,90))):', tanpa kendala')):'<span class="hd-mu">belum ada</span>')+'</td><td'+(ns&&!ns.length?' class="m"':'')+'>'+(ns===null?'<span class="hd-mu">—</span>':(ns.length?ns.map(hdAlat).join(', '):'belum dinyalakan'))+'</td></tr>';}).join('')+'</tbody></table></div>';}
 function hdKeputusan(){var S=ST._mjSiapa,L=[];ST._mjSiapa='dr';try{var D=drData();L=D.order.map(function(x){return {j:(x.n||'Order')+' menunggu persetujuan',i:x.t};});}catch(e){}finally{ST._mjSiapa=S;}try{L=L.concat(drPutusan());}catch(e){}return L;}
 function hdRingkas(){var R=hdAngka(),nb=hdKeputusan();var X=hdPerlu(),naik=R.jualLalu>0?Math.round((R.jual-R.jualLalu)/R.jualLalu*100):null;
   if(!ST._pushSt&&parseFloat(ST._rilis||'0')>=3.9){ST._pushSt={memuat:1};try{pushStatusMuat().then(function(){if(ST.view==='meja'&&pfMode()==='hd')render();});}catch(e){}}
@@ -33117,6 +33121,33 @@ function hdAdminSet(k,on){if(!hdAdmin())return;var U=((ST.master||{}).users||[])
   /* sesudah memutuskan order dari halaman Keputusan: kembali ke sini */
   var PS=window.pfSelesai;if(typeof PS==='function')window.pfSelesai=function(id){var h=PS.apply(this,arguments);try{if(ST._hdBalik&&!ST._mj){ST._hdBalik=0;ST._mjSiapa='hd';ST._mjP='putus';render();}}catch(e){}return h;};
 })();
+/* ================= NOTIFIKASI & UPDATE WAJIB (patch314, 22 Des 2026) =================
+   User: "pastikan notif harus dinyalakan dan terupdate". Layar ditutup sampai: (1) versi baru yang sudah ada saat app dibuka dipasang
+   (di tengah pemakaian cukup pita kuning, supaya ketikan tak hilang), (2) notifikasi perangkat ini nyala. Perangkat yang memang tak bisa
+   (iPhone belum dipasang ke Layar Utama, browser tanpa notifikasi) boleh lanjut untuk sesi ini, dengan petunjuknya. HUB & App Rove. */
+var WAJIB_T0=Date.now();
+function notifSiap(){try{return notifBoleh()&&typeof Notification!=='undefined'&&Notification.permission==='granted';}catch(e){return false;}}
+function wajibStatus(){if(VERSI==='-'||!ST.user)return '';var baru=ST._versiBaru||ST._apBaru||'';
+  if(baru&&!ST._versiWajib&&Date.now()-WAJIB_T0<120000)ST._versiWajib=baru;          // versi baru sudah ada saat app dibuka
+  if(ST._versiWajib&&ST._versiWajib>VERSI)return 'update';
+  if(!notifSiap()){var lewat='';try{lewat=sessionStorage.getItem('rovehub_notif_lewat')||'';}catch(e){}
+    var bisa=typeof Notification!=='undefined';if(!bisa&&lewat)return '';return bisa&&Notification.permission==='denied'?'tolak':(bisa?'notif':'tak');}
+  return '';}
+function wajibUpdate(){if(document.body.classList.contains('apMode')&&typeof apUpdate==='function')return apUpdate();return versiUpdate();}
+function wajibNyalakan(){if(!notifBoleh())notifToggle();else{try{Notification.requestPermission().then(function(){wajibCek();});}catch(e){}}}
+function wajibLewat(){try{sessionStorage.setItem('rovehub_notif_lewat','1');}catch(e){}wajibCek();}
+function wajibCek(){try{var k=wajibStatus(),d=document.getElementById('wajibG');if(!k){if(d)d.parentNode.removeChild(d);return;}
+  var unduh=ST._versiUnduh||ST._apUnduh,gagal=ST._versiGagal||ST._apVg||'',ios=hpIos()&&!hpTerpasang();
+  var h=k==='update'?('<h2>Versi baru wajib dipasang</h2><p>Versi ini sudah lama. Pasang versi terbaru dulu, baru lanjut bekerja. Datamu tidak hilang.</p>'+(gagal?'<p class="w-m">'+esc(gagal)+'</p>':'')+'<button type="button" class="w-1" data-f="wajibUpdate" onclick="wajibUpdate()"'+(unduh?' disabled':'')+'>'+(unduh?'Mengunduh…':'Update app')+'</button>')
+    :k==='notif'?('<h2>Nyalakan notifikasi dulu</h2><p>Tugas baru dan pengingat masuk ke perangkat ini lewat notifikasi, walau app ditutup. Wajib nyala di tiap perangkat yang kamu pakai.</p><button type="button" class="w-1" data-f="wajibNotif" onclick="wajibNyalakan()">Nyalakan notifikasi</button>')
+    :k==='tolak'?('<h2>Notifikasi masih diblokir</h2><p>Browser ini menolak notifikasi. Izinkan dulu: klik ikon gembok / pengaturan di sebelah alamat situs → <b>Notifikasi</b> → <b>Izinkan</b>. Di HP: Pengaturan → Aplikasi → browser / Rove → Notifikasi → nyalakan. Sesudah itu tekan tombol di bawah.</p><button type="button" class="w-1" onclick="wajibNyalakan()">Sudah, cek lagi</button>')
+    :('<h2>Notifikasi belum bisa di sini</h2><p>'+(ios?'Di iPhone, notifikasi hanya jalan kalau app dipasang ke Layar Utama: di Safari ketuk <b>Bagikan</b> → <b>Tambah ke Layar Utama</b>, lalu buka dari ikon itu.':'Browser ini tidak mendukung notifikasi. Buka dengan Chrome atau Edge.')+'</p><button type="button" class="w-2" onclick="wajibLewat()">Lanjut dulu tanpa notifikasi</button>');
+  if(!d){d=document.createElement('div');d.id='wajibG';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.className='wajibG';document.body.appendChild(d);}
+  if(d._h!==h){d._h=h;d.innerHTML='<div class="w-k">'+h+'</div>';if(typeof lang==='function'&&lang()==='en'){try{trDOM(d);}catch(e){}}}}catch(e){console.warn('wajib',e);}}
+(function(){if(typeof document==='undefined'||window.WAJIB_LIVE)return;window.WAJIB_LIVE=true;
+  try{var st=document.createElement('style');st.textContent='.wajibG{position:fixed;inset:0;z-index:10000;background:rgba(19,33,59,.82);display:grid;place-items:center;padding:20px;font-family:"Segoe UI",system-ui,sans-serif}.wajibG .w-k{background:#fff;color:#17223c;border-radius:18px;max-width:440px;width:100%;padding:26px 24px;display:grid;gap:12px;box-shadow:0 18px 50px rgba(0,0,0,.35)}.wajibG h2{margin:0;font:700 24px/1.2 Georgia,serif}.wajibG p{margin:0;font-size:15.5px;line-height:1.55;color:#3a4460}.wajibG .w-m{color:#a3460a;font-weight:600}.wajibG button{min-height:50px;border-radius:12px;font:700 16px system-ui,sans-serif;cursor:pointer}.wajibG .w-1{border:0;background:#4b49dc;color:#fff}.wajibG .w-1:disabled{opacity:.7}.wajibG .w-2{border:1.5px solid #d7daee;background:#fff;color:#17223c}@media print{.wajibG{display:none}}';document.head.appendChild(st);}catch(e){}
+  try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Versi baru wajib dipasang':'A new version must be installed','Nyalakan notifikasi dulu':'Turn on notifications first','Nyalakan notifikasi':'Turn on notifications','Notifikasi masih diblokir':'Notifications are still blocked','Sudah, cek lagi':'Done, check again','Notifikasi belum bisa di sini':'Notifications can\'t work here yet','Lanjut dulu tanpa notifikasi':'Continue without notifications for now'});}catch(e){}
+  try{setInterval(wajibCek,1500);window.addEventListener('focus',wajibCek);document.addEventListener('visibilitychange',wajibCek);}catch(e){}})();
 /* patch266 (9 Des): dua alat sekali pakai dihapus — Pasang foto produk dari Drive (patch263/263b) & Tandai Katalog Rove 2026 (patch264); keduanya sudah dijalankan user. */
 
 /* patch268 (10 Des): kotak sekali pakai "Isi HPP produk baru Katalog 2026" (patch267) dihapus — sudah dijalankan user. */
