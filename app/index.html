@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261221-190724';
+const VERSI='20261222-102857';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -11513,7 +11513,8 @@ function venSalinSemua(){
   var selesai=function(){alert('Tersalin: '+V.length+' vendor (dengan baris judul). Tempel di spreadsheet.');};
   try{navigator.clipboard.writeText(tsv).then(selesai,function(){prompt('Salin teks ini (Ctrl+C):',tsv);});}
   catch(e){prompt('Salin teks ini (Ctrl+C):',tsv);}}
-function svcVendors(){return ((ST.master&&ST.master.vendors)||[]).filter(function(v){return vendorAktif(v)&&(v.tipe==='Live Service'||v.cogs==='Service');});}
+/* patch311: vendor bernama sama (baris dobel di Master Vendor) cukup sekali — dulu tombol grup operator muncul berkali-kali */
+function svcVendors(){var ada={};return ((ST.master&&ST.master.vendors)||[]).filter(function(v){var k=String((v&&v.nama)||'').trim().toLowerCase();if(!vendorAktif(v)||!(v.tipe==='Live Service'||v.cogs==='Service')||ada[k])return false;ada[k]=1;return true;});}
 /* Tarif resmi operator ini di Master Service → Operator. 0 = belum diisi. */
 function opTarifMaster(nama){
   var op=operators().find(function(x){return x.nama===nama;});
