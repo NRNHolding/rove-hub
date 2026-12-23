@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261223-120111';
+const VERSI='20261223-151041';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -2884,7 +2884,7 @@ function trDOM(root){
   window.confirm=function(m){return _c(trMulti(m));};
   window.prompt=function(m,d){return _p(trMulti(m),d);};})();
 
-const ROLES=['Sales','Finance','Creative','Marketing','Purchasing','Project Manager','Packing & Shipping','Warehouse','Event Management','Direktur Utama','Holding'];
+const ROLES=['Sales','Finance','Creative','Marketing','Purchasing','Project Manager','Packing & Shipping','Warehouse','Event Management','Direktur Utama','Holding','Sales AU'];
 const PIC2ROLE={Sales:'Sales',Finance:'Finance',Creative:'Creative',Purchasing:'Purchasing',PM:'Project Manager',Packing:'Packing & Shipping',Direktur:'Direktur Utama'};
 let ST={orders:[],cur:null,view:'board',user:null,userName:''};
 
@@ -3050,7 +3050,7 @@ function migrasiFase12(){
 function load(){const r=LS.getItem(KEY);
   /* Papan mulai KOSONG. Data contoh dimuat lewat tombol, bukan sendirinya —
      supaya order dummy buatan sendiri tak tercampur 36 order contoh. */
-if(r){ST.orders=JSON.parse(r);}else{ST.orders=[];}
+if(r){ST.orders=JSON.parse(r);}else{ST.orders=[];}try{auMuat();}catch(e){}   // patch318: Rove AU disimpan terpisah
   /* penanda hapus yang masih membawa lampiran (dari versi lama) disusutkan
      sekarang juga — kuota yang penuh tak menunggu ada yang menyimpan */
   try{var nyusut=0;ST.orders.forEach(function(o){if(tombstoneRingkas(o))nyusut++;});if(nyusut)simpanLokal();}catch(e){}
@@ -8056,7 +8056,7 @@ function simpanLokal(){
     return false;}}
 function save(){if(ST.cur){var oc=ST.orders.find(function(x){return x.id===ST.cur;});if(oc){oc._m=Date.now();try{ordTandai(oc);}catch(e){}}}try{ordTandaiSemua();}catch(e){}simpanLokal();cloudSave();}
 var _cloudT=null;
-function cloudBlob(ts){return JSON.stringify({orders:(ST.orders||[]).filter(function(o){return !cloudContoh(o);}),master:ST.master,leads:(ST.leads||[]).filter(function(l){return !cloudContohLead(l);}),tax:ST.tax||[],konten:ST.konten||[],hr:ST.hr||{},buy:ST.buy||[],inv:ST.inv||{},admin:adminGet(),purgeTs:purgeTs(),masterDasarTs:+ST._masterDasarTs||0,seq:{quo:+LS.getItem('rovehub_seq_quotation')||0,inv:+LS.getItem('rovehub_seq_invoice')||0,
+function cloudBlob(ts){return JSON.stringify({orders:(ST.orders||[]).filter(function(o){return !cloudContoh(o);}).concat(auKirim()),master:ST.master,leads:(ST.leads||[]).filter(function(l){return !cloudContohLead(l);}),tax:ST.tax||[],konten:ST.konten||[],hr:ST.hr||{},buy:ST.buy||[],inv:ST.inv||{},admin:adminGet(),purgeTs:purgeTs(),masterDasarTs:+ST._masterDasarTs||0,seq:{quo:+LS.getItem('rovehub_seq_quotation')||0,inv:+LS.getItem('rovehub_seq_invoice')||0,
   /* RFQ dan PO dulu tak ikut — dua perangkat mengeluarkan nomor yang sama */
   rfq:+LS.getItem('rovehub_seq_rfq')||0,po:+LS.getItem('rovehub_seq_po')||0},ts:ts});}
 /* Nomor terakhir tiap jenis dokumen. paksa=true dipakai pemulihan penuh
@@ -10310,6 +10310,7 @@ function migrasiLeadsPM(){
   if(M.access['Project Manager'])M.access['Project Manager'].leads=true;
   M._migLeadsPM=true;try{saveMaster();}catch(e){}}
 function render(){
+  try{auPisah();}catch(e){}   // patch318: baris Rove AU tak pernah tinggal di ST.orders
   try{migrasiLeadsPM();}catch(e){}
   try{pkpTerapkan();}catch(e){}
   try{setTimeout(perbaruiTanda,0);}catch(e){}   // tanda di tab ikut keadaan terbaru
@@ -33219,7 +33220,7 @@ function nrnCocokkan(){dzProgres('membaca spreadsheet…');backendTanya('nrn.lih
       backendTanya('nrn.pasang',{pasang:P}).then(function(j){if(!j||!j.ok)throw new Error((j&&j.error)||'server menolak');ST._nrn=null;dzProgres('mengirim semua order…');
         return nrnKirim(ST.orders||[],ST.leads||[]);}).then(function(){dzProgres('');kilat('✓ nrn-sales terisi dari HUB');nrnMuat();},function(e){dzProgres('');alert('Belum selesai: '+((e&&e.message)||e));});}});}).catch(function(e){dzProgres('');alert('Tak bisa membaca: '+e.message);});}
 /* ================= PM MENGINGATKAN (patch317, 23 Des 2026; Code.gs 4.6) =================
-   User: "jika step tertahan, PM bisa ingatkan baik jessica, andhika, daphne, maupun direktur. sediakan fiturnya."
+   User: "jika step tertahan, PM bisa ingatkan Creative, Packing, Sales, maupun direktur. sediakan fiturnya."
    Pemegang langkah dihitung sama dengan pengingat otomatis (pushTugasOrder + yang menunggu client / vendor, gjGet). Notifikasinya langsung ke
    perangkat orangnya lewat server (push.ingat); tercatat di riwayat order. Satu order ke satu orang paling cepat tiap 15 menit. */
 function ingatBoleh(){var R=myRoles();return R.indexOf('Project Manager')>=0||R.indexOf('Holding')>=0||R.indexOf('Direktur Utama')>=0||ST.user==='Holding';}
@@ -33248,6 +33249,564 @@ try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});
 /* patch266 (9 Des): dua alat sekali pakai dihapus — Pasang foto produk dari Drive (patch263/263b) & Tandai Katalog Rove 2026 (patch264); keduanya sudah dijalankan user. */
 
 /* patch268 (10 Des): kotak sekali pakai "Isi HPP produk baru Katalog 2026" (patch267) dihapus — sudah dijalankan user. */
+
+/* ================= ROVE AU — pipeline tersendiri (patch318, 23 Des 2026) =================
+   User: "pisah aja antar AU dan HQ pokoknya" · "AU ini muncul juga di discord. secara pengelolaannya sama, mostly yg terlibat juga sama
+   dengan HQ, kecuali Sales HQ" · "takutnya bingung nantinya yg lain, secara fiturnya kan harusnya ada sedikit perbedaan".
+   Data: satu baris per project / mutasi deposit / kiriman gabungan / bulan royalti, semuanya ber-id dengan unit:'AU'. Baris itu ikut
+   daftar orders di server (digabung per baris & per bagian seperti order HQ), tapi di perangkat disimpan terpisah di ST.au dan TAK PERNAH
+   masuk ST.orders — layar, laporan, pengingat, dan angka penjualan HQ tak melihatnya. Nama orang tak ditulis di kode: diambil dari
+   Master User menurut jabatan. */
+function auKey(){return 'rovehub_au_v1';}
+function auSemua(){if(!Array.isArray(ST.au))ST.au=[];return ST.au;}
+function auBaris(tipe){return auSemua().filter(function(x){return x&&!x.deleted&&(x.tipe||'proj')===tipe;});}
+function auProj(){return auBaris('proj');}
+function auCari(id){return auSemua().find(function(x){return x&&x.id===id;})||null;}
+function auMuat(){try{var r=LS.getItem(auKey());ST.au=r?(JSON.parse(r)||[]):[];}catch(e){ST.au=[];}try{ST.au.forEach(ordSnapSet);}catch(e){}}
+function auSimpanLokal(){try{LS.setItem(auKey(),JSON.stringify(auSemua()));}catch(e){}}
+function auKirim(){return auSemua().filter(function(x){return x&&x.id&&x.unit==='AU';});}
+/* baris AU yang terlanjur masuk ST.orders (pemulihan penuh, perangkat lama) dipindah ke ST.au */
+function auPisah(){var O=ST.orders||[],ada=false;for(var i=0;i<O.length;i++)if(O[i]&&O[i].unit==='AU'){ada=true;break;}
+  if(!ada)return false;var A=O.filter(function(x){return x&&x.unit==='AU';});ST.orders=O.filter(function(x){return !(x&&x.unit==='AU');});
+  auGabungCloud(A,0);return true;}
+function auGabungCloud(A,sinkronTs){var ub=false,pt=0,by={};try{pt=purgeTs();}catch(e){}auSemua().forEach(function(x){if(x&&x.id)by[x.id]=x;});
+  (A||[]).forEach(function(co){if(!co||!co.id)return;if(pt&&(co._m||0)<pt)return;var lo=by[co.id];
+    var ganti=function(){Object.keys(lo).forEach(function(k){delete lo[k];});Object.assign(lo,co);ub=true;try{ordSnapSet(lo);}catch(e){}};
+    if(!lo){ST.au.push(co);by[co.id]=co;ub=true;try{ordSnapSet(co);}catch(e){}return;}
+    if(co._arsip&&!((lo._m||0)>(co._m||0))){ganti();return;}
+    if(lo._arsip&&!co._arsip){ganti();return;}
+    var g={ubah:false,konflik:[]};try{g=ordGabung(lo,co,sinkronTs);}catch(e){}if(g.ubah){ub=true;try{ordSnapSet(lo);}catch(e){}}
+    if(g.konflik&&g.konflik.length)try{kilat('⚠ '+(lo.customer||'Project AU')+': '+g.konflik.length+' bagian juga diubah orang lain — yang lebih baru dipakai.','#7a1f1f');}catch(e){}});
+  if(ub)auSimpanLokal();return ub;}
+try{window.addEventListener('storage',function(e){if(e.key!==auKey())return;try{ST.au=JSON.parse(e.newValue||'[]')||[];ST.au.forEach(ordSnapSet);}catch(x){return;}if(ST.user)render();});}catch(e){}
+
+/* ---------- jabatan & orang ---------- */
+const AU_PERAN={'Sales AU':'Sales AU','Finance':'Finance','Project Manager':'PM','Creative':'Creative','Packing & Shipping':'Packing','Direktur Utama':'Direktur'};
+function auPunya(r){var R=myRoles();if(ST.user==='Holding'||R.indexOf('Holding')>=0)return true;if(r==='Packing & Shipping')return R.indexOf('Packing & Shipping')>=0||R.indexOf('Warehouse')>=0||R.indexOf('Event Management')>=0;
+  if(r==='Finance')return R.indexOf('Finance')>=0;return R.indexOf(r)>=0;}
+function auLihat(){var R=myRoles();return ST.user==='Holding'||['Sales AU','Finance','Project Manager','Creative','Marketing','Packing & Shipping','Warehouse','Event Management','Purchasing','Direktur Utama','Holding'].some(function(r){return R.indexOf(r)>=0;});}
+function auOrang(r){var U=((ST.master||{}).users||[]).filter(function(u){return u&&u.aktif!==false&&u.username&&jabatanList(u).indexOf('Holding')<0;});
+  var P=U.filter(function(u){var J=jabatanList(u);return J.indexOf(r)>=0||(r==='Packing & Shipping'&&J.indexOf('Warehouse')>=0&&!U.some(function(v){return jabatanList(v).indexOf('Packing & Shipping')>=0;}));});
+  return P.map(function(u){return timBesar(u.username);});}
+function auSiapaL(x){return (x.w||[x.r]).map(auSiapa).filter(function(v,i,A){return A.indexOf(v)===i;}).join(', ');}
+function auSiapa(r){var L=auOrang(r);return L.length?L.join(', '):(AU_PERAN[r]||r);}
+function auAku(){return timBesar(ST.userName||ST.user||'');}
+function auCap(){return {t:Date.now(),tgl:hariIni(),by:auAku()};}
+
+/* ---------- pengaturan (Master) ---------- */
+function auAtur(){var M=ST.master||(ST.master={});if(!M.auAtur||typeof M.auAtur!=='object')M.auAtur={};var A=M.auAtur;
+  return {produk:A.produk==null?7:+A.produk,jasa:A.jasa==null?5:+A.jasa,pph:A.pph==null?10:+A.pph,alamat:A.alamat||'',nama:A.nama||'Rove Gifts AU',
+    enq:+A.enq||0,evt:+A.evt||0,rvau:+A.rvau||0};}
+function auAturSet(k,v){if(!auPunya('Finance')&&ST.user!=='Holding'){alert('Hanya Finance atau Holding.');return;}var M=ST.master;if(!M.auAtur||typeof M.auAtur!=='object')M.auAtur={};
+  M.auAtur[k]=(k==='alamat'||k==='nama')?String(v||'').slice(0,300):Math.max(0,parseFloat(String(v).replace(',','.'))||0);try{saveMaster();}catch(e){}render();}
+
+/* ---------- langkah ---------- */
+function auLangkahEVT(){return [
+  {k:'enq',n:'Enquiry',r:'Sales AU',d:'client, tanggal acara, barang, qty'},
+  {k:'quo',n:'Quotation HQ',r:'Finance',d:'harga HQ ke Rove AU (Rupiah), disetujui Direktur'},
+  {k:'po',n:'PO AU',r:'Sales AU',d:'PO dari Rove AU, HQ acknowledge'},
+  {k:'prod',n:'Desain & produksi',r:'Project Manager',w:['Creative','Project Manager'],d:'preview, PO vendor, QC, foto'},
+  {k:'tb',n:'Tagihan barang',r:'Finance',d:'tagihan ke Rove AU, potong deposit, kuitansi'},
+  {k:'kirim',n:'Kirim gabungan',r:'Packing & Shipping',d:'Shipping Notice, CIPL, AWB'},
+  {k:'to',n:'Tagihan ongkir',r:'Finance',d:'tagihan ongkir kiriman, kuitansi'},
+  {k:'jual',n:'Harga jual AUD',r:'Sales AU',d:'harga jual ke client AU per barang'},
+  {k:'roy',n:'Royalti',r:'Finance',d:'7% produk, 5% jasa, laporan bulanan'}];}
+function auLangkahRV(){return [
+  {k:'po',n:'PO stok AU',r:'Sales AU',d:'barang, qty, PO dari Rove AU; HQ isi harga & acknowledge'},
+  {k:'prod',n:'Produksi',r:'Project Manager',d:'PO vendor, QC, foto'},
+  {k:'tb',n:'Tagihan barang',r:'Finance',d:'tagihan ke Rove AU, potong deposit, kuitansi'},
+  {k:'kirim',n:'Kirim gabungan',r:'Packing & Shipping',d:'ikut kiriman EVT'},
+  {k:'to',n:'Tagihan ongkir',r:'Finance',d:'tagihan ongkir kiriman, kuitansi'}];}
+function auLangkah(o){return (o&&o.jenis==='RVAU')?auLangkahRV():auLangkahEVT();}
+function auStep(o){var L=auLangkah(o);return L[Math.min(+o.phase||0,L.length-1)]||L[0];}
+function auNo(o){return (o&&(o.no||o.enq))||'AU';}
+function auJudul(o){return auNo(o)+' · '+((o&&o.nama)||'Project AU');}
+
+/* ---------- uang ---------- */
+function auHQ(o,id){return Math.max(0,+((o.hq||{})[id])||0);}
+function auJual(o,id){var v=(o.jual||{})[id];return (v===''||v==null)?null:Math.max(0,+v||0);}
+function auItems(o){return (o.items||[]).filter(function(i){return i&&i.nama&&(+i.qty||0)>0;});}
+function auTotalHQ(o){return auItems(o).reduce(function(s,i){return s+auHQ(o,i.id)*(+i.qty||0);},0);}
+function auHQLengkap(o){var I=auItems(o);return I.length>0&&I.every(function(i){return auHQ(o,i.id)>0;});}
+function auJualKurang(o){return auItems(o).filter(function(i){return auJual(o,i.id)==null;});}
+function auRoy(o){var A=auAtur(),pr=0,js=0;auItems(o).forEach(function(i){var v=(auJual(o,i.id)||0)*(+i.qty||0);if(i.jasa)js+=v;else pr+=v;});
+  var rp=Math.round(pr*A.produk)/100,rj=Math.round(js*A.jasa)/100;return {produk:pr,jasa:js,rp:rp,rj:rj,total:Math.round((rp+rj)*100)/100,jual:pr+js};}
+function aud(n){n=Math.round((+n||0)*100)/100;return 'AUD '+n.toLocaleString('id-ID',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});}
+function auTagihan(o,jenis){return (o.tb||[]).filter(function(t){return t&&!t.batal&&(!jenis||t.jenis===jenis);});}
+function auTerbayar(t){return !!(t&&t.kw);}
+function auDepSaldo(){return auBaris('dep').reduce(function(s,d){return s+(+d.masuk||0)-(+d.keluar||0);},0);}
+function auKiriman(o){var id=o&&o.kirimId;return id?auCari(id):null;}
+
+/* ---------- keadaan & langkah otomatis ---------- */
+function auSelesai(o,k){var p=o.prev||{},kr=auKiriman(o);
+  if(k==='enq')return !!o.kirimHQ;
+  if(k==='quo')return !!((o.quo||{}).siap&&(o.quo||{}).dir);
+  if(k==='po')return !!((o.po||{}).no&&(o.po||{}).ack&&(o.jenis!=='RVAU'||auHQLengkap(o)));
+  if(k==='prod')return !!((o.jenis==='RVAU'&&!o.perluDesain||(p.ok))&&(o.pv||[]).filter(function(v){return !v.batal;}).length&&o.qc&&o.foto);
+  if(k==='tb')return !!(o.tbTutup&&auTagihan(o,'barang').length&&auTagihan(o,'barang').every(auTerbayar));
+  if(k==='kirim')return !!(kr&&!kr.deleted&&kr.kirim);
+  if(k==='to')return !!(kr&&kr.tag&&kr.tag.kw);
+  if(k==='jual')return !!(o.jualOk&&!auJualKurang(o).length);
+  if(k==='roy'){var b=auBulanRow(auBulanProj(o));return !!(b&&b.lunas);}
+  return false;}
+function auMaju(o){if(!o||o.deleted||o.status==='Cancel')return;var L=auLangkah(o),f=L.length;
+  for(var i=0;i<L.length;i++){if(!auSelesai(o,L[i].k)){f=i;break;}}
+  var lama=+o.phase||0,selesai=f>=L.length;
+  o.customer=auJudul(o)+' (AU)';
+  if(selesai){if(!o.done){o.done=true;o.phase=L.length-1;o._faseSejak=Date.now();logHist(o,'✓ Project Rove AU selesai');auKabar(o,'✅ **'+auJudul(o)+'** selesai.');}return;}
+  if(o.done)o.done=false;
+  if(f!==lama){o.phase=f;o._faseSejak=Date.now();logHist(o,(f>lama?'→ ':'↩ ')+L[f].n);
+    auKabar(o,(f>lama?'➡️ ':'↩️ ')+'**'+auJudul(o)+'** masuk tahap **'+L[f].n+'** — '+picMention(L[f].r)+'.');}}
+function auSimpan(o){if(o){o._m=Date.now();try{auMaju(o);}catch(e){}}auSimpanLokal();try{save();}catch(e){}render();}
+
+/* ---------- Discord: jalur yang sama dengan order HQ ---------- */
+function auKanal(o){return (String(auNo(o))+'-'+String(o.nama||'au')).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,90);}
+function auKabar(o,txt){if(!o)return;(o.disc=o.disc||[]).push({who:'Bot',t:nowStr(),txt:String(txt||'').slice(0,600)});if(o.disc.length>80)o.disc=o.disc.slice(-80);
+  if(!o.dcBuat)return;auPush('notify',{name:o._dcNama||auKanal(o),content:txt,channelId:o._dcId||undefined});}
+/* lewat satu pintu: jalur pushBackend yang sama dengan order HQ (Discord mati di server = diam) */
+function auPush(aksi,p){try{pushBackend(aksi,p);}catch(e){}}
+function auKanalBuat(o){if(o.dcBuat)return;o.dcBuat=1;o._dcNama=auKanal(o);auPush('channel.create',{name:o._dcNama,catName:'ROVE AU'});
+  logHist(o,'Channel Discord #'+o._dcNama+' dibuat');}
+
+/* ---------- nomor ---------- */
+function auNomorBaru(seri){var A=auAtur(),max=+A[seri.toLowerCase()]||0,re=new RegExp('^'+seri+'(\\d+)');
+  auProj().concat(auSemua().filter(function(x){return x&&x.deleted;})).forEach(function(o){[o.no,o.enq].forEach(function(n){var m=re.exec(String(n||''));if(m)max=Math.max(max,+m[1]);});});
+  return seri+String(max+1).padStart(4,'0');}
+
+/* ---------- tugas per orang ---------- */
+function auTugas(o){var T=[],s=auStep(o),k=s.k,p=o.prev||{},q=o.quo||{},po=o.po||{},rv=o.jenis==='RVAU',t=function(r,txt,beda){T.push({r:r,t:txt,b:beda||''});};
+  if(!o||o.deleted||o.done||o.status==='Cancel')return T;
+  if(k==='enq')t('Sales AU','Lengkapi enquiry lalu kirim ke HQ','pengganti Inquiry; tanpa Project Costing & Pricing');
+  if(k==='quo'){if(!q.siap)t('Finance','Isi harga HQ & buat Quotation HQ','harga HQ ke Rove AU dalam Rupiah; tanpa DP & faktur pajak');else if(!q.dir)t('Direktur Utama','Setujui harga HQ ke Rove AU','pengganti Profitability Checking');}
+  if(k==='po'){if(!po.no)t('Sales AU',rv?'Catat PO stok dari Rove AU':'Catat PO dari Rove AU',rv?'RVAU: tanpa enquiry & royalti':'');
+    else if(!po.ack||(rv&&!auHQLengkap(o)))t('Finance',rv?'Isi harga HQ & acknowledge PO stok AU':'Acknowledge PO Rove AU',rv?'harga HQ dalam Rupiah; tanpa DP':'nomor EVT diberikan di sini');}
+  if(k==='prod'){var pv=(o.pv||[]).filter(function(v){return !v.batal;});
+    if(!rv||o.perluDesain){if(!p.t)t('Creative','Buat preview desain','dikirim ke Sales AU, bukan Sales HQ');else if(!p.ok)t('Sales AU','Mintakan persetujuan preview ke client AU','');}
+    if(!pv.length)t('Project Manager','Buat PO vendor','biaya vendor nanti ditagih ke Rove AU');
+    pv.forEach(function(v){if(v.aju&&!v.setuju)t('Direktur Utama','Setujui bayar vendor '+v.vendor,'uangnya ditagih ke Rove AU (deposit)');else if(v.setuju&&!v.bayar)t('Finance','Bayar vendor '+v.vendor,'');});
+    if(pv.length&&!o.qc)t('Project Manager','QC barang jadi','');
+    if(o.qc&&!o.foto)t('Creative','Foto dokumentasi produk','wajib sebelum kirim gabungan; dipakai juga untuk client AU');}
+  if(k==='tb')t('Finance','Buat tagihan barang ke Rove AU','bukan invoice ke client; tagihan ke Rove AU dan potong deposit');
+  if(k==='kirim'){var kr=auKiriman(o);t('Packing & Shipping',kr?('Kirim gabungan '+(kr.no||'')+': isi AWB & tandai terkirim'):'Masukkan ke kiriman gabungan','beberapa project dikirim sekaligus; ada CIPL');}
+  if(k==='to')t('Finance','Buat tagihan ongkir kiriman','ongkir ditagih terpisah dari barang');
+  if(k==='jual'){var n=auJualKurang(o).length;t('Sales AU',n?('Isi harga jual AUD ('+n+' barang)'):'Tandai harga jual lengkap','dasar royalti 7% produk / 5% jasa');}
+  if(k==='roy')t('Finance','Masukkan ke laporan & invoice royalti '+auBulanNama(auBulanProj(o)),'royalti ditagih bulanan ke Rove AU');
+  return T;}
+function auTugasSaya(){var R=myRoles(),hd=ST.user==='Holding',out=[];
+  auProj().forEach(function(o){auTugas(o).forEach(function(x){if(hd||auPunya(x.r))out.push({o:o,x:x});});});
+  return out.sort(function(a,b){return (+a.o._faseSejak||0)-(+b.o._faseSejak||0);});}
+
+/* ---------- bulan royalti ---------- */
+function auBulanProj(o){var t=String(o.tglAcara||o.tglSelesai||'').slice(0,7);if(/^\d{4}-\d\d$/.test(t))return t;var d=new Date(+o._faseSejak||Date.now());return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+function auBulanNama(b){var m=/^(\d{4})-(\d\d)$/.exec(String(b||''));if(!m)return b||'';return ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][+m[2]-1]+' '+m[1];}
+function auBulanRow(b){return auSemua().find(function(x){return x&&!x.deleted&&x.tipe==='bulan'&&x.bulan===b;})||null;}
+function auBulanBuat(b){var r=auBulanRow(b);if(r)return r;r={id:'aub-'+b,unit:'AU',tipe:'bulan',bulan:b,customer:'Royalti AU '+auBulanNama(b),phase:0,_m:Date.now()};auSemua().push(r);return r;}
+function auBulanIsi(b){return auProj().filter(function(o){return o.jenis!=='RVAU'&&o.status!=='Cancel'&&auBulanProj(o)===b&&(o.done||auStep(o).k==='roy');});}
+
+/* ================= TAMPILAN ================= */
+function auCss(){if(document.getElementById('auCss'))return;var s=document.createElement('style');s.id='auCss';s.textContent=
+  '.au-tg{display:inline-block;background:#fbf1dc;color:#7a5a1c;border:1px solid #e3cc98;border-radius:99px;font-size:12px;font-weight:700;padding:0 8px;margin-right:6px;vertical-align:1px}'+
+  '.au-sek{background:#fff;border:2px solid #e3cc98;border-radius:18px;margin-top:18px;overflow:hidden}.au-sek>.au-hd{background:#fbf1dc;border-bottom:1px solid #e3cc98;padding:12px 18px;display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;align-items:baseline}'+
+  '.au-sek>.au-hd h3{margin:0;font-size:18px;color:#5c4210}.au-sek>.au-hd small{color:#7a5a1c;font-weight:600;font-size:13px}.au-sek>.au-bd{padding:6px 18px 16px}'+
+  '.au-b{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border-top:1px solid var(--mjl,#e4e6f3);padding:11px 0}.au-b:first-child{border-top:0}.au-b>div{flex:1 1 240px;min-width:0}.au-b small{display:block;color:var(--mjm,#545e78);font-size:14px}'+
+  '.au-be{display:block;color:#7a5a1c!important;font-size:13.5px!important}.au-be b{font-weight:700}'+
+  '.au-strip{background:#fbf1dc;border:2px solid #e3cc98;border-radius:14px;padding:11px 15px;color:#5c4210;font-size:14.5px;margin-top:12px}'+
+  '.au-nv{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}.au-nv button{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid #d7daee;background:#fff;font-weight:600;font-size:14px;color:inherit}.au-nv button[aria-current]{background:#13213b;color:#fff;border-color:#13213b}'+
+  '.au-tr{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:7px;margin-top:10px}.au-tr>div{border:1.5px solid #e4e6f3;border-radius:12px;padding:9px;font-size:13px;line-height:1.3;background:#fff}.au-tr>div b{display:block;font-size:14px}.au-tr>.ok{background:#e7f5ec;border-color:#9fd3b2}.au-tr>.ini{background:#4b49dc;border-color:#4b49dc;color:#fff}.au-tr>.au{border-color:#e3cc98}'+
+  '.au-ln{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}.au-ln>div{border-radius:12px;padding:10px;font-size:13px;line-height:1.35}.au-ln .a{background:#fbf7ee;border:1.5px solid #c9a86a}.au-ln .h{background:#f7f7fe;border:1.5px solid #b9bde0}.au-ln b{display:block;font-size:14px}'+
+  '.au-t{width:100%;border-collapse:collapse;font-size:14.5px}.au-t th,.au-t td{text-align:left;padding:8px 10px;border-bottom:1px solid #e4e6f3;vertical-align:top}.au-t thead th{font-size:13px;color:#545e78;background:#f7f7fe;font-weight:600}.au-t input,.au-t select{min-height:38px;border:1.5px solid #d7daee;border-radius:9px;padding:0 8px;font:inherit;max-width:150px;width:100%;box-sizing:border-box}.au-t td.n{text-align:right;white-space:nowrap}'+
+  '.au-x{overflow-x:auto}.au-ks{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:12px}.au-ks>div{background:#fff;border:1px solid #e4e6f3;border-radius:14px;padding:13px 15px}.au-ks span{display:block;color:#545e78;font-size:13.5px}.au-ks b{font:700 22px Georgia,serif}.au-ks small{display:block;color:#545e78;font-size:13px}.au-ks .w{color:#a3460a;font-weight:600}'+
+  '.au-ok{color:#19713f;font-weight:700}.au-wr{color:#a3460a;font-weight:700}.au-in{background:#13213b;color:#fff;border-radius:16px;padding:16px 18px;margin-top:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}.au-in ul{margin:6px 0 0;padding-left:20px;color:#d5dbef;font-size:14.5px}.au-in>div{flex:1 1 360px}'+
+  '.au-in button{min-height:44px;padding:0 18px;border-radius:10px;border:0;background:#c9a86a;color:#13213b;font-weight:700}.au-g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;align-items:start}.au-g2>div{min-width:0}'+
+  '.au-dc{background:#30343e;color:#dfe3ee;border-radius:12px;padding:10px 12px;font-size:14px;max-height:260px;overflow:auto}.au-dc div{padding:4px 0;border-top:1px solid #3a3f4f}.au-dc div:first-child{border-top:0}.au-dc small{color:#9aa3b8}';
+  document.head.appendChild(s);}
+function auTag(){return '<span class="au-tg">AU</span>';}
+function auBtn(t,js,kelas,df){return '<button type="button" class="'+(kelas||'mj-t1')+'"'+(df?(' data-f="'+df+'"'):'')+' onclick="'+js+'">'+esc(t)+'</button>';}
+function auBeda(t){return t?('<small class="au-be"><b>Beda dari HQ:</b> '+esc(t)+'</small>'):'';}
+function auKe(p,id){ST._auH=p||'pipe';ST._auP=id||'';ST._mj=null;ST._mjP='au';ST.cur=null;ST.view=(ST.view==='app'?'app':'meja');ST._mjAtas=1;if(ST.view==='app'){ST._ap={a:'au'};}render();}
+function auBuka(id){auKe('pipe',id);}
+function auHalNav(){var H=ST._auP?'':(ST._auH||'pipe'),L=[['pipe','Pipeline AU'],['dep','Deposit & tagihan'],['kirim','Kiriman gabungan'],['roy','Laporan & royalti'],['beda','Panduan HQ vs AU']];
+  if(auPunya('Finance')||ST.user==='Holding')L.push(['atur','Pengaturan']);
+  return '<div class="au-nv" role="navigation" aria-label="Bagian Rove AU">'+L.map(function(x){return '<button type="button" data-f="auNv_'+x[0]+'"'+(H===x[0]?' aria-current="page"':'')+' onclick="auKe(\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div>';}
+function auHal(){auCss();if(!auLihat())return '<div class="mj-kt"><h3>Rove AU</h3><p class="mj-m">Jabatanmu tidak memegang project Rove AU.</p></div>';
+  var o=ST._auP?auCari(ST._auP):null;if(ST._auP&&(!o||o.deleted)){ST._auP='';o=null;}
+  var H=ST._auH||'pipe',h='';
+  try{h=o?auDetail(o):H==='dep'?auDepHal():H==='kirim'?auKirimHal():H==='roy'?auRoyHal():H==='beda'?auPanduan():H==='atur'?auAturHal():auPipe();}
+  catch(e){console.warn('au',e);h='<div class="mj-kt"><h3>Bagian ini gagal ditampilkan</h3><p class="mj-m">'+esc(e.message||e)+'</p></div>';}
+  return auHalNav()+h;}
+
+/* ---------- Pipeline ---------- */
+function auPipe(){var J=ST._auJ||'EVT',S=ST._auS||'aktif',bisa=auPunya('Sales AU');
+  var P=auProj().filter(function(o){return (o.jenis||'EVT')===J;}),aktif=P.filter(function(o){return !o.done&&o.status!=='Cancel';});
+  var L=S==='aktif'?aktif:S==='selesai'?P.filter(function(o){return o.done;}):P.filter(function(o){return o.status==='Cancel';});
+  var saldo=auDepSaldo(),kr=auBaris('kirim').filter(function(k){return !k.kirim;}),b=hariIni().slice(0,7),roy=auBulanIsi(b).reduce(function(s,o){return s+auRoy(o).total;},0);
+  var lane=auLangkah({jenis:J}).map(function(x,i){var au=x.r==='Sales AU';return '<div class="'+(au?'a':'h')+'"><small>'+(i+1)+' · '+(au?'Rove AU':'Rove HQ')+'</small><b>'+esc(x.n)+'</b>'+esc(auSiapaL(x))+'<br><span class="mj-m" style="font-size:12.5px">'+esc(x.d)+'</span></div>';}).join('');
+  var rows=L.sort(function(a,b){return (+b._m||0)-(+a._m||0);}).map(function(o){var s=auStep(o),T=auTugas(o);
+    return '<div class="au-b"><div><button type="button" class="mj-n" data-f="auBuka" onclick="auBuka('+jsArg(o.id)+')">'+auTag()+esc(auJudul(o))+'</button><small>'+(o.status==='Cancel'?'Batal':o.done?'Selesai':(esc(s.n)+(T.length?(' · menunggu '+esc(T.map(function(x){return auSiapa(x.r);}).filter(function(v,i,A){return A.indexOf(v)===i;}).join(', '))):'')))+(o.tglAcara?(' · acara '+tglID(o.tglAcara)):'')+(o.kota?(' · '+esc(o.kota)):'')+'</small></div>'+auBtn('Buka','auBuka('+jsArg(o.id)+')','mj-t2')+'</div>';}).join('');
+  return '<div class="au-strip"><b>Pipeline Rove AU</b> · terpisah dari order HQ: nomor sendiri (ENQ, EVT, RVAU), uang sendiri (Rupiah untuk HQ, AUD untuk penjualan AU). Pengerjaannya oleh tim yang sama.</div>'+
+    '<div class="au-ks"><div><span>Saldo deposit Rove AU</span><b>'+fmt0(saldo)+'</b><small>dipotong tiap tagihan</small></div><div><span>Project berjalan</span><b>'+auProj().filter(function(o){return !o.done&&o.status!=='Cancel';}).length+'</b><small>'+auProj().filter(function(o){return !o.done&&o.status!=='Cancel'&&o.jenis!=='RVAU';}).length+' EVT · '+auProj().filter(function(o){return !o.done&&o.status!=='Cancel'&&o.jenis==='RVAU';}).length+' RVAU</small></div>'+
+      '<div><span>Kiriman gabungan terbuka</span><b>'+kr.length+'</b><small>'+(kr[0]?esc(kr[0].no||''):'belum ada')+'</small></div><div><span>Royalti '+esc(auBulanNama(b))+'</span><b>'+aud(roy)+'</b><small>dari project bulan ini</small></div></div>'+
+    '<div class="mj-kt"><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><div class="au-nv" role="tablist" aria-label="Jenis project">'+
+      [['EVT','EVT · Event & wedding'],['RVAU','RVAU · Stok AU']].map(function(x){return '<button type="button" role="tab" aria-selected="'+(J===x[0])+'"'+(J===x[0]?' aria-current="page"':'')+' onclick="ST._auJ=\''+x[0]+'\';render()">'+x[1]+'</button>';}).join('')+'</div>'+
+      (bisa?auBtn(J==='RVAU'?'＋ PO stok AU':'＋ Enquiry AU','auBaru(\''+J+'\')','mj-t1','auBaru'):'')+'</div>'+
+      '<h3 style="margin:12px 0 0">Alur '+J+' · siapa mengerjakan apa</h3><div class="au-ln">'+lane+'</div>'+
+      (J==='RVAU'?'<p class="mj-m">Tanpa enquiry dan tanpa royalti: barangnya dipakai Rove AU sendiri.</p>':'')+'</div>'+
+    '<div class="mj-kt"><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><h3 style="margin:0">Project '+J+'</h3><div class="au-nv">'+[['aktif','Berjalan'],['selesai','Selesai'],['batal','Batal']].map(function(x){return '<button type="button"'+(S===x[0]?' aria-current="page"':'')+' onclick="ST._auS=\''+x[0]+'\';render()">'+x[1]+'</button>';}).join('')+'</div></div>'+
+      (rows||'<p class="mj-m">Belum ada project di sini.</p>')+'</div>';}
+
+/* ---------- membuat ---------- */
+function auBaru(jenis){if(!auPunya('Sales AU')){alert('Hanya Sales AU yang membuat project Rove AU.');return;}var rv=jenis==='RVAU';
+  askForm({judul:rv?'PO stok Rove AU':'Enquiry Rove AU',sub:rv?'Barang stok / perlengkapan yang dipesan Rove AU. Harga HQ diisi Finance.':'Pertanyaan dari client AU. Barang & harga jual AUD bisa dilengkapi di halaman project.',tanpaDraf:true,
+    fields:[{k:'nama',label:rv?'Nama pesanan':'Nama client / acara',val:'',ph:rv?'mis. Kotak lipat':'mis. Wedding F'}].concat(rv?[]:[{k:'kategori',label:'Jenis',type:'select',opts:['Wedding','Korporat','Others'],val:'Wedding'},{k:'tgl',label:'Tanggal acara',type:'date',val:''},{k:'kota',label:'Kota',val:''}]).concat([
+      {k:'barang',label:'Barang (satu baris per barang: nama, qty)',type:'textarea',val:'',ph:'Leather passport cover, 80\nLive stamping, 1, jasa'}]),
+    cek:function(v){return String(v.nama||'').trim()?'':'Isi namanya dulu.';},
+    ok:function(v){var nama=String(v.nama||'').trim();
+      var o={id:'au'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),unit:'AU',tipe:'proj',jenis:rv?'RVAU':'EVT',nama:nama.slice(0,80),kategori:rv?'Others':(v.kategori||'Wedding'),
+        tglAcara:v.tgl||'',kota:String(v.kota||'').slice(0,60),items:auUraiBarang(v.barang),hq:{},jual:{},sales:auAku(),dibuat:auCap(),phase:0,hist:[],disc:[],_faseSejak:Date.now()};
+      if(rv){o.no=auNomorBaru('RVAU');}else o.enq=auNomorBaru('ENQ');
+      logHist(o,(rv?'PO stok AU dibuat ':'Enquiry AU dibuat ')+auNo(o));auSemua().push(o);auSimpan(o);auBuka(o.id);}});}
+function auUraiBarang(t){return String(t||'').split(/\n+/).map(function(b){var p=b.split(',').map(function(x){return x.trim();});if(!p[0])return null;
+  return {id:'i'+Math.random().toString(36).slice(2,8),nama:p[0].slice(0,120),qty:Math.max(0,parseInt(p[1],10)||1),jasa:/jasa|service/i.test(p[2]||'')};}).filter(Boolean);}
+
+/* ---------- Detail ---------- */
+function auDetail(o){var L=auLangkah(o),f=+o.phase||0,id=jsArg(o.id),ro=!!o._arsip;
+  var tr=L.map(function(x,i){var c=o.done||i<f?'ok':i===f&&o.status!=='Cancel'?'ini':'';return '<div class="'+c+(x.r==='Sales AU'&&!c?' au':'')+'"><span>'+(i+1)+' · '+(c==='ok'?'Selesai':c==='ini'?'Sekarang':'nanti')+'</span><b>'+esc(x.n)+'</b>'+esc(auSiapaL(x))+'</div>';}).join('');
+  var T=auTugas(o),pegang=T.map(function(x){return auSiapa(x.r);}).filter(function(v,i,A){return A.indexOf(v)===i;});
+  var kepala='<p class="mj-m"><button type="button" class="mj-a" data-f="auKembali" onclick="auKe(\'pipe\')">← Pipeline AU</button></p><h1>'+auTag()+esc(auJudul(o))+'</h1>'+
+    '<p class="mj-m">'+(o.jenis==='RVAU'?'Stok Rove AU':esc(o.kategori||'Event'))+(o.tglAcara?(' · acara '+tglID(o.tglAcara)):'')+(o.kota?(' · '+esc(o.kota)):'')+(o.po&&o.po.no?(' · PO AU '+esc(o.po.no)):'')+(o.enq&&o.no?(' · dari '+esc(o.enq)):'')+'</p>'+
+    '<div class="au-strip"><b>Project Rove AU</b> · alurnya sedikit beda dari order HQ: tidak ada DP, pelunasan, atau faktur pajak; tagihan ke Rove AU memotong deposit; ongkir ditagih per kiriman gabungan'+(o.jenis==='RVAU'?'.':'; harga jual AUD diisi Sales AU untuk royalti.')+'</div>'+
+    (o.status==='Cancel'?'<p class="au-wr">Project dibatalkan'+(o.alasan?(': '+esc(o.alasan)):'')+'</p>':o.done?'<p class="au-ok">Project selesai.</p>':'')+
+    '<div class="au-tr">'+tr+'</div>'+
+    (!o.done&&o.status!=='Cancel'?'<p class="mj-m" style="margin-top:10px">Menunggu: <b>'+esc(pegang.join(', ')||'-')+'</b>'+(o._faseSejak?(' · '+mjHari(+o._faseSejak)+' hari di tahap ini'):'')+'</p>':'')+
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">'+(auBolehIngat()&&T.length&&!o.done?auBtn('Ingatkan','auIngatkan('+id+')','mj-t2','auIngat'):'')+
+      ((auPunya('Sales AU')||ST.user==='Holding')&&!o.done&&o.status!=='Cancel'?auBtn('Batalkan project','auBatal('+id+')','mj-a','auBatal'):'')+
+      (o.status==='Cancel'&&(auPunya('Sales AU')||ST.user==='Holding')?auBtn('Aktifkan lagi','auAktifkan('+id+')','mj-t2'):'')+'</div>';
+  var isi=ro?'<div class="mj-kt"><p class="mj-m">Project ini sudah diarsip server; isinya ringkasan saja.</p></div>':(auLangkahPanel(o)+auBarangPanel(o));
+  var samping=auDokPanel(o)+auUangPanel(o)+auDcPanel(o)+auRiwayat(o);
+  return kepala+'<div class="au-g2" style="margin-top:4px"><div>'+isi+'</div><div>'+samping+'</div></div>';}
+
+/* langkah yang sedang berjalan: isian per jabatan */
+function auLangkahPanel(o){var s=auStep(o),k=s.k,id=jsArg(o.id),q=o.quo||{},po=o.po||{},p=o.prev||{},rv=o.jenis==='RVAU',h='';
+  if(o.done||o.status==='Cancel')return '';
+  var baris=function(judul,ket,kanan,beda){return '<div class="au-b"><div><b>'+esc(judul)+'</b>'+(ket?('<small>'+ket+'</small>'):'')+auBeda(beda)+'</div>'+(kanan||'')+'</div>';};
+  var ok=function(c){return c&&c.tgl?('<span class="au-ok">✓ '+esc(tglID(c.tgl))+(c.by?(' · '+esc(c.by)):'')+'</span>'):'';};
+  if(k==='enq'){h+=baris('Lengkapi enquiry','Nama, tanggal acara, kota, dan barang beserta qty ada di bawah. Harga jual AUD boleh menyusul.','',
+      'pengganti Inquiry; tanpa Project Costing & Pricing');
+    h+=baris('Kirim ke HQ','Finance membuat Quotation HQ; channel Discord project dibuat.',auPunya('Sales AU')?auBtn('Kirim ke HQ','auKirimHQ('+id+')','mj-t1','auKirimHQ'):'');}
+  if(k==='quo'){h+=baris('Harga HQ per barang','Diisi Finance di tabel barang (Rupiah).',auHQLengkap(o)?'<span class="au-ok">lengkap</span>':'<span class="au-wr">belum lengkap</span>','harga HQ ke Rove AU; tanpa DP & faktur pajak');
+    h+=baris('Quotation HQ siap',q.no?('No. '+esc(q.no)):'Nomor dibuat saat ditandai siap.',q.siap?ok(q.siap):(auPunya('Finance')?auBtn('Tandai siap','auQuoSiap('+id+')','mj-t1','auQuoSiap'):''));
+    h+=baris('Disetujui Direktur','Total '+fmt0(auTotalHQ(o)),q.dir?ok(q.dir):(q.siap&&auPunya('Direktur Utama')?(auBtn('Setujui','auQuoDir('+id+',1)','mj-t1','auQuoDir')+auBtn('Tolak','auQuoDir('+id+',0)','mj-t2')):''),'pengganti Profitability Checking');}
+  if(k==='po'){h+=baris(rv?'PO stok dari Rove AU':'PO dari Rove AU',po.no?('No. '+esc(po.no)+(po.tgl?(' · '+tglID(po.tgl)):'')):'Belum dicatat.',auPunya('Sales AU')?auBtn(po.no?'Ubah':'Catat PO','auPO('+id+')',po.no?'mj-t2':'mj-t1','auPO'):'');
+    if(rv)h+=baris('Harga HQ per barang','Diisi Finance di tabel barang (Rupiah).',auHQLengkap(o)?'<span class="au-ok">lengkap</span>':'<span class="au-wr">belum lengkap</span>','harga HQ ke Rove AU; tanpa DP & faktur pajak');
+    h+=baris('Acknowledge HQ',rv?'':'Nomor EVT diberikan di sini.',po.ack?ok(po.ack):(po.no&&auPunya('Finance')?auBtn('Acknowledge','auAck('+id+')','mj-t1','auAck'):''));}
+  if(k==='prod'){var pv=(o.pv||[]).filter(function(v){return !v.batal;});
+    if(rv)h+=baris('Perlu desain / preview?','',(auPunya('Project Manager')||auPunya('Sales AU'))?auBtn(o.perluDesain?'Ya — batalkan':'Tidak — perlukan','auPerluDesain('+id+')','mj-a'):'');
+    if(!rv||o.perluDesain){h+=baris('Preview desain',p.t?('Dikirim '+esc(tglID(p.tgl))+' oleh '+esc(p.by||'')+(p.link?(' · <a href="'+esc(p.link)+'" target="_blank" rel="noopener">buka</a>'):'')):'Creative mengunggah / menautkan preview.',
+        (!p.t&&auPunya('Creative'))?auBtn('Preview terkirim','auPrev('+id+')','mj-t1','auPrev'):(p.t&&!p.ok&&auPunya('Sales AU'))?auBtn('Disetujui client','auPrevOk('+id+')','mj-t1','auPrevOk'):p.ok?ok(p.ok):'','dikirim ke Sales AU, bukan Sales HQ');}
+    h+=baris('PO vendor',pv.length?pv.map(function(v){return esc(v.vendor)+' '+fmt0(v.nilai)+' · '+(v.bayar?'dibayar':v.setuju?'disetujui, belum dibayar':v.aju?'menunggu Direktur':'belum diajukan bayar');}).join('<br>'):'Belum ada.',auPunya('Project Manager')?auBtn('＋ PO vendor','auPV('+id+')','mj-t2','auPV'):'','biaya vendor nanti ditagih ke Rove AU');
+    pv.forEach(function(v){var ka='';if(!v.aju&&auPunya('Project Manager'))ka=auBtn('Ajukan bayar','auPVAksi('+id+','+jsArg(v.id)+',\'aju\')','mj-t2');
+      else if(v.aju&&!v.setuju&&auPunya('Direktur Utama'))ka=auBtn('Setujui bayar','auPVAksi('+id+','+jsArg(v.id)+',\'setuju\')','mj-t1');
+      else if(v.setuju&&!v.bayar&&auPunya('Finance'))ka=auBtn('Sudah dibayar','auPVAksi('+id+','+jsArg(v.id)+',\'bayar\')','mj-t1');
+      if(ka)h+=baris('Bayar '+v.vendor,fmt0(v.nilai),ka);});
+    h+=baris('QC barang jadi','',o.qc?ok(o.qc):(pv.length&&auPunya('Project Manager')?auBtn('QC lolos','auCek('+id+',\'qc\')','mj-t1','auQC'):''));
+    h+=baris('Foto dokumentasi produk',o.foto&&o.foto.link?('<a href="'+esc(o.foto.link)+'" target="_blank" rel="noopener">buka foto</a>'):'',o.foto?ok(o.foto):(o.qc&&auPunya('Creative')?auBtn('Foto selesai','auFoto('+id+')','mj-t1','auFoto'):''),'wajib sebelum kirim gabungan; dipakai juga untuk client AU');}
+  if(k==='tb'){var B=auTagihan(o,'barang'),sudah=B.reduce(function(s,t){return s+(+t.nilai||0);},0),tot=auTotalHQ(o);
+    h+=baris('Tagihan barang ke Rove AU','Total HQ '+fmt0(tot)+' · sudah ditagih '+fmt0(sudah)+(B.length?('<br>'+B.map(function(t){return esc(t.no)+' '+fmt0(t.nilai)+' · '+(t.kw?('kuitansi '+esc(t.kw.no)):'<span class="au-wr">belum dibayar</span>');}).join('<br>')):''),
+      auPunya('Finance')?auBtn('＋ Tagihan','auTagihBaru('+id+',\'barang\')','mj-t1','auTagih'):'','bukan invoice ke client; tagihan ke Rove AU dan potong deposit');
+    B.filter(function(t){return !t.kw;}).forEach(function(t){h+=baris('Bayar '+t.no,fmt0(t.nilai),auPunya('Finance')?(auBtn('Potong deposit','auBayar('+id+','+jsArg(t.id)+',1)','mj-t1')+auBtn('Transfer masuk','auBayar('+id+','+jsArg(t.id)+',0)','mj-t2')):'');});
+    h+=baris('Tagihan barang selesai','Tekan bila semua barang project ini sudah ditagih.',o.tbTutup?ok(o.tbTutup):(auPunya('Finance')&&B.length?auBtn('Selesai','auCek('+id+',\'tbTutup\')','mj-t1','auTbTutup'):''));}
+  if(k==='kirim'){var kr=auKiriman(o);h+=baris('Kiriman gabungan',kr?(esc(kr.no)+' · '+(kr.kirim?'terkirim':'disiapkan')):'Belum masuk kiriman.',auBtn('Buka Kiriman gabungan','auKe(\'kirim\')','mj-t2'),'beberapa project dikirim sekaligus; ada CIPL');}
+  if(k==='to'){var kk=auKiriman(o);h+=baris('Tagihan ongkir',kk?(esc(kk.no)+(kk.tag?(' · '+esc(kk.tag.no)+' '+fmt0(kk.tag.nilai)+(kk.tag.kw?' · lunas':'')):' · belum ditagih')):'',auBtn('Buka Kiriman gabungan','auKe(\'kirim\')','mj-t2'),'ongkir ditagih terpisah dari barang');}
+  if(k==='jual'){var n=auJualKurang(o).length;h+=baris('Harga jual ke client AU (AUD)',n?(n+' barang belum diisi di tabel barang.'):'Semua terisi · penjualan '+aud(auRoy(o).jual),
+      (!n&&auPunya('Sales AU'))?auBtn('Harga jual lengkap','auCek('+id+',\'jualOk\')','mj-t1','auJualOk'):'','dasar royalti '+auAtur().produk+'% produk / '+auAtur().jasa+'% jasa');}
+  if(k==='roy'){var b=auBulanProj(o),r=auRoy(o);h+=baris('Royalti '+auBulanNama(b),aud(r.total)+' ('+aud(r.rp)+' produk + '+aud(r.rj)+' jasa)',auBtn('Buka laporan bulan ini','ST._auB='+jsArg(b)+';auKe(\'roy\')','mj-t2'),'royalti ditagih bulanan ke Rove AU');}
+  return '<div class="mj-kt"><h3 style="margin:0">Langkah sekarang: '+esc(s.n)+'</h3>'+h+'</div>';}
+
+/* tabel barang: Sales AU mengisi barang & harga jual, Finance mengisi harga HQ */
+function auBarangPanel(o){var id=jsArg(o.id),sa=auPunya('Sales AU')&&!o.done&&o.status!=='Cancel',fi=auPunya('Finance')&&!o.done&&o.status!=='Cancel',ev=o.jenis!=='RVAU';
+  var I=o.items||[],r=auRoy(o);
+  var rows=I.map(function(i){var iid=jsArg(i.id),hq=auHQ(o,i.id),j=auJual(o,i.id);
+    return '<tr><td>'+(sa?('<input aria-label="Nama barang" value="'+esc(i.nama)+'" onchange="auItem('+id+','+iid+',\'nama\',this.value)" style="max-width:none">'):esc(i.nama))+
+      (ev?('<br><label style="font-size:13px;color:#545e78"><input type="checkbox"'+(i.jasa?' checked':'')+(sa?'':' disabled')+' onchange="auItem('+id+','+iid+',\'jasa\',this.checked)" style="min-height:0;width:auto"> jasa</label>'):'')+'</td>'+
+      '<td>'+(sa?('<input aria-label="Qty" inputmode="numeric" value="'+esc(i.qty)+'" onchange="auItem('+id+','+iid+',\'qty\',this.value)" style="max-width:80px">'):esc(i.qty))+'</td>'+
+      '<td class="n">'+(fi?('<input aria-label="Harga HQ" inputmode="numeric" value="'+esc(hq?moneyInp(hq):'')+'" placeholder="Rp" onchange="auHarga('+id+','+iid+',\'hq\',this.value)">'):(hq?fmt0(hq):'—'))+'</td>'+
+      (ev?('<td class="n">'+(sa?('<input aria-label="Harga jual AUD" inputmode="decimal" value="'+esc(j==null?'':j)+'" placeholder="AUD" onchange="auHarga('+id+','+iid+',\'jual\',this.value)">'):(j==null?'<span class="au-wr">belum</span>':aud(j)))+'</td>'):'')+
+      (sa?('<td><button type="button" class="mj-a" aria-label="Hapus barang" onclick="auItemHapus('+id+','+iid+')">✕</button></td>'):'')+'</tr>';}).join('');
+  return '<div class="mj-kt"><h3 style="margin:0">Barang &amp; harga</h3><p class="mj-m">Harga HQ (Rupiah) ditagihkan ke Rove AU'+(ev?'; harga jual AUD diisi Sales AU, dasar royalti.':'.')+'</p><div class="au-x"><table class="au-t"><thead><tr><th>Barang / jasa</th><th>Qty</th><th>Harga HQ / pcs</th>'+(ev?'<th>Harga jual / pcs</th>':'')+(sa?'<th></th>':'')+'</tr></thead><tbody>'+(rows||'<tr><td colspan="5" class="mj-m">Belum ada barang.</td></tr>')+'</tbody></table></div>'+
+    (sa?auBtn('＋ Barang','auItemBaru('+id+')','mj-t2','auItemBaru'):'')+
+    '<p class="mj-m" style="margin-top:8px">Total HQ '+fmt0(auTotalHQ(o))+(ev?(' · penjualan AU '+aud(r.jual)+' · royalti '+aud(r.total)):'')+'</p></div>';}
+function auDokPanel(o){var id=jsArg(o.id),q=o.quo||{},L=[];
+  if(q.no)L.push(['Quotation HQ '+q.no,'auDok('+id+',\'quo\')']);
+  auTagihan(o).forEach(function(t){L.push(['Tagihan '+t.no,'auDok('+id+',\'tb\','+jsArg(t.id)+')']);if(t.kw)L.push(['Kuitansi '+t.kw.no,'auDok('+id+',\'kw\','+jsArg(t.id)+')']);});
+  if(o.jenis!=='RVAU'&&auStep(o).k==='roy'||o.done&&o.jenis!=='RVAU')L.push(['Royalty Calculation','auDok('+id+',\'rc\')']);
+  return '<div class="mj-kt"><h3 style="margin:0">Dokumen</h3>'+(L.length?L.map(function(x){return '<div class="au-b"><div><b>'+esc(x[0])+'</b></div>'+auBtn('Buka',x[1],'mj-t2')+'</div>';}).join(''):'<p class="mj-m">Belum ada dokumen.</p>')+'</div>';}
+function auUangPanel(o){var B=auTagihan(o,'barang'),kr=auKiriman(o),al=kr&&kr.alok?(+kr.alok[o.id]||0):0,r=auRoy(o);
+  return '<div class="mj-kt"><h3 style="margin:0">Uang project</h3>'+
+    '<div class="au-b"><div><small>Tagihan barang (Rupiah)</small><b>'+fmt0(B.reduce(function(s,t){return s+(+t.nilai||0);},0))+'</b> dari '+fmt0(auTotalHQ(o))+'</div></div>'+
+    '<div class="au-b"><div><small>Ongkir bagian project ini</small><b>'+(al?fmt0(al):'—')+'</b>'+(kr?(' · '+esc(kr.no)):'')+'</div></div>'+
+    (o.jenis!=='RVAU'?'<div class="au-b"><div><small>Penjualan AU (AUD)</small><b>'+aud(r.jual)+'</b> · royalti '+aud(r.total)+'</div></div>':'')+'</div>';}
+function auDcPanel(o){var D=(o.disc||[]).slice(-8).reverse();return '<div class="mj-kt"><h3 style="margin:0">Discord</h3><p class="mj-m">'+(o.dcBuat?('#'+esc(o._dcNama||auKanal(o))):'Channel dibuat saat enquiry dikirim ke HQ.')+'</p>'+
+  (D.length?'<div class="au-dc">'+D.map(function(m){return '<div><small>'+esc(m.t||'')+'</small><br>'+esc(String(m.txt||'').replace(/\*\*/g,'').replace(/<@&\d+>/g,'@'))+'</div>';}).join('')+'</div>':'')+'</div>';}
+function auRiwayat(o){var H=(o.hist||[]).slice(-10).reverse();return H.length?('<div class="mj-kt"><h3 style="margin:0">Riwayat</h3>'+H.map(function(x){return '<div class="au-b"><div><small>'+esc(x.t||'')+' · '+esc(x.who||'')+'</small>'+esc(x.txt||'')+'</div></div>';}).join('')+'</div>'):'';}
+
+/* ---------- aksi project ---------- */
+function auAmbil(id){var o=auCari(id);if(!o||o.deleted)return null;return o;}
+function auItem(id,iid,k,v){var o=auAmbil(id);if(!o)return;var i=(o.items||[]).find(function(x){return x.id===iid;});if(!i)return;
+  if(k==='qty')i.qty=Math.max(0,parseInt(v,10)||0);else if(k==='jasa')i.jasa=!!v;else i.nama=String(v||'').slice(0,120);o.items=o.items.slice();auSimpan(o);}
+function auItemBaru(id){var o=auAmbil(id);if(!o)return;o.items=(o.items||[]).concat([{id:'i'+Math.random().toString(36).slice(2,8),nama:'Barang baru',qty:1,jasa:false}]);auSimpan(o);}
+function auItemHapus(id,iid){var o=auAmbil(id);if(!o)return;if(!confirm('Hapus barang ini dari project?'))return;o.items=(o.items||[]).filter(function(x){return x.id!==iid;});auSimpan(o);}
+function auHarga(id,iid,k,v){var o=auAmbil(id);if(!o)return;var M=Object.assign({},o[k]||{});
+  if(k==='hq'){if(!auPunya('Finance'))return;M[iid]=moneyVal(v);}else{if(!auPunya('Sales AU'))return;var s=String(v||'').trim().replace(',','.');M[iid]=s===''?'':Math.max(0,parseFloat(s)||0);}
+  o[k]=M;if(k==='hq'&&o.quo&&o.quo.dir){o.quo=Object.assign({},o.quo,{dir:null});logHist(o,'Harga HQ diubah sesudah disetujui — perlu persetujuan Direktur lagi');}auSimpan(o);}
+function auKirimHQ(id){var o=auAmbil(id);if(!o)return;if(!o.nama||!auItems(o).length){alert('Isi nama dan minimal satu barang dengan qty.');return;}
+  o.kirimHQ=auCap();auKanalBuat(o);logHist(o,'Enquiry dikirim ke HQ');auKabar(o,'📥 Enquiry **'+auJudul(o)+'** dari '+picMention('Sales AU')+' masuk. '+picMention('Finance')+' mohon Quotation HQ.');auSimpan(o);}
+function auQuoSiap(id){var o=auAmbil(id);if(!o)return;if(!auHQLengkap(o)){alert('Isi harga HQ semua barang dulu.');return;}
+  o.quo=Object.assign({},o.quo||{},{siap:auCap(),no:(o.quo&&o.quo.no)||('QAU-'+auNo(o)),dir:null});logHist(o,'Quotation HQ '+o.quo.no+' siap · '+fmt0(auTotalHQ(o)));
+  auKabar(o,'🧾 Quotation HQ '+o.quo.no+' siap ('+fmt0(auTotalHQ(o))+'). '+picMention('Direktur Utama')+' mohon persetujuan.');auSimpan(o);}
+function auQuoDir(id,ya){var o=auAmbil(id);if(!o)return;if(!auPunya('Direktur Utama')){alert('Hanya Direktur.');return;}
+  if(ya){o.quo=Object.assign({},o.quo,{dir:auCap()});logHist(o,'Harga HQ disetujui Direktur');auKabar(o,'✅ Harga HQ disetujui. '+picMention('Sales AU')+' kirim quotation ke Rove AU, lalu catat PO-nya.');auSimpan(o);return;}
+  askForm({judul:'Tolak harga HQ',tanpaDraf:true,fields:[{k:'a',label:'Alasan',type:'textarea',val:''}],ok:function(v){o.quo=Object.assign({},o.quo,{siap:null,dir:null});logHist(o,'Harga HQ ditolak Direktur: '+String(v.a||'').slice(0,200));auKabar(o,'↩️ Harga HQ ditolak: '+String(v.a||''));auSimpan(o);}});}
+function auPO(id){var o=auAmbil(id);if(!o)return;var po=o.po||{};
+  askForm({judul:'PO dari Rove AU',tanpaDraf:true,fields:[{k:'no',label:'Nomor PO AU',val:po.no||''},{k:'tgl',label:'Tanggal PO',type:'date',val:po.tgl||hariIni()},{k:'link',label:'Tautan berkas PO (boleh kosong)',val:po.link||''}],
+    cek:function(v){return String(v.no||'').trim()?'':'Isi nomor PO.';},
+    ok:function(v){o.po=Object.assign({},po,{no:String(v.no).trim().slice(0,60),tgl:v.tgl||hariIni(),link:String(v.link||'').trim().slice(0,400),by:auAku()});
+      logHist(o,'PO AU '+o.po.no+' dicatat');auKabar(o,'📄 PO Rove AU **'+o.po.no+'** masuk. '+picMention('Finance')+' mohon acknowledge.');auSimpan(o);}});}
+function auAck(id){var o=auAmbil(id);if(!o)return;if(o.jenis==='RVAU'&&!auHQLengkap(o)){alert('Isi harga HQ semua barang dulu.');return;}
+  o.po=Object.assign({},o.po,{ack:auCap()});if(!o.no)o.no=auNomorBaru(o.jenis==='RVAU'?'RVAU':'EVT');if(!o.dcBuat)auKanalBuat(o);
+  logHist(o,'PO AU di-acknowledge · nomor '+o.no);auKabar(o,'🤝 PO di-acknowledge · project **'+o.no+'**. Lanjut '+(o.jenis==='RVAU'?'produksi':'preview desain, '+picMention('Creative'))+'.');auSimpan(o);}
+function auPerluDesain(id){var o=auAmbil(id);if(!o)return;o.perluDesain=!o.perluDesain;auSimpan(o);}
+function auPrev(id){var o=auAmbil(id);if(!o)return;askForm({judul:'Preview desain',sub:'Tempel tautan preview (Drive / Preview Generator).',tanpaDraf:true,fields:[{k:'link',label:'Tautan preview (boleh kosong)',val:''}],
+  ok:function(v){o.prev=Object.assign(auCap(),{link:String(v.link||'').trim().slice(0,400)});logHist(o,'Preview dikirim ke Sales AU');auKabar(o,'🎨 Preview '+auJudul(o)+' siap. '+picMention('Sales AU')+' mohon diteruskan ke client AU.');auSimpan(o);}});}
+function auPrevOk(id){var o=auAmbil(id);if(!o)return;o.prev=Object.assign({},o.prev,{ok:auCap()});logHist(o,'Preview disetujui client AU');auKabar(o,'👍 Preview disetujui client. '+picMention('Project Manager')+' lanjut PO vendor.');auSimpan(o);}
+function auPV(id){var o=auAmbil(id);if(!o)return;var V=[];try{V=unikNama(((ST.master||{}).vendors||[]).map(function(v){return v.nama||v.name||'';}));}catch(e){}
+  askForm({judul:'PO vendor',tanpaDraf:true,fields:[{k:'vendor',label:'Vendor',val:'',dl:V,req:true},{k:'nilai',label:'Nilai PO',type:'money',val:0},{k:'tgl',label:'Target selesai',type:'date',val:''}],
+    ok:function(v){o.pv=(o.pv||[]).concat([{id:'v'+Math.random().toString(36).slice(2,8),vendor:String(v.vendor).trim().slice(0,80),nilai:+v.nilai||0,tgl:v.tgl||'',by:auAku(),t:Date.now()}]);
+      logHist(o,'PO vendor '+v.vendor+' '+fmt0(+v.nilai||0));auSimpan(o);}});}
+function auPVAksi(id,vid,k){var o=auAmbil(id);if(!o)return;var need={aju:'Project Manager',setuju:'Direktur Utama',bayar:'Finance'}[k];if(!auPunya(need)){alert('Bukan bagianmu.');return;}
+  o.pv=(o.pv||[]).map(function(v){if(v.id!==vid)return v;var x=Object.assign({},v);x[k]=auCap();return x;});var v=(o.pv||[]).find(function(x){return x.id===vid;})||{};
+  logHist(o,{aju:'Bayar vendor diajukan: ',setuju:'Bayar vendor disetujui: ',bayar:'Vendor dibayar: '}[k]+v.vendor);if(k==='aju')auKabar(o,'💸 Bayar vendor '+v.vendor+' '+fmt0(v.nilai)+' diajukan. '+picMention('Direktur Utama')+' mohon persetujuan.');auSimpan(o);}
+function auCek(id,k){var o=auAmbil(id);if(!o)return;o[k]=auCap();logHist(o,{qc:'QC lolos',tbTutup:'Tagihan barang selesai',jualOk:'Harga jual AUD lengkap'}[k]||k);
+  if(k==='qc')auKabar(o,'🔍 QC '+auJudul(o)+' lolos. '+picMention('Creative')+' foto dokumentasi.');if(k==='jualOk')auKabar(o,'💰 Harga jual AUD lengkap · royalti '+aud(auRoy(o).total)+'.');auSimpan(o);}
+function auFoto(id){var o=auAmbil(id);if(!o)return;askForm({judul:'Foto dokumentasi',tanpaDraf:true,fields:[{k:'link',label:'Tautan folder foto (boleh kosong)',val:''}],ok:function(v){o.foto=Object.assign(auCap(),{link:String(v.link||'').trim().slice(0,400)});logHist(o,'Foto dokumentasi selesai');auKabar(o,'📸 Foto '+auJudul(o)+' selesai. Siap masuk kiriman gabungan, '+picMention('Finance')+' buat tagihan barang.');auSimpan(o);}});}
+function auBatal(id){var o=auAmbil(id);if(!o)return;askForm({judul:'Batalkan '+auJudul(o),tanpaDraf:true,fields:[{k:'a',label:'Alasan',type:'textarea',val:''}],ok:function(v){o.status='Cancel';o.alasan=String(v.a||'').slice(0,200);logHist(o,'Project dibatalkan: '+o.alasan);auKabar(o,'⛔ '+auJudul(o)+' dibatalkan.');auSimpan(o);}});}
+function auAktifkan(id){var o=auAmbil(id);if(!o)return;delete o.status;delete o.alasan;logHist(o,'Project diaktifkan lagi');auSimpan(o);}
+
+/* ---------- tagihan & deposit ---------- */
+function auTagihBaru(id,jenis){var o=auAmbil(id);if(!o)return;if(!auPunya('Finance')){alert('Hanya Finance.');return;}
+  var B=auTagihan(o,'barang'),sisa=Math.max(0,auTotalHQ(o)-B.reduce(function(s,t){return s+(+t.nilai||0);},0));
+  askForm({judul:'Tagihan barang ke Rove AU',sub:'Saldo deposit '+fmt0(auDepSaldo()),tanpaDraf:true,fields:[{k:'nilai',label:'Nilai tagihan',type:'money',val:sisa},{k:'ket',label:'Keterangan (boleh kosong)',val:''}],
+    cek:function(v){return (+v.nilai||0)>0?'':'Isi nilainya.';},
+    ok:function(v){var n=+v.nilai||0;var no=auNo(o)+'.'+((o.tb||[]).filter(function(t){return t.jenis==='barang';}).length+1);
+      o.tb=(o.tb||[]).concat([{id:'t'+Math.random().toString(36).slice(2,8),jenis:'barang',no:no,nilai:n,tgl:hariIni(),ket:String(v.ket||'').slice(0,120),by:auAku()}]);logHist(o,'Tagihan barang '+no+' '+fmt0(n));auSimpan(o);}});}
+function auBayar(id,tid,dep){var o=auAmbil(id);if(!o)return;var t=(o.tb||[]).find(function(x){return x.id===tid;});if(!t||t.kw)return;
+  if(dep&&auDepSaldo()<(+t.nilai||0)){alert('Saldo deposit '+fmt0(auDepSaldo())+' tidak cukup untuk '+fmt0(t.nilai)+'.\n\nMinta Rove AU top up dulu, atau catat sebagai transfer masuk.');return;}
+  var kw={no:'KW-'+t.no,tgl:hariIni(),by:auAku(),dep:!!dep};o.tb=(o.tb||[]).map(function(x){return x.id===tid?Object.assign({},x,{kw:kw}):x;});
+  if(dep)auDepCatat({ket:'Potong deposit · tagihan '+t.no,keluar:+t.nilai||0,ref:o.id,inv:t.no});
+  logHist(o,'Tagihan '+t.no+' dibayar ('+(dep?'potong deposit':'transfer')+') · kuitansi '+kw.no);auSimpan(o);}
+function auDepCatat(x){var d={id:'aud'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),unit:'AU',tipe:'dep',tgl:x.tgl||hariIni(),ket:String(x.ket||'').slice(0,160),masuk:+x.masuk||0,keluar:+x.keluar||0,ref:x.ref||'',inv:x.inv||'',by:auAku(),done:true,customer:'Deposit Rove AU',_m:Date.now()};
+  auSemua().push(d);return d;}
+function auDepMasuk(){if(!auPunya('Finance')){alert('Hanya Finance.');return;}askForm({judul:'Deposit masuk dari Rove AU',tanpaDraf:true,fields:[{k:'nilai',label:'Nilai (Rupiah)',type:'money',val:0},{k:'tgl',label:'Tanggal',type:'date',val:hariIni()},{k:'ket',label:'Keterangan',val:'Top up deposit'}],
+  cek:function(v){return (+v.nilai||0)>0?'':'Isi nilainya.';},
+  ok:function(v){var d=auDepCatat({ket:v.ket||'Top up deposit',masuk:+v.nilai,tgl:v.tgl});d.kw='CR-AU-'+String(v.tgl||hariIni()).replace(/-/g,'');auSimpan(null);}});}
+function auDepHal(){var D=auBaris('dep').slice().sort(function(a,b){return String(a.tgl).localeCompare(String(b.tgl))||(+a._m||0)-(+b._m||0);}),s=0;
+  var rows=D.map(function(d){s+=(+d.masuk||0)-(+d.keluar||0);return '<tr><td>'+esc(tglID(d.tgl))+'</td><td>'+esc(d.ket)+(d.kw?(' · '+esc(d.kw)):'')+'</td><td class="n">'+(+d.masuk?fmt0(d.masuk):'')+'</td><td class="n">'+(+d.keluar?fmt0(d.keluar):'')+'</td><td class="n">'+fmt0(s)+'</td></tr>';}).reverse().join('');
+  var siap=[];auProj().forEach(function(o){if(o.status==='Cancel'||o.done)return;auTagihan(o).filter(function(t){return !t.kw;}).forEach(function(t){siap.push({o:o,t:t});});if(auStep(o).k==='tb'&&!auTagihan(o,'barang').length)siap.push({o:o,t:null});});
+  auBaris('kirim').forEach(function(k){if(k.kirim&&(!k.tag||!k.tag.kw))siap.push({k:k});});
+  var bln=hariIni().slice(0,7),keluar=D.filter(function(d){return String(d.tgl).slice(0,7)===bln;}).reduce(function(a,d){return a+(+d.keluar||0);},0),masuk=D.filter(function(d){return String(d.tgl).slice(0,7)===bln;}).reduce(function(a,d){return a+(+d.masuk||0);},0);
+  return '<h1>Deposit &amp; tagihan Rove AU</h1><p class="mj-m">Semua dalam Rupiah. Tiap tagihan barang dan ongkir punya pembayaran dan kuitansinya sendiri; tak tercampur penjualan HQ.</p>'+
+    '<div class="au-ks"><div><span>Saldo deposit</span><b>'+fmt0(auDepSaldo())+'</b></div><div><span>Dipotong bulan ini</span><b>'+fmt0(keluar)+'</b></div><div><span>Masuk bulan ini</span><b>'+fmt0(masuk)+'</b></div><div><span>Perlu ditindak</span><b>'+siap.length+'</b>'+(siap.length?'<small class="w">tagihan menunggu</small>':'')+'</div></div>'+
+    '<div class="au-g2" style="margin-top:4px"><div><div class="mj-kt"><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><h3 style="margin:0">Mutasi deposit</h3>'+(auPunya('Finance')?auBtn('Catat deposit masuk','auDepMasuk()','mj-t1','auDepMasuk'):'')+'</div>'+
+      '<div class="au-x"><table class="au-t"><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Masuk</th><th>Keluar</th><th>Saldo</th></tr></thead><tbody>'+(rows||'<tr><td colspan="5" class="mj-m">Belum ada mutasi.</td></tr>')+'</tbody></table></div></div></div>'+
+    '<div><div class="mj-kt"><h3 style="margin:0">Tagihan ke Rove AU</h3>'+(siap.length?siap.map(function(x){if(x.k)return '<div class="au-b"><div><b>'+auTag()+'Ongkir '+esc(x.k.no)+'</b><small>'+(x.k.tag?('ditagih '+fmt0(x.k.tag.nilai)+', belum dibayar'):'belum ditagih')+'</small></div>'+auBtn('Buka','auKe(\'kirim\')','mj-t2')+'</div>';
+        return '<div class="au-b"><div><b>'+auTag()+esc(auJudul(x.o))+'</b><small>'+(x.t?(esc(x.t.no)+' · '+fmt0(x.t.nilai)+' · belum dibayar'):'tagihan barang belum dibuat')+'</small></div>'+auBtn('Buka','auBuka('+jsArg(x.o.id)+')','mj-t2')+'</div>';}).join(''):'<p class="mj-m">Tidak ada tagihan yang menunggu.</p>')+'</div>'+
+      '<div class="mj-kt"><h3 style="margin:0">Aturan yang dijaga HUB</h3><p class="mj-m">Tagihan yang dipotong deposit langsung dibuatkan kuitansi. Saldo tak cukup: HUB menolak memotong, minta Rove AU top up dulu atau catat transfer masuk.</p></div></div></div>';}
+
+/* ---------- kiriman gabungan ---------- */
+function auKirimHal(){var siap=auProj().filter(function(o){return !o.done&&o.status!=='Cancel'&&auStep(o).k==='kirim'&&!o.kirimId;}),K=auBaris('kirim').slice().sort(function(a,b){return (+b._m||0)-(+a._m||0);}),pk=auPunya('Packing & Shipping'),fi=auPunya('Finance');
+  var kartu=K.map(function(k){var P=(k.isi||[]).map(function(x){var o=auCari(x.p);return o?(esc(auNo(o))+' ('+(x.koli||0)+' koli, '+(x.berat||0)+' kg'+(k.alok&&k.alok[o.id]?(', ongkir '+fmt0(k.alok[o.id])):'')+')'):'';}).filter(Boolean).join(', '),id=jsArg(k.id);
+    var aksi='';if(!k.kirim){if(pk)aksi+=auBtn('Atur isi & ongkir','auKirimAtur('+id+')','mj-t2')+auBtn('Tandai terkirim','auKirimTerkirim('+id+')','mj-t1','auTerkirim');}
+      else if(!k.tag){if(fi)aksi+=auBtn('Buat tagihan ongkir','auKirimTagih('+id+')','mj-t1','auTagihOngkir');}
+      else if(!k.tag.kw){if(fi)aksi+=auBtn('Potong deposit','auKirimBayar('+id+',1)','mj-t1')+auBtn('Transfer masuk','auKirimBayar('+id+',0)','mj-t2');}
+    aksi+=auBtn('Shipping Notice','auDokKirim('+id+',\'sn\')','mj-a')+auBtn('CIPL','auDokKirim('+id+',\'cipl\')','mj-a')+(k.tag?auBtn('Tagihan ongkir','auDokKirim('+id+',\'to\')','mj-a'):'')+(k.tag&&k.tag.kw?auBtn('Kuitansi','auDokKirim('+id+',\'kw\')','mj-a'):'');
+    return '<div class="au-b"><div><b>'+auTag()+esc(k.no)+' · '+esc(tglID(k.tgl))+'</b><small>'+(P||'belum ada project')+'</small><small>'+esc(k.kurir||'')+(k.awb?(' · AWB '+esc(k.awb)):'')+(k.ongkir?(' · ongkir '+fmt0(k.ongkir)):'')+' · '+(k.tag&&k.tag.kw?'<span class="au-ok">lunas</span>':k.tag?'ongkir ditagih':k.kirim?'terkirim':'disiapkan')+'</small></div><div style="display:flex;flex-wrap:wrap;gap:6px">'+aksi+'</div></div>';}).join('');
+  return '<h1>Kiriman gabungan ke Rove AU</h1><p class="mj-m">Project AU yang siap dikumpulkan, lalu sekali kirim: Shipping Notice, CIPL, AWB. Ongkir dibagi ke tiap project menurut berat, lalu ditagih Finance terpisah dari barang.</p>'+
+    '<div class="mj-kt"><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><h3 style="margin:0">Siap dikirim ('+siap.length+')</h3>'+(pk&&siap.length?auBtn('Buat kiriman gabungan','auKirimBaru()','mj-t1','auKirimBaru'):'')+'</div>'+
+      (siap.length?siap.map(function(o){return '<div class="au-b"><div><b>'+auTag()+esc(auJudul(o))+'</b><small>'+auItems(o).length+' jenis barang · '+auItems(o).reduce(function(s,i){return s+(+i.qty||0);},0)+' pcs</small></div>'+auBtn('Buka','auBuka('+jsArg(o.id)+')','mj-t2')+'</div>';}).join(''):'<p class="mj-m">Belum ada project yang siap kirim.</p>')+'</div>'+
+    '<div class="mj-kt"><h3 style="margin:0">Kiriman</h3>'+(kartu||'<p class="mj-m">Belum ada kiriman.</p>')+'</div>';}
+function auKirimBaru(){if(!auPunya('Packing & Shipping')){alert('Hanya Packing & Shipping.');return;}var siap=auProj().filter(function(o){return !o.done&&o.status!=='Cancel'&&auStep(o).k==='kirim'&&!o.kirimId;});
+  var d=new Date(),no='SHP-'+String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');if(auBaris('kirim').some(function(k){return k.no===no;}))no+='-'+(auBaris('kirim').filter(function(k){return String(k.no).indexOf(no)===0;}).length+1);
+  askForm({judul:'Kiriman gabungan '+no,tanpaDraf:true,fields:siap.map(function(o,i){return {k:'p'+i,label:'',type:'checkbox',val:true,cbLabel:auJudul(o)};}).concat([{k:'kurir',label:'Kurir',val:'DHL Express'}]),
+    cek:function(v){return siap.some(function(o,i){return v['p'+i];})?'':'Pilih minimal satu project.';},
+    ok:function(v){var P=siap.filter(function(o,i){return v['p'+i];});
+      var k={id:'auk'+Date.now().toString(36),unit:'AU',tipe:'kirim',no:no,tgl:hariIni(),kurir:String(v.kurir||'').slice(0,60),isi:P.map(function(o){return {p:o.id,koli:1,berat:0};}),customer:'Kiriman AU '+no,phase:0,_m:Date.now(),by:auAku()};
+      auSemua().push(k);P.forEach(function(o){o.kirimId=k.id;o._m=Date.now();logHist(o,'Masuk kiriman gabungan '+no);auKabar(o,'📦 '+auJudul(o)+' masuk kiriman gabungan **'+no+'**.');auMaju(o);});auSimpan(null);setTimeout(function(){auKirimAtur(k.id);},50);}});}
+function auKirimAtur(kid){var k=auCari(kid);if(!k)return;var I=k.isi||[];
+  askForm({judul:'Isi '+k.no,sub:'Ongkir dibagi ke tiap project menurut berat.',tanpaDraf:true,fields:I.map(function(x,i){var o=auCari(x.p);return [{k:'k'+i,label:auNo(o)+' · koli',val:x.koli||1},{k:'b'+i,label:auNo(o)+' · berat (kg)',val:x.berat||0}];}).reduce(function(a,b){return a.concat(b);},[]).concat([{k:'kurir',label:'Kurir',val:k.kurir||''},{k:'awb',label:'Nomor AWB (boleh menyusul)',val:k.awb||''},{k:'ongkir',label:'Ongkir total',type:'money',val:k.ongkir||0}]),
+    ok:function(v){k.isi=I.map(function(x,i){return {p:x.p,koli:Math.max(0,parseInt(v['k'+i],10)||0),berat:Math.max(0,parseFloat(String(v['b'+i]).replace(',','.'))||0)};});k.kurir=String(v.kurir||'').slice(0,60);k.awb=String(v.awb||'').trim().slice(0,60);k.ongkir=+v.ongkir||0;k.alok=auBagiOngkir(k);k._m=Date.now();auSimpan(null);}});}
+function auBagiOngkir(k){var I=k.isi||[],tot=I.reduce(function(s,x){return s+(+x.berat||0);},0),A={},sisa=+k.ongkir||0;
+  I.forEach(function(x,i){var v=i===I.length-1?sisa:(tot>0?Math.round((+k.ongkir||0)*(+x.berat||0)/tot):Math.round((+k.ongkir||0)/I.length));A[x.p]=v;sisa-=v;});return A;}
+function auKirimTerkirim(kid){var k=auCari(kid);if(!k)return;if(!k.awb){alert('Isi nomor AWB dulu (Atur isi & ongkir).');return;}if(!(+k.ongkir>0)){alert('Isi ongkir totalnya dulu.');return;}
+  k.kirim=auCap();k._m=Date.now();(k.isi||[]).forEach(function(x){var o=auCari(x.p);if(!o)return;o._m=Date.now();logHist(o,'Terkirim dalam '+k.no+' · AWB '+k.awb);auKabar(o,'🚚 '+auJudul(o)+' terkirim ('+k.no+', AWB '+k.awb+'). '+picMention('Finance')+' tagihan ongkir.');auMaju(o);});auSimpan(null);}
+function auKirimTagih(kid){var k=auCari(kid);if(!k)return;if(!auPunya('Finance')){alert('Hanya Finance.');return;}k.tag={no:'ONG-'+k.no,nilai:+k.ongkir||0,tgl:hariIni(),by:auAku()};k._m=Date.now();auSimpan(null);}
+function auKirimBayar(kid,dep){var k=auCari(kid);if(!k||!k.tag||k.tag.kw)return;if(dep&&auDepSaldo()<(+k.tag.nilai||0)){alert('Saldo deposit '+fmt0(auDepSaldo())+' tidak cukup untuk '+fmt0(k.tag.nilai)+'.');return;}
+  k.tag=Object.assign({},k.tag,{kw:{no:'KW-'+k.tag.no,tgl:hariIni(),by:auAku(),dep:!!dep}});if(dep)auDepCatat({ket:'Potong deposit · ongkir '+k.no,keluar:+k.tag.nilai||0,ref:k.id,inv:k.tag.no});k.done=true;k._m=Date.now();
+  (k.isi||[]).forEach(function(x){var o=auCari(x.p);if(!o)return;o._m=Date.now();logHist(o,'Ongkir '+k.no+' lunas');auMaju(o);});auSimpan(null);}
+
+/* ---------- royalti bulanan ---------- */
+function auRoyHal(){var b=ST._auB||hariIni().slice(0,7),P=auBulanIsi(b),r=auBulanRow(b),A=auAtur(),tot=0,tp=0,tj=0,jp=0,jj=0,kurang=[];
+  var bulan=[];for(var i=0;i<12;i++){var d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i+1);bulan.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'));}
+  var rows=P.map(function(o){var x=auRoy(o);tot+=x.total;tp+=x.rp;tj+=x.rj;jp+=x.produk;jj+=x.jasa;if(auJualKurang(o).length||!o.jualOk)kurang.push(o);
+    return '<tr><td>'+auTag()+'<a href="#" onclick="auBuka('+jsArg(o.id)+');return false">'+esc(auJudul(o))+'</a>'+(auJualKurang(o).length?' <span class="au-wr">harga jual belum lengkap</span>':'')+'</td><td class="n">'+aud(x.produk)+'</td><td class="n">'+aud(x.rp)+'</td><td class="n">'+aud(x.jasa)+'</td><td class="n">'+aud(x.rj)+'</td><td class="n"><b>'+aud(x.total)+'</b></td></tr>';}).join('');
+  var pph=Math.round(tot*A.pph)/100,fi=auPunya('Finance'),siapInv=P.length&&!kurang.length;
+  var aksi='';if(fi){if(!r||!r.inv)aksi+=siapInv?auBtn('Buat Royalty Invoice','auRoyInv('+jsArg(b)+')','mj-t1','auRoyInv'):'';else if(!r.lunas)aksi+=auBtn('Tandai lunas','auRoyLunas('+jsArg(b)+')','mj-t1','auRoyLunas');}
+  return '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center"><h1 style="margin:0">Laporan bulanan &amp; royalti AU</h1><label class="mj-i" style="margin:0"><span>Bulan</span><select onchange="ST._auB=this.value;render()">'+bulan.map(function(x){return '<option value="'+x+'"'+(x===b?' selected':'')+'>'+esc(auBulanNama(x))+'</option>';}).join('')+'</select></label></div>'+
+    '<p class="mj-m">Royalti '+A.produk+'% dari penjualan produk dan '+A.jasa+'% dari jasa, dalam AUD, dari project EVT yang acaranya di bulan ini. RVAU tanpa royalti. Withholding tax '+A.pph+'%.</p>'+
+    '<div class="au-ks"><div><span>Royalti '+esc(auBulanNama(b))+'</span><b>'+aud(tot)+'</b><small>'+P.length+' project</small></div><div><span>Penjualan AU</span><b>'+aud(jp+jj)+'</b><small>produk + jasa</small></div><div><span>Belum lengkap</span><b>'+kurang.length+'</b>'+(kurang.length?'<small class="w">harga jual belum diisi / ditandai</small>':'')+'</div><div><span>Status</span><b style="font-size:18px">'+(r&&r.lunas?'Lunas':r&&r.inv?'Invoice terkirim':'Belum ditagih')+'</b></div></div>'+
+    '<div class="mj-kt"><h3 style="margin:0">Project di bulan ini</h3><div class="au-x"><table class="au-t"><thead><tr><th>Project</th><th>Produk</th><th>Royalti '+A.produk+'%</th><th>Jasa</th><th>Royalti '+A.jasa+'%</th><th>Total</th></tr></thead><tbody>'+(rows||'<tr><td colspan="6" class="mj-m">Belum ada project yang sampai tahap royalti di bulan ini.</td></tr>')+
+      (rows?('<tr><td><b>Jumlah</b></td><td class="n"><b>'+aud(jp)+'</b></td><td class="n"><b>'+aud(tp)+'</b></td><td class="n"><b>'+aud(jj)+'</b></td><td class="n"><b>'+aud(tj)+'</b></td><td class="n"><b>'+aud(tot)+'</b></td></tr><tr><td colspan="5">Withholding tax '+A.pph+'%</td><td class="n">− '+aud(pph)+'</td></tr><tr><td colspan="5"><b>Dibayar Rove AU</b></td><td class="n"><b>'+aud(tot-pph)+'</b></td></tr>'):'')+'</tbody></table></div>'+
+      (kurang.length&&auBolehIngat()?'<p class="au-wr" style="margin-top:8px">'+kurang.map(function(o){return esc(auNo(o));}).join(', ')+': harga jual belum lengkap.</p>'+auBtn('Ingatkan Sales AU','auIngatkan('+jsArg(kurang[0].id)+')','mj-t2'):'')+'</div>'+
+    '<div class="mj-kt"><h3 style="margin:0">Dokumen bulan ini</h3>'+
+      '<div class="au-b"><div><b>Monthly Project Report</b><small>ringkasan project selesai, tagihan, ongkir, royalti</small></div>'+auBtn('Buka','auDokBulan('+jsArg(b)+',\'mpr\')','mj-t2')+'</div>'+
+      '<div class="au-b"><div><b>Royalty Invoice</b><small>'+(r&&r.inv?('No. '+esc(r.inv.no)+' · '+tglID(r.inv.tgl)):'dibuat sesudah semua harga jual lengkap')+'</small></div>'+(r&&r.inv?auBtn('Buka','auDokBulan('+jsArg(b)+',\'ri\')','mj-t2'):'')+'</div>'+
+      (aksi?'<div style="margin-top:8px">'+aksi+'</div>':'')+(r&&r.lunas?'<p class="au-ok">Lunas '+esc(tglID(r.lunas.tgl))+(r.lunas.rp?(' · '+fmt0(r.lunas.rp)):'')+'</p>':'')+'</div>';}
+function auRoyInv(b){if(!auPunya('Finance'))return;var r=auBulanBuat(b);r.inv={no:'ROY-'+b.replace('-',''),tgl:hariIni(),by:auAku()};r.nilai=auBulanIsi(b).reduce(function(s,o){return s+auRoy(o).total;},0);r._m=Date.now();
+  auBulanIsi(b).forEach(function(o){logHist(o,'Masuk Royalty Invoice '+r.inv.no);o._m=Date.now();});auSimpan(null);}
+function auRoyLunas(b){var r=auBulanRow(b);if(!r)return;askForm({judul:'Royalti '+auBulanNama(b)+' lunas',sub:'Dicatat dalam Rupiah sesuai uang yang diterima / dipotong.',tanpaDraf:true,
+  fields:[{k:'rp',label:'Nilai diterima (Rupiah)',type:'money',val:0},{k:'cara',label:'Cara',type:'select',opts:['Transfer','Potong deposit'],val:'Transfer'}],
+  cek:function(v){return (v.cara==='Potong deposit'&&auDepSaldo()<(+v.rp||0))?'Saldo deposit tidak cukup.':'';},
+  ok:function(v){var rp=+v.rp||0;if(v.cara==='Potong deposit'){auDepCatat({ket:'Potong deposit · royalti '+auBulanNama(b),keluar:rp,ref:r.id,inv:(r.inv||{}).no||''});}
+    r.lunas=Object.assign(auCap(),{rp:rp,cara:v.cara});r.done=true;r._m=Date.now();auBulanIsi(b).forEach(function(o){o._m=Date.now();logHist(o,'Royalti '+auBulanNama(b)+' lunas');auMaju(o);});auSimpan(null);}});}
+
+/* ---------- panduan & pengaturan ---------- */
+function auPanduan(){var R=[['Sales','Sales HQ: prospek, quotation ke client, DP, pelunasan','Sales AU: enquiry, PO AU, harga jual AUD. Sales HQ tidak melihat project AU'],
+  ['Creative','preview ke Sales HQ','preview ke Sales AU; foto dokumentasi wajib sebelum kiriman gabungan'],
+  ['Project Manager','RFQ, PO vendor, produksi, QC','sama; biaya vendor nanti ditagih ke Rove AU'],
+  ['Finance','quotation, invoice DP & pelunasan, faktur pajak','Quotation HQ ke Rove AU (Rupiah), tagihan barang potong deposit, tagihan ongkir, kuitansi, royalty invoice; tanpa DP & faktur pajak'],
+  ['Packing & Shipping','kirim per order ke client','kirim gabungan beberapa project: Shipping Notice, CIPL, AWB; ongkir dibagi per berat'],
+  ['Direktur','keputusan profit & pembayaran','sama, ditambah persetujuan harga HQ ke Rove AU'],
+  ['Discord','channel per order','channel per project, cara yang sama; yang di-mention Sales AU'],
+  ['Setelah selesai','order ditutup','harga jual AUD → royalti → laporan & invoice royalti bulanan'],
+  ['Nomor & uang','nomor order HQ, Rupiah','ENQ / EVT / RVAU; Rupiah untuk HQ, AUD untuk penjualan AU']];
+  return '<h1>HQ dan AU: apa yang beda</h1><p class="mj-m">Ringkasan untuk tim. Project AU selalu bertanda '+auTag()+'dan berwarna emas.</p><div class="mj-kt"><div class="au-x"><table class="au-t"><thead><tr><th>Siapa / apa</th><th>Order HQ</th><th style="background:#fbf1dc;color:#5c4210">Project Rove AU</th></tr></thead><tbody>'+
+    R.map(function(x){return '<tr><th>'+esc(x[0])+'</th><td>'+esc(x[1])+'</td><td style="background:#fffaf0">'+esc(x[2])+'</td></tr>';}).join('')+'</tbody></table></div></div>';}
+function auAturHal(){var A=auAtur(),ed=auPunya('Finance')||ST.user==='Holding',f=function(k,l,v,t){return '<label class="mj-i"><span>'+esc(l)+'</span><input'+(ed?'':' disabled')+' value="'+esc(v)+'" inputmode="'+(t||'decimal')+'" onchange="auAturSet(\''+k+'\',this.value)"></label>';};
+  return '<h1>Pengaturan Rove AU</h1><div class="mj-kt"><h3 style="margin:0">Royalti</h3>'+f('produk','Royalti produk (%)',A.produk)+f('jasa','Royalti jasa (%)',A.jasa)+f('pph','Withholding tax (%)',A.pph)+'</div>'+
+    '<div class="mj-kt"><h3 style="margin:0">Nomor terakhir di administrasi</h3><p class="mj-m">HUB melanjutkan dari nomor ini (atau dari nomor tertinggi di HUB bila lebih besar).</p>'+f('enq','ENQ terakhir',A.enq,'numeric')+f('evt','EVT terakhir',A.evt,'numeric')+f('rvau','RVAU terakhir',A.rvau,'numeric')+'</div>'+
+    '<div class="mj-kt"><h3 style="margin:0">Penerima dokumen</h3>'+f('nama','Nama',A.nama,'text')+'<label class="mj-i"><span>Alamat</span><textarea'+(ed?'':' disabled')+' onchange="auAturSet(\'alamat\',this.value)">'+esc(A.alamat)+'</textarea></label></div>';}
+
+/* ---------- dokumen cetak (bentuk dokumen HQ) ---------- */
+function auDokBuka(judul,isi){var kop='<div class="dhrow"><div><img src="'+LOGO_ROVE.lockup+'" alt="ROVE" style="height:46px"></div><div class="dkop"><b>ROVE - FAVORS AND GIFTS</b><br>Jl. Tenggilis Barat I No.21, Kel. Kendangsari, Kec. Tenggilis Mejoyo, Surabaya, Jawa Timur 60292<br>+62 812-9965-1010<br>@rove gift<br>www.rovegift.com</div></div><div class="djudul">'+esc(judul)+'</div>';
+  var A=auAtur(),kl='<div class="dsec">Client Information</div><div class="dbox"><table class="dinfotbl">'+auInfo('Name',A.nama)+auInfo('Address',A.alamat||'-')+'</table></div>';
+  var h=kop+isi.replace('{{KLIEN}}',kl)+'<div class="dfoot2"><span>Rove Gifts and Favors</span><span>'+esc(judul)+'</span><span></span></div>';
+  $('#docbody').innerHTML=h;ST._docHtml=h;ST._dokKunci=false;try{document.getElementById('docbody').contentEditable='true';}catch(e){}$('#docov').classList.add('show');try{loadImages();}catch(e){}}
+function auInfo(k,v){return '<tr><td class="k">'+esc(k)+'</td><td class="c">:</td><td>'+esc(v==null||v===''?'-':v)+'</td></tr>';}
+function auDokTabel(head,rows){return '<table class="au-t" style="font-size:12px"><thead><tr>'+head.map(function(x){return '<th>'+esc(x)+'</th>';}).join('')+'</tr></thead><tbody>'+rows.map(function(r){return '<tr>'+r.map(function(c,i){return '<td'+(i>=head.length-2&&i>0?' style="text-align:right"':'')+'>'+c+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table>';}
+var AU_BANK='<div class="dsec">Bank Information</div><div class="dbox"><table class="dinfotbl"><tr><td class="k">Bank Name</td><td class="c">:</td><td>PT. Bank Central Asia TBK</td></tr><tr><td class="k">Swift Code</td><td class="c">:</td><td>CENAIDJA</td></tr><tr><td class="k">Account Name</td><td class="c">:</td><td>CV Nandhi Ratu Semesta</td></tr><tr><td class="k">Account Number</td><td class="c">:</td><td>7883671688</td></tr></table></div>';
+function auDok(id,jenis,tid){auCss();var o=auCari(id);if(!o)return;var I=auItems(o),rp=function(n){return esc(fmt0(n));};
+  if(jenis==='quo'){var q=o.quo||{};auDokBuka('QUOTATION','<div class="dsec">Order Information</div><div class="dbox"><table class="dinfotbl">'+auInfo('Job Number',auNo(o))+auInfo('Quotation Number',q.no)+auInfo('Quotation Date',tglDMY((q.siap||{}).tgl||hariIni()))+auInfo('Event Date',o.tglAcara?tglDMY(o.tglAcara):'-')+auInfo('Venue & City',o.kota)+'</table></div>{{KLIEN}}'+
+    '<div class="dsec">Product / Service List</div>'+auDokTabel(['No.','Product / Service','Price / Unit','Qty','Amount'],I.map(function(i,n){return [n+1,esc(i.nama),rp(auHQ(o,i.id)),esc(i.qty),rp(auHQ(o,i.id)*i.qty)];}).concat([['','<b>SUB TOTAL PROJECT</b>','','','<b>'+rp(auTotalHQ(o))+'</b>']]))+AU_BANK);return;}
+  if(jenis==='tb'||jenis==='kw'){var t=(o.tb||[]).find(function(x){return x.id===tid;});if(!t)return;
+    if(jenis==='kw'){auDokBuka('RECEIPT','<div class="dsec">Receipt Information</div><div class="dbox"><table class="dinfotbl">'+auInfo('Receipt Number',t.kw.no)+auInfo('Receipt Date',tglDMY(t.kw.tgl))+auInfo('Invoice Reference',t.no)+auInfo('Job Number',auNo(o))+auInfo('Amount',fmt0(t.nilai))+auInfo('Payment',t.kw.dep?'Deposit cut (Rove AU deposit)':'Bank transfer')+'</table></div>{{KLIEN}}');return;}
+    auDokBuka('INVOICE','<div class="dsec">Order Information</div><div class="dbox"><table class="dinfotbl">'+auInfo('Job Number',auNo(o))+auInfo('Invoice Number',t.no)+auInfo('Invoice Date',tglDMY(t.tgl))+auInfo('Event Date',o.tglAcara?tglDMY(o.tglAcara):'-')+'</table></div>{{KLIEN}}'+
+      '<div class="dsec">Product / Service List</div>'+auDokTabel(['No.','Product / Service','Price / Unit','Qty','Amount'],I.map(function(i,n){return [n+1,esc(i.nama),rp(auHQ(o,i.id)),esc(i.qty),rp(auHQ(o,i.id)*i.qty)];}).concat([['','<b>GRAND TOTAL PROJECT</b>','','','<b>'+rp(auTotalHQ(o))+'</b>'],['','<b>TOTAL BILLING (this invoice)</b>','','','<b>'+rp(t.nilai)+'</b>']]))+(t.ket?('<p>'+esc(t.ket)+'</p>'):'')+AU_BANK);return;}
+  if(jenis==='rc'){var r=auRoy(o),A=auAtur();auDokBuka('ROYALTY CALCULATION','<div class="dsec">Order Information</div><div class="dbox"><table class="dinfotbl">'+auInfo('Job Number',auNo(o))+auInfo('Document Date',tglDMY(hariIni()))+auInfo('Event Date',o.tglAcara?tglDMY(o.tglAcara):'-')+'</table></div>{{KLIEN}}'+
+    '<div class="dsec">I. Gross Sales Information</div>'+auDokTabel(['No.','Product / Service','Type','Price / Unit (AUD)','Qty','Total Price (AUD)'],I.map(function(i,n){var j=auJual(o,i.id)||0;return [n+1,esc(i.nama),i.jasa?'Service':'Product',esc(aud(j)),esc(i.qty),esc(aud(j*i.qty))];}).concat([['','<b>GRAND TOTAL INCOME</b>','','','','<b>'+esc(aud(r.jual))+'</b>']]))+
+    '<div class="dsec">II. Royalty Calculation</div>'+auDokTabel(['Type','Sales (AUD)','Rate','Royalty (AUD)'],[['Product',esc(aud(r.produk)),A.produk+'%',esc(aud(r.rp))],['Service',esc(aud(r.jasa)),A.jasa+'%',esc(aud(r.rj))],['<b>Total</b>','','','<b>'+esc(aud(r.total))+'</b>']]));}}
+function auDokKirim(kid,jenis){auCss();var k=auCari(kid);if(!k)return;var P=(k.isi||[]).map(function(x){return {x:x,o:auCari(x.p)};}).filter(function(y){return y.o;});
+  var info='<div class="dsec">Shipping Information</div><div class="dbox"><table class="dinfotbl">'+auInfo('Shipping Number',k.no)+auInfo('Shipping Date',tglDMY(k.tgl))+auInfo('Courier',k.kurir)+auInfo('AWB',k.awb)+'</table></div>{{KLIEN}}';
+  if(jenis==='sn'){auDokBuka('SHIPPING NOTICE',info+'<div class="dsec">Product List</div>'+auDokTabel(['No.','Job Number','Product','Qty','Koli / Weight'],P.reduce(function(a,y){return a.concat(auItems(y.o).filter(function(i){return !i.jasa;}).map(function(i){return [a.length+1,esc(auNo(y.o)),esc(i.nama),esc(i.qty),esc((y.x.koli||0)+' koli / '+(y.x.berat||0)+' kg')];}));},[])));return;}
+  if(jenis==='cipl'){var tot=0;auDokBuka('COMMERCIAL INVOICE & PACKING LIST',info+'<div class="dsec">Goods</div>'+auDokTabel(['No.','Job Number','Description','Qty','Unit Value (IDR)','Total (IDR)'],P.reduce(function(a,y){return a.concat(auItems(y.o).filter(function(i){return !i.jasa;}).map(function(i){var v=auHQ(y.o,i.id)*i.qty;tot+=v;return [a.length+1,esc(auNo(y.o)),esc(i.nama),esc(i.qty),rp0(auHQ(y.o,i.id)),rp0(v)];}));},[]).concat([['','','<b>TOTAL</b>','','','<b>'+rp0(tot)+'</b>']]))+
+    '<div class="dsec">Packing</div>'+auDokTabel(['Job Number','Koli','Weight (kg)'],P.map(function(y){return [esc(auNo(y.o)),esc(y.x.koli||0),esc(y.x.berat||0)];})));return;}
+  if(jenis==='to'&&k.tag){auDokBuka('INVOICE','<div class="dsec">Order Information</div><div class="dbox"><table class="dinfotbl">'+auInfo('Invoice Number',k.tag.no)+auInfo('Invoice Date',tglDMY(k.tag.tgl))+auInfo('Shipping Reference',k.no)+'</table></div>{{KLIEN}}'+
+    '<div class="dsec">Shipping Cost</div>'+auDokTabel(['Job Number','Weight (kg)','Amount'],P.map(function(y){return [esc(auNo(y.o)),esc(y.x.berat||0),rp0((k.alok||{})[y.o.id]||0)];}).concat([['<b>TOTAL BILLING</b>','','<b>'+rp0(k.tag.nilai)+'</b>']]))+AU_BANK);return;}
+  if(jenis==='kw'&&k.tag&&k.tag.kw){auDokBuka('RECEIPT','<div class="dsec">Receipt Information</div><div class="dbox"><table class="dinfotbl">'+auInfo('Receipt Number',k.tag.kw.no)+auInfo('Receipt Date',tglDMY(k.tag.kw.tgl))+auInfo('Invoice Reference',k.tag.no)+auInfo('Amount',fmt0(k.tag.nilai))+auInfo('Payment',k.tag.kw.dep?'Deposit cut (Rove AU deposit)':'Bank transfer')+'</table></div>{{KLIEN}}');}}
+function rp0(n){return esc(fmt0(n));}
+function auDokBulan(b,jenis){auCss();var P=auBulanIsi(b),A=auAtur(),r=auBulanRow(b)||{},tot=P.reduce(function(s,o){return s+auRoy(o).total;},0),pph=Math.round(tot*A.pph)/100;
+  if(jenis==='ri'){auDokBuka('ROYALTY INVOICE','<div class="dsec">Order Information</div><div class="dbox"><table class="dinfotbl">'+auInfo('Invoice Number',(r.inv||{}).no||'-')+auInfo('Invoice Date',tglDMY((r.inv||{}).tgl||hariIni()))+auInfo('Period',auBulanNama(b))+'</table></div>{{KLIEN}}'+
+    '<div class="dsec">Royalty</div>'+auDokTabel(['No.','Item','Amount (AUD)'],P.map(function(o,i){return [i+1,'Royalty for use of brand · '+esc(auJudul(o)),esc(aud(auRoy(o).total))];}).concat([['','<b>GRAND TOTAL</b>','<b>'+esc(aud(tot))+'</b>'],['','Withholding tax '+A.pph+'%','− '+esc(aud(pph))],['','<b>TOTAL BILLING</b>','<b>'+esc(aud(tot-pph))+'</b>']]))+AU_BANK);return;}
+  auDokBuka('MONTHLY PROJECT REPORT','<div class="dsec">Report Information</div><div class="dbox"><table class="dinfotbl">'+auInfo('Period',auBulanNama(b))+auInfo('Document Date',tglDMY(hariIni()))+'</table></div>{{KLIEN}}'+
+    '<div class="dsec">Projects</div>'+auDokTabel(['Job Number','Project','COGS billed (IDR)','Sales (AUD)','Royalty (AUD)'],P.map(function(o){return [esc(auNo(o)),esc(o.nama||''),rp0(auTagihan(o,'barang').reduce(function(s,t){return s+(+t.nilai||0);},0)),esc(aud(auRoy(o).jual)),esc(aud(auRoy(o).total))];}).concat([['<b>TOTAL</b>','','','','<b>'+esc(aud(tot))+'</b>']])));}
+
+/* ---------- Ingatkan (patch317) untuk project AU ---------- */
+function auBolehIngat(){try{return ingatBoleh();}catch(e){return false;}}
+function auPemegang(o){var U=((ST.master||{}).users||[]).filter(function(u){return u&&u.aktif!==false&&u.username;}),aku=String(ST.userName||'').trim().toLowerCase(),out={};
+  auTugas(o).forEach(function(t){var P=U.filter(function(u){var J=jabatanList(u);return J.indexOf(t.r)>=0||(t.r==='Packing & Shipping'&&J.indexOf('Warehouse')>=0);});
+    if(t.r!=='Direktur Utama'){var nh=P.filter(function(u){return jabatanList(u).indexOf('Holding')<0;});if(nh.length)P=nh;}
+    P.forEach(function(u){var k=String(u.username).trim().toLowerCase();if(k===aku)return;if(!out[k])out[k]={u:k,nama:timBesar(u.username),apa:[]};if(out[k].apa.indexOf(t.t)<0)out[k].apa.push(t.t);});});
+  return Object.keys(out).map(function(k){return out[k];});}
+function auIngatkan(id){var o=auCari(id);if(!o)return;if(parseFloat(ST._rilis||'0')<4.6){alert('Server belum memakai Code.gs 4.6.');return;}
+  var P=auPemegang(o);if(!P.length){alert('Tidak ada orang lain yang sedang memegang project ini.');return;}var aku=timBesar(ST.userName||'PM'),h=mjHari(+o._faseSejak||0);
+  var F=P.map(function(x,i){return {k:'u'+i,label:'',type:'checkbox',val:true,cbLabel:x.nama+' — '+x.apa.join('; ')};});
+  F.push({k:'pesan',label:'Pesan',type:'textarea',val:'Tolong dicek ya: '+auJudul(o)+' (Rove AU) — '+P[0].apa[0]+(h?(' (sudah '+h+' hari di tahap ini)'):'')+'.'});
+  askForm({judul:'Ingatkan — '+auJudul(o),sub:'Notifikasi langsung ke HP / laptop orangnya.',tanpaDraf:true,fields:F,cek:function(v){return P.some(function(x,i){return v['u'+i];})?'':'Pilih minimal satu orang.';},ok:function(v){var ke=P.filter(function(x,i){return v['u'+i];});
+    backendTanya('push.ingat',{u:ke.map(function(x){return x.u;}),o:o.id,j:'🔔 '+aku+' mengingatkan: '+auJudul(o)+' (AU)',i:String(v.pesan||'').slice(0,240)}).then(function(d){
+      if(!d||!d.ok){alert('Belum terkirim: '+((d&&d.error)||'server menolak'));return;}var nm=function(L){return (L||[]).map(timBesar).join(', ');},t=[];
+      if((d.terkirim||[]).length)t.push('terkirim ke '+nm(d.terkirim));if((d.tanpaAlat||[]).length)t.push(nm(d.tanpaAlat)+' belum menyalakan notifikasi');if((d.ditahan||[]).length)t.push(nm(d.ditahan)+' baru saja diingatkan (tunggu 15 menit)');
+      if((d.terkirim||[]).length){logHist(o,'🔔 '+aku+' mengingatkan '+nm(d.terkirim)+': '+String(v.pesan||'').slice(0,160));auSimpan(o);}
+      kilat((d.terkirim||[]).length?'✓ '+t.join(' · '):t.join(' · '),'',7000);}).catch(function(e){alert('Belum terkirim: '+e.message);});}});}
+
+/* ---------- Meja kerja: bagian Project Rove AU ---------- */
+function auIntro(){var k='rovehub_au_intro_'+String(ST.userName||ST.user||'');try{if(LS.getItem(k))return '';}catch(e){}
+  return '<div class="au-in" data-f="auIntro"><div><b style="font:700 19px Georgia,serif">Baru: project Rove AU</b><ul><li>Project AU punya bagian sendiri berwarna emas, terpisah dari order HQ.</li><li>Tiap tugas AU diberi catatan <b>Beda dari HQ</b>: tak ada DP, pelunasan, atau faktur pajak.</li><li>Tagihan ke Rove AU memotong deposit; harga jual AUD diisi Sales AU untuk royalti.</li></ul></div><button type="button" onclick="auIntroTutup()">Mengerti</button></div>';}
+function auIntroTutup(){try{LS.setItem('rovehub_au_intro_'+String(ST.userName||ST.user||''),'1');}catch(e){}render();}
+function auMejaBlok(md){auCss();if(!auLihat())return '';var T=auTugasSaya();if(md==='hd')return '';
+  var grup={};T.forEach(function(x){var g=(x.x.r==='Direktur Utama'&&myRoles().indexOf('Sales AU')>=0)?'Sebagai Direktur':(x.x.r==='Sales AU'&&myRoles().indexOf('Direktur Utama')>=0)?'Sebagai Sales AU':'';(grup[g]=grup[g]||[]).push(x);});
+  var baris=function(x){return '<div class="au-b"><div><b>'+esc(auJudul(x.o))+'</b><small>'+esc(x.x.t)+(x.o._faseSejak?(' · '+mjHari(+x.o._faseSejak)+' hari'):'')+'</small>'+auBeda(x.x.b)+'</div>'+auBtn('Kerjakan','auBuka('+jsArg(x.o.id)+')','mj-t1','auKerjakan')+'</div>';};
+  var isi=Object.keys(grup).sort().map(function(g){return (g?('<p class="mj-m" style="margin:10px 0 0;font-weight:700">'+esc(g)+'</p>'):'')+grup[g].map(baris).join('');}).join('');
+  return auIntro()+'<section class="au-sek" data-f="auMeja"><div class="au-hd"><h3>Project Rove AU'+(T.length?(' · '+T.length):'')+'</h3><small>Sales: '+esc(auSiapa('Sales AU'))+' · bayar lewat deposit · harga jual AUD</small></div><div class="au-bd">'+
+    (isi||'<p class="mj-m" style="margin:10px 0 0">Tidak ada tugas AU untukmu sekarang.</p>')+'<div style="margin-top:8px">'+auBtn('Buka Rove AU','auKe(\'pipe\')','mj-a','auBukaMenu')+'</div></div></section>';}
+function auMejaSales(){return '<h1>Halo, '+esc(auAku()||'Sales AU')+'</h1><p class="mj-m">'+esc(new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'}))+' · Sales AU</p>'+(function(){try{return notifAjakBlok();}catch(e){return '';}})()+auMejaBlok('au')+
+  '<div class="mj-kt"><div style="display:flex;flex-wrap:wrap;gap:8px">'+auBtn('＋ Enquiry AU','auBaru(\'EVT\')','mj-t1','auBaruMeja')+auBtn('＋ PO stok AU','auBaru(\'RVAU\')','mj-t2')+'</div></div>';}
+function auHdKartu(){if(!auProj().length&&!auBaris('dep').length)return '';auCss();var b=hariIni().slice(0,7),D=auBaris('dep').filter(function(d){return String(d.tgl).slice(0,7)===b;}),tb=0;
+  auProj().forEach(function(o){auTagihan(o,'barang').forEach(function(t){if(String(t.tgl).slice(0,7)===b)tb+=(+t.nilai||0);});});
+  var on=auBaris('kirim').reduce(function(s,k){return s+(k.tag&&String(k.tag.tgl).slice(0,7)===b?(+k.tag.nilai||0):0);},0),roy=auBulanIsi(b).reduce(function(s,o){return s+auRoy(o).total;},0),jual=auBulanIsi(b).reduce(function(s,o){return s+auRoy(o).jual;},0);
+  var lama=auProj().filter(function(o){return !o.done&&o.status!=='Cancel'&&mjHari(+o._faseSejak||0)>=3;});
+  return '<section class="au-sek" data-f="auHolding"><div class="au-hd"><h3>Rove AU · '+esc(auBulanNama(b))+'</h3><small>terpisah dari angka HQ</small></div><div class="au-bd"><div class="au-ks">'+
+    '<div><span>Ditagih HQ ke AU</span><b>'+fmt0(tb+on)+'</b><small>barang '+fmt0(tb)+' + ongkir '+fmt0(on)+'</small></div><div><span>Penjualan Rove AU</span><b>'+aud(jual)+'</b><small>royalti '+aud(roy)+'</small></div><div><span>Deposit Rove AU</span><b>'+fmt0(auDepSaldo())+'</b></div><div><span>Project berjalan</span><b>'+auProj().filter(function(o){return !o.done&&o.status!=='Cancel';}).length+'</b>'+(lama.length?'<small class="w">'+lama.length+' tertahan ≥ 3 hari</small>':'')+'</div></div>'+
+    lama.slice(0,4).map(function(o){return '<div class="au-b"><div><b>'+esc(auJudul(o))+'</b><small>'+esc(auStep(o).n)+' · '+mjHari(+o._faseSejak)+' hari · '+esc(auTugas(o).map(function(x){return auSiapa(x.r);}).filter(function(v,i,A){return A.indexOf(v)===i;}).join(', '))+'</small></div>'+(auBolehIngat()?auBtn('Ingatkan','auIngatkan('+jsArg(o.id)+')','mj-t2'):'')+'</div>';}).join('')+
+    '<div style="margin-top:8px">'+auBtn('Buka Rove AU','mjKe(\'au\')','mj-a')+'</div></div></section>';}
+/* keputusan Direktur untuk project AU: ikut notifikasi Dashboard Direktur */
+function auPutusan(){var L=[];auProj().forEach(function(o){if(o.done||o.status==='Cancel')return;auTugas(o).forEach(function(x){if(x.r!=='Direktur Utama')return;
+  L.push({k:'au:'+o.id+':'+x.t,j:x.t+' · '+auJudul(o)+' (AU)',i:'Project Rove AU. Buka Rove AU untuk memutuskan.',s:auJudul(o),t:gjTgl(o._faseSejak)});});});return L;}
+/* tugas untuk notifikasi (server: push.tugas) — bentuknya sama dengan order HQ */
+function auPushTugas(){var out=[];auProj().forEach(function(o){if(o.done||o.status==='Cancel'||o._arsip)return;var G={};auTugas(o).forEach(function(t){if(t.r==='Direktur Utama')return;var r=t.r,k=r;if(!G[k])G[k]={r:r,x:[],n:0,i:'Rove AU · '+auStep(o).n+' · '+t.t};G[k].n++;});
+  out.push({id:o.id,ph:+o.phase||0,m:+o._m||0,s:gjTgl(o._faseSejak),T:Object.keys(G).map(function(k){return G[k];})});});return out;}
+/* nrn-sales: satu arah, baris yang berubah saja */
+var _auNrn={};
+function auNrnBaris(o){var r=auRoy(o),kr=auKiriman(o),k=auStep(o).k,B=auTagihan(o,'barang'),q=auItems(o).reduce(function(s,i){return s+(+i.qty||0);},0);
+  var tahap=o.status==='Cancel'?'Batal':o.done?'Selesai':k==='enq'?'Inquiry':(k==='quo'||k==='po')?'Penawaran':k==='prod'?((o.prev&&o.prev.ok)||o.jenis==='RVAU'?'Produksi':'Desain/mockup'):(k==='tb')?'QC':(k==='kirim')?'Kirim':'Selesai';
+  return {id:o.id,dari:'',baru:o.status!=='Cancel',p:{tglMasuk:String(((o.dibuat||{}).tgl)||hariIni()),klien:auJudul(o)+' (Rove AU)',segmen:o.jenis==='RVAU'?'Others':nrnSegmen(o.kategori||'Wedding'),pic:timBesar(o.sales||''),tahap:tahap,tglUpdate:gjTgl(o._faseSejak),
+    produk:(auItems(o).map(function(i){return i.nama;}).join(', ').slice(0,90)+(r.jual?(' · jual '+aud(r.jual)):'')).slice(0,120),pcs:q||'',harga:(auTotalHQ(o)>0&&q>0)?Math.round(auTotalHQ(o)/q):'',deadline:o.tglAcara||'',
+    pembayaran:(B.length&&B.every(auTerbayar)&&o.tbTutup)?'Lunas':B.some(auTerbayar)?'DP':'Belum DP'},k:{pic:timBesar(o.sales||''),segmen:o.jenis==='RVAU'?'Others':nrnSegmen(o.kategori||'Wedding'),kota:(o.kota?(o.kota+', '):'')+'Australia',sumber:'Lainnya'}};}
+function auNrnBerubah(){var out=[];auProj().forEach(function(o){try{if(nrnLewati(o.id))return;var b=auNrnBaris(o),h=hashTeks(JSON.stringify(b));if(_auNrn[o.id]!==h){_auNrn[o.id]=h;out.push(b);}}catch(e){}});return out;}
+
+/* ---------- sambungan ke mesin HUB (pembungkus, bukan salinan) ---------- */
+(function(){
+  try{['pf','ep','cm','dr','hd'].forEach(function(k){var P=MJ_ORANG[k];if(P&&!P.nav.some(function(x){return x[0]==='au';}))P.nav.push(['au','Rove AU']);});
+    if(!MJ_ORANG.au)MJ_ORANG.au={nama:'Dashboard Sales AU',ikon:'A',roles:['Sales AU'],fasku:[],milik:function(){return false;},topi:function(){return '';},hats:[['*','Semua']],nav:[['kerja','Kerjaan'],['au','Rove AU']],panel:{},judul:{}};}catch(e){}
+  var rPF=renderPF;
+  renderPF=function(m){var md=pfMode(),P=ST._mjP||'kerja';
+    if(!ST._mj&&(P==='au'||(md==='au'&&P==='kerja'))){var h='';try{h=P==='au'?auHal():auMejaSales();}catch(e){h='<div class="mj-kt"><h3>Bagian ini gagal ditampilkan</h3><p class="mj-m">'+esc(e.message||e)+'</p></div>';}
+      m.innerHTML='<div class="mejaS">'+pfNav()+sinkronHtml()+'<div class="mj-w'+(P==='au'?' sm':'')+'">'+h+(!timBoleh()?('<div class="mj-ft">'+mjKaki(' class="mj-a"')+'</div>'):md==='hd'?('<div class="mj-ft">'+hdNavKanan('mj-a')+'</div>'):'')+'</div></div>';
+      if(ST._mjAtas){ST._mjAtas=0;try{m.scrollTop=0;window.scrollTo(0,0);}catch(e){}}return;}
+    rPF(m);
+    if(!ST._mj&&P==='kerja'&&md&&md!=='hd'){try{var w=m.querySelector('.mj-w');if(w){var blok=auMejaBlok(md);if(blok){var p=w.querySelector(':scope > p.mj-m');if(p)p.insertAdjacentHTML('afterend',blok);else w.insertAdjacentHTML('afterbegin',blok);}}}catch(e){console.warn('au meja',e);}}};
+  if(typeof hdRingkas==='function'){var hR=hdRingkas;hdRingkas=function(){var h=hR.apply(this,arguments);try{h+=auHdKartu();}catch(e){}return h;};}
+  if(typeof drPutusan==='function'){var dP=drPutusan;drPutusan=function(){var L=dP.apply(this,arguments);try{if(Array.isArray(L))L=L.concat(auPutusan());}catch(e){}return L;};}
+  if(typeof nrnKumpul==='function'){var nK=nrnKumpul;nrnKumpul=function(O,L){var B=nK(O,L);try{B=B.concat(auNrnBerubah());}catch(e){}return B;};}
+  if(typeof pushTugasBerubah==='function'){var pT=pushTugasBerubah;pushTugasBerubah=function(){var B=pT.apply(this,arguments);try{auPushTugas().forEach(function(x){var h=hashTeks(JSON.stringify(x));B.sidik[x.id]=h;if(_pushSidik[x.id]!==h)B.kirim.push(x);});}catch(e){}return B;};}
+  if(typeof bukaDariTautan==='function'){var bT=bukaDariTautan;bukaDariTautan=function(){try{var q=new URLSearchParams(location.search),id=q.get('o');if(id&&auCari(id)){ST._auH='pipe';ST._auP=id;ST._mjP='au';ST._mj=null;ST.view='meja';ST.cur=null;if(ST.user==='Holding')ST._mjSiapa='hd';try{history.replaceState(null,'',hubUrl());}catch(e){}return;}}catch(e){}return bT.apply(this,arguments);};}
+  if(typeof purgeLokal==='function'){var pL=purgeLokal;purgeLokal=function(){var x=pL.apply(this,arguments);ST.au=[];try{LS.setItem(auKey(),'[]');}catch(e){}return x;};}
+  if(typeof ordTandaiSemua==='function'){var oT=ordTandaiSemua;ordTandaiSemua=function(){var n=oT.apply(this,arguments);auSemua().forEach(function(o){try{n+=ordTandai(o);}catch(e){}});return n;};}
+  if(typeof mergeOrders==='function'){var mO=mergeOrders;mergeOrders=function(cloud,skipCur){var A=[];try{if(cloud&&Array.isArray(cloud.orders)){A=cloud.orders.filter(function(x){return x&&x.unit==='AU';});if(A.length)cloud.orders=cloud.orders.filter(function(x){return !(x&&x.unit==='AU');});}}catch(e){}
+    try{auSemua().forEach(function(o){try{ordTandai(o);}catch(e){}});}catch(e){}var st=_ordSinkronTs,r=mO.apply(this,arguments),u=false;try{u=auGabungCloud(A,st);}catch(e){console.warn('au gabung',e);}return r||u;};}
+})();
+try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Rove AU':'Rove AU','Pipeline AU':'AU pipeline','Deposit & tagihan':'Deposit & bills','Kiriman gabungan':'Combined shipments','Laporan & royalti':'Reports & royalty','Panduan HQ vs AU':'HQ vs AU guide','Pengaturan':'Settings',
+  'Project Rove AU':'Rove AU projects','Buka Rove AU':'Open Rove AU','Kerjakan':'Do it','Mengerti':'Got it','Baru: project Rove AU':'New: Rove AU projects','Beda dari HQ:':'Different from HQ:','Tidak ada tugas AU untukmu sekarang.':'No AU tasks for you right now.',
+  'Barang & harga':'Items & prices','Dokumen':'Documents','Uang project':'Project money','Riwayat':'History','Batalkan project':'Cancel project','Aktifkan lagi':'Reactivate','Kirim ke HQ':'Send to HQ','Tandai siap':'Mark ready','Setujui':'Approve','Tolak':'Reject','Catat PO':'Record PO','Acknowledge':'Acknowledge',
+  'Preview terkirim':'Preview sent','Disetujui client':'Approved by client','QC lolos':'QC passed','Foto selesai':'Photos done','Selesai':'Done','Potong deposit':'Cut from deposit','Transfer masuk':'Transfer received','Catat deposit masuk':'Record deposit','Buat kiriman gabungan':'Create combined shipment',
+  'Tandai terkirim':'Mark shipped','Buat tagihan ongkir':'Bill shipping','Buat Royalty Invoice':'Create royalty invoice','Tandai lunas':'Mark paid','Harga jual lengkap':'Sales prices complete','Ingatkan Sales AU':'Remind Sales AU','Laporan bulanan & royalti AU':'AU monthly report & royalty','Kiriman gabungan ke Rove AU':'Combined shipments to Rove AU',
+  'Deposit & tagihan Rove AU':'Rove AU deposit & bills','HQ dan AU: apa yang beda':'HQ and AU: what differs','Pengaturan Rove AU':'Rove AU settings','＋ Enquiry AU':'＋ AU enquiry','＋ PO stok AU':'＋ AU stock PO','＋ Barang':'＋ Item','＋ Tagihan':'＋ Bill','＋ PO vendor':'＋ Vendor PO','Ajukan bayar':'Request payment','Setujui bayar':'Approve payment','Sudah dibayar':'Paid'});}catch(e){}
 
 </script>
 </body>
