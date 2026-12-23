@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261223-151041';
+const VERSI='20261223-154536';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -3201,6 +3201,7 @@ function kesehatanKartu(){
          ['arsip','📦','Arsip',sArs,r24?'<button class="btn ghost sm" data-f="kesArsipAtur" onclick="arsipAtur()">Atur…</button>':'',null],
          ['adm','◆','Admin HUB',(((ST.master||{}).hubAdmin||[]).length?('<b>'+esc(ST.master.hubAdmin.join(', '))+'</b>'):'<span>semua akun Holding</span>'),tb('adm','Atur'),hdAdminKartu],
          ['nrn','◎','nrn-sales',nrnRingkas(),tb('nrn','Atur'),nrnKartu],
+         ['dc','💬','Discord ROVE',dcRingkas(),tb('dc','Atur'),dcKartu],
          ['notif','🔔','Notifikasi',pushRingkas(),(parseFloat(ST._rilis||'0')>=3.9&&ST._pushSt&&ST._pushSt.ok)?tb('notif','Lihat'):'',pushKartu]];
   return '<div class="rcard" data-f="kesehatanKartu" style="max-width:660px"><h3>Kesehatan sistem</h3>'+R.map(function(r,i){
     return '<div data-f="kes_'+r[0]+'" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;font-size:12px'+(i?';border-top:1px solid var(--line)':'')+'">'+
@@ -33808,6 +33809,31 @@ try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});
   'Preview terkirim':'Preview sent','Disetujui client':'Approved by client','QC lolos':'QC passed','Foto selesai':'Photos done','Selesai':'Done','Potong deposit':'Cut from deposit','Transfer masuk':'Transfer received','Catat deposit masuk':'Record deposit','Buat kiriman gabungan':'Create combined shipment',
   'Tandai terkirim':'Mark shipped','Buat tagihan ongkir':'Bill shipping','Buat Royalty Invoice':'Create royalty invoice','Tandai lunas':'Mark paid','Harga jual lengkap':'Sales prices complete','Ingatkan Sales AU':'Remind Sales AU','Laporan bulanan & royalti AU':'AU monthly report & royalty','Kiriman gabungan ke Rove AU':'Combined shipments to Rove AU',
   'Deposit & tagihan Rove AU':'Rove AU deposit & bills','HQ dan AU: apa yang beda':'HQ and AU: what differs','Pengaturan Rove AU':'Rove AU settings','＋ Enquiry AU':'＋ AU enquiry','＋ PO stok AU':'＋ AU stock PO','＋ Barang':'＋ Item','＋ Tagihan':'＋ Bill','＋ PO vendor':'＋ Vendor PO','Ajukan bayar':'Request payment','Setujui bayar':'Approve payment','Sudah dibayar':'Paid'});}catch(e){}
+
+/* ================= patch319 (23 Des 2026): Discord ROVE lewat Code.gs 4.7 =================
+   User: "discord sekarang dibuat dari hub ke discord rove saja, gausah yg ke radja". Aksi yang sudah dikirim HUB sejak dulu
+   (channel.create / move / rename, notify) kini dilayani server lewat relay Cloudflare; po & phase (Radja) tetap diabaikan server.
+   Panel Holding: status sambungan + membuatkan channel untuk order / project AU yang sedang berjalan tapi belum punya channel. */
+function dcStMuat(){if(parseFloat(ST._rilis||'0')<4.7)return Promise.resolve();if(ST._dcMuat)return Promise.resolve();ST._dcMuat=1;
+  return backendTanya('discord.status').then(function(d){ST._dcSt=d||{ok:false};}).catch(function(e){ST._dcSt={ok:false,error:String((e&&e.message)||e)};}).then(function(){ST._dcMuat=0;if(ST.view==='tasks'||ST.user==='Holding')render();});}
+function dcRingkas(){if(parseFloat(ST._rilis||'0')<4.7)return '<span style="color:var(--muted)">butuh Code.gs 4.7</span>';var d=ST._dcSt;if(!d){dcStMuat();return '<span style="color:var(--muted)">memuat…</span>';}
+  if(d.ok&&!d.siap)return '<span style="color:var(--warn)">belum tersambung</span>';if(!d.ok)return '<span style="color:var(--red)">'+esc(d.error||'gagal')+'</span>';
+  var n=dcBelum().length;return '<b style="color:var(--ok)">✓ '+esc(d.nama||'ROVE')+'</b> · '+(d.channel||[]).length+' channel'+(n?(' · <span style="color:var(--warn)">'+n+' order belum punya channel</span>'):'');}
+/* order HQ & project AU yang berjalan: nama channel + kategori sekarang */
+function dcBerjalan(){var L=[];(ST.orders||[]).forEach(function(o){if(!o||o.deleted||o.done||o.status==='Cancel'||o._arsip)return;try{if(cloudContoh(o)||susulanInduk(o)||o.dcTunda)return;L.push({name:dcNama(o),cat:discordKini(o).kat,n:o.customer||'Order'});}catch(e){}});
+  try{auProj().forEach(function(o){if(o.done||o.status==='Cancel'||!o.dcBuat)return;L.push({name:o._dcNama||auKanal(o),cat:'ROVE AU',n:auJudul(o)+' (AU)'});});}catch(e){}return L;}
+function dcBelum(){var d=ST._dcSt||{},C=(d.channel||[]).map(function(x){return String(x);});return dcBerjalan().filter(function(x){var n=String(x.name).toLowerCase().replace(/[^a-z0-9_-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');return C.indexOf(n)<0;});}
+function dcKartu(){var d=ST._dcSt||{},B=d.siap?dcBelum():[];
+  return '<div data-f="dcKartu" style="font-size:12px;line-height:1.6">Kabar order & project AU dikirim ke server Discord ROVE: channel dibuat saat Inquiry selesai (project AU: saat enquiry dikirim ke HQ), pindah kategori ikut tahap, dan tiap langkah diberi kabar. Tidak ada yang dikirim ke Radja.'+
+    (!d.siap?'<div style="margin-top:6px;background:var(--warn-bg);border-radius:8px;padding:8px 10px">Belum tersambung. Pemilik server mengisi <b>RELAY_SECRET</b> (sama dengan di Cloudflare) di Apps Script → Project Settings → Script properties, lalu muat ulang halaman ini.</div>':'')+
+    (d.siap&&d.ok?('<div style="margin-top:6px">Server <b>'+esc(d.nama||'ROVE')+'</b> · '+(d.kategori||[]).length+' kategori · '+(d.channel||[]).length+' channel</div>'+
+      (B.length?('<div style="margin-top:6px">Belum punya channel: '+B.map(function(x){return esc(x.n);}).join(', ')+'</div><button class="btn sm" data-f="dcBuatSemua" style="margin-top:6px" onclick="dcBuatSemua()">Buat '+B.length+' channel</button>'):'<div style="margin-top:6px;color:var(--ok)">Semua order yang berjalan sudah punya channel.</div>')):'')+
+    '<div style="margin-top:6px"><button class="btn ghost sm" onclick="ST._dcSt=null;dcStMuat()">Periksa lagi</button></div></div>';}
+function dcBuatSemua(){var B=dcBelum();if(!B.length)return;var n=0,g=[];
+  var satu=function(i){if(i>=B.length){kilat(n+' channel dibuat'+(g.length?(' · gagal: '+g.join(', ')):''),g.length?'#7a1f1f':'',7000);ST._dcSt=null;dcStMuat();return;}
+    backendTanya('channel.create',{name:B[i].name,catName:B[i].cat}).then(function(d){if(d&&d.ok)n++;else g.push(B[i].n+' ('+((d&&d.error)||'?')+')');}).catch(function(e){g.push(B[i].n);}).then(function(){satu(i+1);});};
+  kilat('Membuat '+B.length+' channel…');satu(0);}
+try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Discord ROVE':'Discord ROVE','Periksa lagi':'Check again'});}catch(e){}
 
 </script>
 <script>
