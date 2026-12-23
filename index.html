@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261223-165257';
+const VERSI='20261223-170325';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -14514,7 +14514,7 @@ function renderMeja(){var m=document.getElementById('main')||document.querySelec
   m.innerHTML='<div class="mejaS">'+mjNav()+sinkronHtml()+'<div class="mj-w'+(M||P==='client'||P==='order'||P==='sheets'||P==='lapor'?' sm':'')+'">'+h+(ST.user==='Sales'?('<div class="mj-ft">'+mjKaki(' class="mj-a"')+'</div>'):'')+'</div></div>';
   if(ST._mjAtas){ST._mjAtas=0;try{m.scrollTop=0;window.scrollTo(0,0);}catch(e){}}}
 /* Sales: layar penuh tanpa menu kiri; yang lain (Holding) melihatnya dengan menu HUB tetap ada */
-function mjBingkai(){try{var on=ST.view==='meja'&&!ST.cur&&!!ST.user,pf=pfMode();document.body.classList.toggle('mjOn',on);document.body.classList.toggle('mjPenuh',on&&((!timBoleh()&&(ST.user==='Sales'||pf))||pf==='hd'));
+function mjBingkai(){try{var on=ST.view==='meja'&&!ST.cur&&!!ST.user,pf=pfMode();document.body.classList.toggle('mjOn',on);document.body.classList.toggle('mjPenuh',on&&((!timBoleh()&&(ST.user==='Sales'||pf))));   /* patch322: Dashboard Holding tetap di dalam HUB (menu kiri tetap ada), seperti Dashboard Direktur */
   var side=document.querySelector('aside.side');if(!side)return;
   /* patch287: Holding membuka dua dashboard (Sales, PM & Finance); orangnya sendiri cukup "Meja kerja" */
   var D=!mjBoleh()?[]:(ST.user==='Holding'?[['mejaC','sales','☀','Dashboard Sales']].concat(Object.keys(MJ_ORANG).map(function(k){return ['meja_'+k,k,MJ_ORANG[k].ikon,MJ_ORANG[k].nama];})):[['mejaC',pf||'sales','☀','Meja kerja']]);   // patch288: satu menu per dashboard
