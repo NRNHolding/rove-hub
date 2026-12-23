@@ -1,1 +1,1 @@
-proses|Sambungan ke nrn-sales
+live|Pipeline nrn-sales dari HUB
