@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261223-110246';
+const VERSI='20261223-111642';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -33172,15 +33172,16 @@ function sinkronTarik(){ST._cloudTsLihat=0;try{kilat('Mengambil data terbaru…'
    HUB → spreadsheet Rove – Pipeline & CRM (tab Pipeline & Klien) lewat server. Baris HUB dikenali kolom "ID HUB"; baris manual tak disentuh;
    Catatan tak pernah ditulis. Dikirim bersama Google Sheets (gsDorong). Pemasangan pertama dipilih Holding di Panel Holding → nrn-sales. */
 function nrnTahap(o){var f=+o.phase||0;if(o.status==='Cancel')return 'Batal';if(o.done||f>=20)return 'Selesai';
+  var live=false;try{live=orderLiveSaja(o);}catch(e){}if(live&&f>=8)return 'Live stamping';   // order hanya live service: tak ada barang yang dikirim
   return f===0?'Inquiry':f<=3?'Konsultasi':f<=5?'Penawaran':f<=7?'DP':f===8?'Desain/mockup':f===9?'Approval desain final':f<=12?'Produksi':f<=15?'QC':f===19?'Live stamping':'Kirim';}
 function nrnSegmen(k){k=String(k||'');return /wedding/i.test(k)?'Wedding':/corporate|korporat/i.test(k)?'Korporat':'Others';}
 function nrnSumber(c){c=String(c||'');return /instagram/i.test(c)?'Instagram':/whatsapp|wa\b/i.test(c)?'WhatsApp langsung':/web/i.test(c)?'Website':/wo|eo|hotel|mitra/i.test(c)?'Mitra (WO/EO/hotel)':/referral|rekom/i.test(c)?'Referral klien':/repeat/i.test(c)?'Repeat order':/pameran|event/i.test(c)?'Pameran / event':c?'Lainnya':'';}
 function nrnTgl(v){v=String(v||'').trim();if(/^\d{4}-\d\d-\d\d$/.test(v))return v;var m=/^(\d\d)(\d\d)(\d\d)$/.exec(v);return m?('20'+m[3]+'-'+m[2]+'-'+m[1]):'';}
 function nrnHariFase(o){var t=+o._faseSejak||0;if(!t)return '';var d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
-function nrnBaris(o){var b=o.brief||{},q=+o.qty||0,G=0,P=0,dp=false;try{G=orderGrand(o)||0;P=orderPaid(o)||0;dp=dpTerpenuhi(o);}catch(e){}var ds=o.dariSales||{};
+function nrnBaris(o){var b=o.brief||{},q=+o.qty||0,G=0,P=0,Sb=0,dp=false;try{G=orderGrand(o)||0;P=orderPaid(o)||0;dp=dpTerpenuhi(o);Sb=(orderTotals(o).sub)||0;}catch(e){}var ds=o.dariSales||{};   // harga/pcs = harga barang tanpa ongkir
   return {id:o.id,dari:o.fromLead?('L:'+o.fromLead):'',baru:o.status!=='Cancel',
     p:{tglMasuk:nrnTgl(ds.tgl)||nrnTgl(o.date)||hariIni(),klien:o.customer||'',segmen:nrnSegmen(o.kategori),pic:timBesar(o.sales||ds.pic||''),tahap:nrnTahap(o),tglUpdate:nrnHariFase(o),
-      produk:String(o.product||'').slice(0,120),pcs:q||'',harga:(G>0&&q>0)?Math.round(G/q):'',deadline:nrnTgl(o.eventDate)||nrnTgl(b.tglAcara)||nrnTgl(b.tglKirim),
+      produk:String(o.product||'').slice(0,120),pcs:q||'',harga:(Sb>0&&q>0)?Math.round(Sb/q):'',deadline:nrnTgl(o.eventDate)||nrnTgl(b.tglAcara)||nrnTgl(b.tglKirim),
       pembayaran:(G>0&&P>=G-1000)?'Lunas':dp?'DP':'Belum DP'},
     k:{kontak:b.picNama||'',wa:o.phone||'',pic:timBesar(o.sales||ds.pic||''),segmen:nrnSegmen(o.kategori),email:(function(){try{return clientEmail(o);}catch(e){return o.email||'';}})(),kota:o.shipKota||'',sumber:nrnSumber(ds.channel)}};}
 function nrnBarisLead(l){return {id:'L:'+l.id,baru:leadAktif(l),
