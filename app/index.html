@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261223-154536';
+const VERSI='20261223-161412';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -3293,6 +3293,7 @@ function cloudTolak(d){
 function dcTundaNama(n){n=String(n||'');return !!n&&(ST.orders||[]).some(function(o){return o&&!o.deleted&&o.dcTunda&&(dcNama(o)===n||chName(o)===n);});}
 function pushBackend(action,payload){
   const c=ST.cfg||{};if(!c.live||!c.url)return; // mode simulasi kalau belum dikonfigurasi
+  try{if(typeof dcBoleh==='function'&&!dcBoleh(action,payload))return;}catch(e){}   // patch320: susunan Discord yang ada = patokan
   if((action==='notify'||action==='channel.move'||action==='channel.rename')&&payload&&!payload.channelId&&dcTundaNama(payload.name))return;   // channel belum ada
   try{fetch(c.url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:action,auth:kredGet(),payload:payload})});}
   catch(e){console.warn('pushBackend gagal',e);}
@@ -33359,15 +33360,18 @@ function auMaju(o){if(!o||o.deleted||o.status==='Cancel')return;var L=auLangkah(
   if(o.done)o.done=false;
   if(f!==lama){o.phase=f;o._faseSejak=Date.now();logHist(o,(f>lama?'→ ':'↩ ')+L[f].n);
     auKabar(o,(f>lama?'➡️ ':'↩️ ')+'**'+auJudul(o)+'** masuk tahap **'+L[f].n+'** — '+picMention(L[f].r)+'.');}}
-function auSimpan(o){if(o){o._m=Date.now();try{auMaju(o);}catch(e){}}auSimpanLokal();try{save();}catch(e){}render();}
+function auSimpan(o){if(o){o._m=Date.now();try{auMaju(o);}catch(e){}try{auKanalAtur(o);}catch(e){}}auSimpanLokal();try{save();}catch(e){}render();}
 
 /* ---------- Discord: jalur yang sama dengan order HQ ---------- */
-function auKanal(o){return (String(auNo(o))+'-'+String(o.nama||'au')).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,90);}
+function auKanal(o){return ('au-'+String(auNo(o))+'-'+String(o.nama||'au')).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,90);}
 function auKabar(o,txt){if(!o)return;(o.disc=o.disc||[]).push({who:'Bot',t:nowStr(),txt:String(txt||'').slice(0,600)});if(o.disc.length>80)o.disc=o.disc.slice(-80);
   if(!o.dcBuat)return;auPush('notify',{name:o._dcNama||auKanal(o),content:txt,channelId:o._dcId||undefined});}
 /* lewat satu pintu: jalur pushBackend yang sama dengan order HQ (Discord mati di server = diam) */
 function auPush(aksi,p){try{pushBackend(aksi,p);}catch(e){}}
-function auKanalBuat(o){if(o.dcBuat)return;o.dcBuat=1;o._dcNama=auKanal(o);auPush('channel.create',{name:o._dcNama,catName:'ROVE AU'});
+function auKategori(o){return o.status==='Cancel'?'TIDAK ADA KELANJUTAN':o.done?'ARCHIVED':(o.po&&o.po.ack)?'DEAL ROVE AU':'PRE-DEAL ROVE AU';}
+/* channel AU buatan HUB diatur HUB: pindah kategori ikut keadaan (patch320) */
+function auKanalAtur(o){if(!o||!o.dcBuat||!o._dcNama)return;var k=auKategori(o);if(o._dcKat===k)return;o._dcKat=k;auPush('channel.move',{name:o._dcNama,catName:k});}
+function auKanalBuat(o){if(o.dcBuat)return;o.dcBuat=1;o.dcHub=1;o._dcNama=auKanal(o);o._dcKat=auKategori(o);auPush('channel.create',{name:o._dcNama,catName:o._dcKat});
   logHist(o,'Channel Discord #'+o._dcNama+' dibuat');}
 
 /* ---------- nomor ---------- */
@@ -33574,7 +33578,7 @@ function auPO(id){var o=auAmbil(id);if(!o)return;var po=o.po||{};
     ok:function(v){o.po=Object.assign({},po,{no:String(v.no).trim().slice(0,60),tgl:v.tgl||hariIni(),link:String(v.link||'').trim().slice(0,400),by:auAku()});
       logHist(o,'PO AU '+o.po.no+' dicatat');auKabar(o,'📄 PO Rove AU **'+o.po.no+'** masuk. '+picMention('Finance')+' mohon acknowledge.');auSimpan(o);}});}
 function auAck(id){var o=auAmbil(id);if(!o)return;if(o.jenis==='RVAU'&&!auHQLengkap(o)){alert('Isi harga HQ semua barang dulu.');return;}
-  o.po=Object.assign({},o.po,{ack:auCap()});if(!o.no)o.no=auNomorBaru(o.jenis==='RVAU'?'RVAU':'EVT');if(!o.dcBuat)auKanalBuat(o);
+  o.po=Object.assign({},o.po,{ack:auCap()});if(!o.no)o.no=auNomorBaru(o.jenis==='RVAU'?'RVAU':'EVT');if(!o.dcBuat)auKanalBuat(o);else{var nb=auKanal(o);if(o._dcNama&&nb!==o._dcNama){auPush('channel.rename',{name:o._dcNama,baru:nb});o._dcNama=nb;}auKanalAtur(o);}
   logHist(o,'PO AU di-acknowledge · nomor '+o.no);auKabar(o,'🤝 PO di-acknowledge · project **'+o.no+'**. Lanjut '+(o.jenis==='RVAU'?'produksi':'preview desain, '+picMention('Creative'))+'.');auSimpan(o);}
 function auPerluDesain(id){var o=auAmbil(id);if(!o)return;o.perluDesain=!o.perluDesain;auSimpan(o);}
 function auPrev(id){var o=auAmbil(id);if(!o)return;askForm({judul:'Preview desain',sub:'Tempel tautan preview (Drive / Preview Generator).',tanpaDraf:true,fields:[{k:'link',label:'Tautan preview (boleh kosong)',val:''}],
@@ -33818,21 +33822,20 @@ function dcStMuat(){if(parseFloat(ST._rilis||'0')<4.7)return Promise.resolve();i
   return backendTanya('discord.status').then(function(d){ST._dcSt=d||{ok:false};}).catch(function(e){ST._dcSt={ok:false,error:String((e&&e.message)||e)};}).then(function(){ST._dcMuat=0;if(ST.view==='tasks'||ST.user==='Holding')render();});}
 function dcRingkas(){if(parseFloat(ST._rilis||'0')<4.7)return '<span style="color:var(--muted)">butuh Code.gs 4.7</span>';var d=ST._dcSt;if(!d){dcStMuat();return '<span style="color:var(--muted)">memuat…</span>';}
   if(d.ok&&!d.siap)return '<span style="color:var(--warn)">belum tersambung</span>';if(!d.ok)return '<span style="color:var(--red)">'+esc(d.error||'gagal')+'</span>';
-  var n=dcBelum().length;return '<b style="color:var(--ok)">✓ '+esc(d.nama||'ROVE')+'</b> · '+(d.channel||[]).length+' channel'+(n?(' · <span style="color:var(--warn)">'+n+' order belum punya channel</span>'):'');}
-/* order HQ & project AU yang berjalan: nama channel + kategori sekarang */
-function dcBerjalan(){var L=[];(ST.orders||[]).forEach(function(o){if(!o||o.deleted||o.done||o.status==='Cancel'||o._arsip)return;try{if(cloudContoh(o)||susulanInduk(o)||o.dcTunda)return;L.push({name:dcNama(o),cat:discordKini(o).kat,n:o.customer||'Order'});}catch(e){}});
-  try{auProj().forEach(function(o){if(o.done||o.status==='Cancel'||!o.dcBuat)return;L.push({name:o._dcNama||auKanal(o),cat:'ROVE AU',n:auJudul(o)+' (AU)'});});}catch(e){}return L;}
-function dcBelum(){var d=ST._dcSt||{},C=(d.channel||[]).map(function(x){return String(x);});return dcBerjalan().filter(function(x){var n=String(x.name).toLowerCase().replace(/[^a-z0-9_-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');return C.indexOf(n)<0;});}
-function dcKartu(){var d=ST._dcSt||{},B=d.siap?dcBelum():[];
-  return '<div data-f="dcKartu" style="font-size:12px;line-height:1.6">Kabar order & project AU dikirim ke server Discord ROVE: channel dibuat saat Inquiry selesai (project AU: saat enquiry dikirim ke HQ), pindah kategori ikut tahap, dan tiap langkah diberi kabar. Tidak ada yang dikirim ke Radja.'+
+  return '<b style="color:var(--ok)">✓ '+esc(d.nama||'ROVE')+'</b> · '+(d.channel||[]).length+' channel';}
+/* patch320 (user: "kondisi sekarang, discord yg paling final, untuk hub masih mengikuti. tapi start dari new client yang memang belum ada di discord,
+   itulah yang baru"): susunan Discord yang ada = patokan. HUB hanya memindah / mengganti nama channel yang DIBUAT HUB (o.dcHub, ditandai saat
+   channel.create dikirim); channel lama tetap seperti diatur tim, HUB cuma mengirim kabar ke sana. Tak ada lagi tombol membuat channel massal. */
+function dcOrderNama(n){n=String(n||'');var x=(ST.orders||[]).find(function(o){return o&&!o.deleted&&(dcNama(o)===n||chName(o)===n);});if(x)return x;try{return auSemua().find(function(o){return o&&o._dcNama===n;})||null;}catch(e){return null;}}
+function dcMilikHub(n){var o=dcOrderNama(n);return !!(o&&o.dcHub);}
+/* dipanggil pushBackend: channel.create menandai order sebagai milik HUB; move / rename hanya untuk channel milik HUB */
+function dcBoleh(a,p){if(a==='channel.create'&&p&&p.name){var o=dcOrderNama(p.name);if(o)o.dcHub=1;return true;}
+  if((a==='channel.move'||a==='channel.rename')&&p)return dcMilikHub(p.name);return true;}
+function dcKartu(){var d=ST._dcSt||{};
+  return '<div data-f="dcKartu" style="font-size:12px;line-height:1.6">Kabar order & project AU dikirim ke server Discord ROVE. Susunan Discord yang sekarang jadi patokan: channel yang sudah ada tidak dipindah atau diganti nama oleh HUB, HUB hanya mengirim kabar ke sana. Channel baru dibuat HUB hanya untuk client baru (saat Inquiry selesai; project AU saat enquiry dikirim ke HQ), dan hanya channel itu yang diatur HUB. Tidak ada yang dikirim ke Radja.'+
     (!d.siap?'<div style="margin-top:6px;background:var(--warn-bg);border-radius:8px;padding:8px 10px">Belum tersambung. Pemilik server mengisi <b>RELAY_SECRET</b> (sama dengan di Cloudflare) di Apps Script → Project Settings → Script properties, lalu muat ulang halaman ini.</div>':'')+
-    (d.siap&&d.ok?('<div style="margin-top:6px">Server <b>'+esc(d.nama||'ROVE')+'</b> · '+(d.kategori||[]).length+' kategori · '+(d.channel||[]).length+' channel</div>'+
-      (B.length?('<div style="margin-top:6px">Belum punya channel: '+B.map(function(x){return esc(x.n);}).join(', ')+'</div><button class="btn sm" data-f="dcBuatSemua" style="margin-top:6px" onclick="dcBuatSemua()">Buat '+B.length+' channel</button>'):'<div style="margin-top:6px;color:var(--ok)">Semua order yang berjalan sudah punya channel.</div>')):'')+
+    (d.siap&&d.ok?('<div style="margin-top:6px">Server <b>'+esc(d.nama||'ROVE')+'</b> · '+(d.kategori||[]).length+' kategori · '+(d.channel||[]).length+' channel</div>'):'')+
     '<div style="margin-top:6px"><button class="btn ghost sm" onclick="ST._dcSt=null;dcStMuat()">Periksa lagi</button></div></div>';}
-function dcBuatSemua(){var B=dcBelum();if(!B.length)return;var n=0,g=[];
-  var satu=function(i){if(i>=B.length){kilat(n+' channel dibuat'+(g.length?(' · gagal: '+g.join(', ')):''),g.length?'#7a1f1f':'',7000);ST._dcSt=null;dcStMuat();return;}
-    backendTanya('channel.create',{name:B[i].name,catName:B[i].cat}).then(function(d){if(d&&d.ok)n++;else g.push(B[i].n+' ('+((d&&d.error)||'?')+')');}).catch(function(e){g.push(B[i].n);}).then(function(){satu(i+1);});};
-  kilat('Membuat '+B.length+' channel…');satu(0);}
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Discord ROVE':'Discord ROVE','Periksa lagi':'Check again'});}catch(e){}
 
 </script>
