@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261223-111643';
+const VERSI='20261223-120111';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -14666,7 +14666,7 @@ function pfKonten(){var T=[],D=pfKontenDekat();try{T=konTugasDaftar();}catch(e){
     '<div class="mj-kt"><h3>Perlu ditindak</h3>'+(T.length?T.map(function(x){return pfKontenBaris(x.k,x.teks);}).join(''):'<p class="mj-m">Tidak ada.</p>')+'</div>'+
     '<div class="mj-kt"><h3>Tayang 2 minggu ke depan</h3>'+(D.filter(function(x){return !ada[x.k.id];}).map(function(x){return pfKontenBaris(x.k,'tayang '+tglID(x.k.tgl));}).join('')||'<p class="mj-m">Tidak ada.</p>')+'</div>';}
 /* ---------- halaman ---------- */
-function pfBtn(x){if(x.kel!=='kerja'&&x.kel!=='tunggu')return '';return '<button type="button" class="mj-t'+(x.kel==='kerja'?'1':'2')+'" data-f="pfKerja" onclick="pfBuka('+jsArg(x.id)+')">'+(x.kel==='kerja'?'Kerjakan':'Catat')+'</button>';}
+function pfBtn(x){if(x.kel==='tim'&&x.o&&ingatBoleh())return '<button type="button" class="mj-t2" data-f="ingatkan" onclick="ingatkan('+jsArg(x.id)+')">Ingatkan</button>';if(x.kel!=='kerja'&&x.kel!=='tunggu')return '';return '<button type="button" class="mj-t'+(x.kel==='kerja'?'1':'2')+'" data-f="pfKerja" onclick="pfBuka('+jsArg(x.id)+')">'+(x.kel==='kerja'?'Kerjakan':'Catat')+'</button>';}
 function pfBaris(x){return '<div class="mj-b">'+mjFoto(x,'kc')+'<div><button type="button" class="mj-n" onclick="pfLihat('+jsArg(x.id)+')">'+esc(x.n)+'</button>'+pfTopiH(x.h)+(x.tg?('<span class="mj-tg">'+esc(x.tg)+'</span>'):'')+'<small>'+esc(x.t)+'</small><small>'+esc(x.p)+'</small></div>'+pfBtn(x)+'</div>';}
 function pfAgenda(){var A=[],tmb=function(t,teks,x){var d=dLeft(t);if(d===null||d<0||d>21)return;A.push({d:d,t:t,teks:teks,x:x});};
   (ST.orders||[]).forEach(function(o){if(o.deleted||o.status==='Cancel'||o.done||(o.phase||0)>=PH.length||susulanInduk(o))return;var b=briefGet(o),x={o:o,id:o.id,n:o.customer};
@@ -14686,7 +14686,7 @@ function pfMeja(){var md=pfMode(),P=pfProf(),A=pfSaring(pfSemua()),K=A.filter(fu
     '<div class="mj-ang"><div><b>'+K.length+'</b>harus dikerjakan</div><div><b>'+C.length+'</b>'+tunggu+'</div><div><b>'+T.length+'</b>sedang di tim</div></div>'+
     '<div class="mj-2"><div>'+(u?('<div class="mj-ut" data-f="mjUtama"><div><span style="display:flex;gap:8px;flex-wrap:wrap">'+pfTopiH(u.h)+(u.tg?('<span class="mj-tg">'+esc(u.tg)+'</span>'):'')+'</span><h2>'+esc(u.t.replace(/-/g,'‑'))+', '+esc(u.n)+'</h2><p>'+esc(u.p)+'</p><div class="mj-ak"><button type="button" class="mj-t1" onclick="pfBuka('+jsArg(u.id)+')">Kerjakan sekarang</button><button type="button" class="mj-t2" onclick="pfLihat('+jsArg(u.id)+')">Lihat ordernya</button></div></div>'+mjFoto(u,'bs')+'</div>')
         :'<div class="mj-ut"><div><h2>Semua beres</h2><p>Tidak ada yang menunggumu sekarang.</p></div></div>')+
-      (K.length>1?('<div class="mj-kt"><h3>Berikutnya</h3>'+banyak(K.slice(1),6,'kerja')+'</div>'):'')+'</div>'+
+      (K.length>1?('<div class="mj-kt"><h3>Berikutnya</h3>'+banyak(K.slice(1),6,'kerja')+'</div>'):'')+(md==='pf'&&T.length?('<div class="mj-kt" data-f="ditahan"><h3>Ditahan orang lain ('+T.length+')</h3><p class="mj-m">Tekan Ingatkan untuk mengirim notifikasi ke orang yang memegangnya.</p>'+banyak(T.slice().sort(function(a,b){return mjHari(b.o._faseSejak)-mjHari(a.o._faseSejak);}),6,'tim')+'</div>'):'')+'</div>'+
     '<div>'+samping+'<div class="mj-kt"><h3>Jadwal terdekat</h3>'+(hr||'<p class="mj-m">Tidak ada dalam 3 minggu ke depan.</p>')+'</div><div class="mj-kt"><h3>'+(md==='ep'?'Menunggu vendor / ekspedisi':md==='cm'?'Menunggu client':'Menunggu vendor / client')+'</h3>'+(C.length?banyak(C,5,'tunggu'):'<p class="mj-m">Tidak ada.</p>')+'</div></div></div>'+
     '<div class="mj-kt"><h3>Semua order sampai mana</h3><div class="mj-jl">'+PF_TAHAP.map(function(t){var X=semua.filter(function(x){return x.kel!=='selesai'&&(x.o.phase||0)>=t[1]&&(x.o.phase||0)<=t[2];});
       return '<div class="'+(X.length?'':'ko')+'"><b>'+t[0]+' ('+X.length+')</b>'+X.slice(0,5).map(function(x){return '<button type="button" onclick="pfLihat('+jsArg(x.id)+')">'+mjFoto(x,'mn')+esc(x.n)+'</button>';}).join('')+(X.length>5?'<span class="mj-m">dan '+(X.length-5)+' lagi</span>':'')+'</div>';}).join('')+'</div></div>';}
@@ -33063,7 +33063,7 @@ function hdPerlu(){var T=[];try{T=timData().order;}catch(e){}var out=[];
     if(d!==null&&d>=0&&d<=14&&f<18)out.push({o:o,u:30-d,c:'m',t:'Acara '+(d?(d+' hari lagi'):'hari ini'),k:(PH[f]||{}).n+' · '+x.t});
     else if(x.h>=3)out.push({o:o,u:x.h,c:f===5?'k':'m',t:(f===5?'Quotation ':'Macet ')+x.h+' hari',k:(PH[f]||{}).n+' · menunggu '+x.siapa.join(', ')});});
   return out.sort(function(a,b){return b.u-a.u;});}
-function hdOrderBaris(x){return '<div class="mj-b nf"><div><span class="hd-c '+x.c+'">'+esc(x.t)+'</span><b>'+esc(x.o.customer||'Order')+'</b><small>'+esc(x.k)+'</small></div><button type="button" class="mj-t2" onclick="openOrder('+jsArg(x.o.id)+')">Lihat</button></div>';}
+function hdOrderBaris(x){return '<div class="mj-b nf"><div><span class="hd-c '+x.c+'">'+esc(x.t)+'</span><b>'+esc(x.o.customer||'Order')+'</b><small>'+esc(x.k)+'</small></div><div style="display:flex;gap:6px;flex-wrap:wrap">'+(ingatPemegang(x.o).length?'<button type="button" class="mj-t2" data-f="ingatkan" onclick="ingatkan('+jsArg(x.o.id)+')">Ingatkan</button>':'')+'<button type="button" class="mj-t2" onclick="openOrder('+jsArg(x.o.id)+')">Lihat</button></div></div>';}
 function hdTahap(){var A=(ST.orders||[]).filter(function(o){return o&&!o.deleted&&!o._arsip&&papanAktif(o);});
   return '<div class="hd-th">'+MJ_TAHAP.filter(function(t){return t[1]<20;}).map(function(t){var L=A.filter(function(o){var f=+o.phase||0;return f>=t[1]&&f<=t[2];}),v=L.reduce(function(s,o){return s+(orderOmset(o)||0);},0),tl=L.filter(papanTelat).length;
     return '<button type="button" onclick="ST._mjQ=\'\';ST._mjKel=\'*\';mjKe(\'order\')"><b>'+L.length+'</b><span>'+esc(t[0])+'</span><small'+(tl?' class="m"':'')+'>'+(tl?(tl+' telat'):hdRp(v))+'</small></button>';}).join('')+'</div>';}
@@ -33219,6 +33219,33 @@ function nrnCocokkan(){dzProgres('membaca spreadsheet…');backendTanya('nrn.lih
       ST.master.nrnLewati=L;saveMaster();dzProgres('memasang pasangan…');
       backendTanya('nrn.pasang',{pasang:P}).then(function(j){if(!j||!j.ok)throw new Error((j&&j.error)||'server menolak');ST._nrn=null;dzProgres('mengirim semua order…');
         return nrnKirim(ST.orders||[],ST.leads||[]);}).then(function(){dzProgres('');kilat('✓ nrn-sales terisi dari HUB');nrnMuat();},function(e){dzProgres('');alert('Belum selesai: '+((e&&e.message)||e));});}});}).catch(function(e){dzProgres('');alert('Tak bisa membaca: '+e.message);});}
+/* ================= PM MENGINGATKAN (patch317, 23 Des 2026; Code.gs 4.6) =================
+   User: "jika step tertahan, PM bisa ingatkan baik jessica, andhika, daphne, maupun direktur. sediakan fiturnya."
+   Pemegang langkah dihitung sama dengan pengingat otomatis (pushTugasOrder + yang menunggu client / vendor, gjGet). Notifikasinya langsung ke
+   perangkat orangnya lewat server (push.ingat); tercatat di riwayat order. Satu order ke satu orang paling cepat tiap 15 menit. */
+function ingatBoleh(){var R=myRoles();return R.indexOf('Project Manager')>=0||R.indexOf('Holding')>=0||R.indexOf('Direktur Utama')>=0||ST.user==='Holding';}
+function ingatPemegang(o){if(!o||o.deleted||o.done||o.status==='Cancel')return [];var T=[];try{T=pushTugasOrder(o).T.slice();}catch(e){}try{var G=gjGet(o);if(G)T.push({r:G.r,i:' · '+G.j});}catch(e){}
+  var U=((ST.master||{}).users||[]).filter(function(u){return u&&u.aktif!==false&&u.username;}),aku=String(ST.userName||'').trim().toLowerCase(),out={};
+  T.forEach(function(t){var P=U.filter(function(u){return jabatanList(u).indexOf(t.r)>=0;}),Q=(t.x||[]).length?P.filter(function(u){return !jabatanList(u).some(function(j){return t.x.indexOf(j)>=0;});}):P;
+    if(t.r!=='Direktur Utama'){var nh=(Q.length?Q:P).filter(function(u){return jabatanList(u).indexOf('Holding')<0;});if(nh.length)Q=nh;}   // tim dulu; Holding hanya kalau memang langkah Direktur
+    (Q.length?Q:P).forEach(function(u){var k=String(u.username).trim().toLowerCase();if(k===aku)return;var apa=String(t.i||'').split(' · ').slice(1).join(' · ')||String(t.i||'');
+      if(!out[k])out[k]={u:k,nama:timBesar(u.username),apa:[]};if(apa&&out[k].apa.indexOf(apa)<0)out[k].apa.push(apa);});});
+  return Object.keys(out).map(function(k){return out[k];});}
+function ingatkan(id){var o=mjOrder(id);if(!o)return;
+  if(parseFloat(ST._rilis||'0')<4.6){alert('Server belum memakai Code.gs 4.6.');return;}
+  var P=ingatPemegang(o);if(!P.length){alert('Tidak ada orang lain yang sedang memegang order ini.');return;}
+  var h=mjHari(o._faseSejak),aku=timBesar(ST.userName||'PM');
+  var F=P.map(function(x,i){return {k:'u'+i,label:'',type:'checkbox',val:true,cbLabel:x.nama+' — '+(x.apa.join('; ')||'langkahnya di order ini')};});
+  F.push({k:'pesan',label:'Pesan',type:'textarea',val:'Tolong dicek ya: '+(o.customer||'order')+' — '+((P[0].apa[0])||((PH[+o.phase||0]||{}).n||''))+(h?(' (sudah '+h+' hari di tahap ini)'):'')+'.'});
+  askForm({judul:'Ingatkan — '+(o.customer||'Order'),sub:'Notifikasi langsung ke HP / laptop orangnya.',tanpaDraf:true,fields:F,ok:function(v){
+    var ke=P.filter(function(x,i){return v['u'+i];});if(!ke.length){alert('Pilih minimal satu orang.');return;}
+    backendTanya('push.ingat',{u:ke.map(function(x){return x.u;}),o:o.id,j:'🔔 '+aku+' mengingatkan: '+(o.customer||'order'),i:String(v.pesan||'').slice(0,240)}).then(function(d){
+      if(!d||!d.ok){alert('Belum terkirim: '+((d&&d.error)||'server menolak'));return;}
+      var nm=function(L){return (L||[]).map(timBesar).join(', ');},t=[];
+      if((d.terkirim||[]).length)t.push('terkirim ke '+nm(d.terkirim));if((d.tanpaAlat||[]).length)t.push(nm(d.tanpaAlat)+' belum menyalakan notifikasi');if((d.ditahan||[]).length)t.push(nm(d.ditahan)+' baru saja diingatkan (tunggu 15 menit)');
+      if((d.terkirim||[]).length){try{logHist(o,'🔔 '+aku+' mengingatkan '+nm(d.terkirim)+': '+String(v.pesan||'').slice(0,160));o._m=Date.now();save();}catch(e){}}
+      kilat((d.terkirim||[]).length?'✓ '+t.join(' · '):t.join(' · '),'',7000);}).catch(function(e){alert('Belum terkirim: '+e.message);});}});}
+try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Ingatkan':'Remind','Ditahan orang lain':'Held by others','Tekan Ingatkan untuk mengirim notifikasi ke orang yang memegangnya.':'Press Remind to notify the person holding it.'});}catch(e){}
 /* patch266 (9 Des): dua alat sekali pakai dihapus — Pasang foto produk dari Drive (patch263/263b) & Tandai Katalog Rove 2026 (patch264); keduanya sudah dijalankan user. */
 
 /* patch268 (10 Des): kotak sekali pakai "Isi HPP produk baru Katalog 2026" (patch267) dihapus — sudah dijalankan user. */
