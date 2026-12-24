@@ -1,1 +1,1 @@
-proses|Gudang, stock opname, pinjam barang, tugas meeting, database vendor
+live|Stok & pinjam, stock opname, dan tugas meeting

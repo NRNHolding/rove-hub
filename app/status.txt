@@ -1,1 +1,1 @@
-live|Tidak ada PO Radja bila semua barang ke vendor luar
+live|Stok & pinjam, stock opname, dan tugas meeting
