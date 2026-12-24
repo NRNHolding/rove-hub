@@ -1,1 +1,1 @@
-proses|PO Radja tak muncul untuk order yang semua barangnya ke vendor luar
+live|Tidak ada PO Radja bila semua barang ke vendor luar

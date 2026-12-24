@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261224-124421';
+const VERSI='20261224-153332';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -31127,6 +31127,7 @@ function poRingkas(o){
     '</div>'):'')+
   '</div>';}
 function poPanel(o){
+  try{if(orderTanpaRadja(o)&&!orderNonProduk(o))return poTanpaRadjaKartu(o);}catch(e){}   // patch324: semua barang ke vendor luar → tak ada PO Radja
   /* Order yang sudah telanjur duduk di fase ini ikut terisi — hanya yang kosong. */
   try{if(salinBriefKePO(o,false).length){o._m=Date.now();save();}}catch(e){}
   try{if(aksWarisPO(o)){o._m=Date.now();save();}}catch(e){}
@@ -31181,6 +31182,7 @@ function poSusulInduk(o){return !!(o&&susulanInduk(o)&&(o.po||{}).induk);}
 function genPO(id){
   const o=ST.orders.find(x=>x.id===id);if(!o)return;
   if(orderNonProduk(o)){alert('Order ini tanpa produk kulit — tak ada PO Radja / kartu Trello produksi. Terbitkan PO vendor kartu di panel PO vendor lain.');return;}
+  if(orderTanpaRadja(o)){alert('Semua barang order ini ke vendor luar — tidak ada PO Radja. Terbitkan PO-nya di panel PO vendor lain.');return;}   // patch324
   if(poSusulInduk(o)){alert('Kartu susulan ini memakai PO kartu induk'+((o.po||{}).poNo?(' ('+o.po.poNo+')'):'')+' — tidak ada PO baru. Dokumen PO ada di kartu induk.');return;}
   if(poMissing(o).length){alert('Draft PO belum lengkap — tombol terkunci sampai semua field wajib terisi.');return;}
   if(gabKunciPO(o)){alert('Order ini masuk PO gabungan ('+gabStatusTeks(gabAktif(o))+') — PO-nya diterbitkan dari Antrean PO. Batalkan gabungannya dulu kalau mau PO sendiri.');return;}
@@ -33874,6 +33876,20 @@ function curSedangDiisi(){try{var ae=document.activeElement;if(ae&&ae!==document
   var f=document.getElementById('fmov');if(f&&f.style&&f.style.display&&f.style.display!=='none')return true;
   var d=document.getElementById('docov');if(d&&d.classList&&d.classList.contains('show'))return true;}catch(e){}return false;}
 
+
+/* ===== patch324: order yang semua barangnya ke vendor luar (tak satu pun ke Radja) tak punya Form PO Radja =====
+   Sebelumnya panel PO Radja tetap tampil dan bisa di-generate, jadi PO keluar atas nama Radja dengan daftar barang kosong. */
+function poTanpaRadjaKartu(o){var V=[],p=(o&&o.po)||{};try{V=poVendors(o);}catch(e){}
+  return '<div class="card actcard" data-f="poTanpaRadja" style="margin-top:14px"><div class="body"><div class="adm-note">'+
+    '<div><b>Tidak ada PO Radja untuk order ini</b></div>'+
+    '<div style="margin-top:4px">Semua barang dikerjakan vendor luar. PO-nya diterbitkan di panel PO vendor lain.</div>'+
+    (V.length?('<div style="margin-top:4px"><span>Vendor:</span> <b>'+esc(V.join(', '))+'</b></div>'):'')+
+    ((p.generated&&p.poNo)?('<div style="margin-top:4px;color:var(--warn)"><span>Nomor PO Radja yang sempat dibuat tidak berlaku:</span> <b>'+esc(p.poNo)+'</b></div>'):'')+
+  '</div></div></div>';}
+try{Object.assign(EN,{'Tidak ada PO Radja untuk order ini':'No Radja PO for this order',
+  'Semua barang dikerjakan vendor luar. PO-nya diterbitkan di panel PO vendor lain.':'All items are made by outside vendors. Their POs are issued in the Other vendor PO panel.',
+  'Vendor:':'Vendor:','Nomor PO Radja yang sempat dibuat tidak berlaku:':'The Radja PO number created earlier is void:',
+  'Semua barang order ini ke vendor luar — tidak ada PO Radja. Terbitkan PO-nya di panel PO vendor lain.':'All items in this order go to outside vendors — there is no Radja PO. Issue the POs in the Other vendor PO panel.'});}catch(e){}
 </script>
 <script>
 /* ================= APP ROVE — app kecil di HP, terpisah dari HUB (18 Des 2026) =================
