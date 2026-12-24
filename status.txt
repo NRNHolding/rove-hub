@@ -1,1 +1,1 @@
-live|Stok & pinjam, stock opname, dan tugas meeting
+proses|Discord: client yang sudah punya channel tidak dibuatkan lagi
