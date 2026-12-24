@@ -1,1 +1,1 @@
-live|Tidak ada PO Radja bila semua barang ke vendor luar
+proses|Gudang, stock opname, pinjam barang, tugas meeting, database vendor
