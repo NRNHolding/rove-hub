@@ -1,1 +1,1 @@
-live|Order terbuka ikut diperbarui
+proses|PO Radja tak muncul untuk order yang semua barangnya ke vendor luar
