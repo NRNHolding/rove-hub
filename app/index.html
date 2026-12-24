@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261223-170325';
+const VERSI='20261224-124421';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -8124,7 +8124,7 @@ function mergeOrders(cloud,skipCur){
   try{cloud.orders.forEach(migrasiFaseSatu);}catch(e){}
   var changed=false;var byId={};ST.orders.forEach(function(o){byId[o.id]=o;});
   var pt=purgeTs();
-  cloud.orders.forEach(function(co){if(skipCur&&co.id===ST.cur)return;
+  cloud.orders.forEach(function(co){if(skipCur&&co.id===ST.cur&&curSedangDiisi())return;   // patch323: order yang dibuka tetap diperbarui, kecuali saat sedang diketik
     if(cloudContoh(co))return;                          // kartu contoh tak pernah datang dari cloud
     if(pt&&(co._m||0)<pt)return;                       // order dari sebelum pembersihan — jangan hidupkan lagi
     var lo=byId[co.id];
@@ -33864,6 +33864,15 @@ function dcPeranSimpan(){if(ST.user!=='Holding'){alert('Hanya Holding.');return;
   DC_JAB.forEach(function(j,i){var e=document.getElementById('dcR_'+i);if(!e)return;var v=String(e.value||'').replace(/[^0-9]/g,'');if(v){M[j]=v;n++;}else delete M[j];});
   try{saveMaster();}catch(e){}kilat('✓ '+n+' jabatan tersambung ke role Discord');render();}
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Mention per jabatan':'Mentions per role','Ambil role dari Discord':'Get roles from Discord','Simpan role':'Save roles','Ambil ulang':'Reload'});}catch(e){}
+
+/* ================= patch323 (24 Des 2026): order yang sedang dibuka ikut diperbarui dari server =================
+   User: "ketika di klik link kok yg muncul fase sketsa? di discord PO issueing". Sejak awal tarikan berkala melewati order yang sedang
+   dibuka (supaya isian tak tertimpa) — order yang dibuka dari link Discord / notifikasi menampilkan salinan lama perangkat itu dan tak
+   pernah diperbarui selama terbuka. Kini hanya dilewati saat ada yang sedang diketik / formulir atau dokumen terbuka; penggabungan per
+   bagian (patch208) tetap menjaga isian perangkat ini yang lebih baru. */
+function curSedangDiisi(){try{var ae=document.activeElement;if(ae&&ae!==document.body&&(/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName||'')||ae.isContentEditable))return true;
+  var f=document.getElementById('fmov');if(f&&f.style&&f.style.display&&f.style.display!=='none')return true;
+  var d=document.getElementById('docov');if(d&&d.classList&&d.classList.contains('show'))return true;}catch(e){}return false;}
 
 </script>
 <script>
