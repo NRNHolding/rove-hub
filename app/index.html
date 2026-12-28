@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261228-140114';
+const VERSI='20261228-144411';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -34174,7 +34174,7 @@ function gdNavL(){var L=[['brg','Barang'],['pjm','Pinjam barang']];if(gdPengurus
 function gdKe(p){var tm=p==='tm';ST._gdH=tm?ST._gdH:(p||'brg');ST._mj=null;ST._mjP=tm?'tm':'stok';ST.cur=null;ST._mjAtas=1;
   if(ST.view==='app'){ST._ap={a:tm?'tm':'stok'};}else{ST.view='meja';if(ST.user==='Holding'&&!MJ_ORANG[ST._mjSiapa])ST._mjSiapa='hd';}render();}
 function gdHal(){gdCss();var L=gdNavL(),H=ST._gdH&&L.some(function(x){return x[0]===ST._gdH;})?ST._gdH:'brg',h='';
-  try{h=H==='opn'?gdOpnHal():H==='pjm'?gdPinjamHal():H==='vc'?gdVcHal():gdBrgHal();}catch(e){console.warn('gd',e);h='<div class="mj-kt"><h3>Bagian ini gagal ditampilkan</h3><p class="mj-m">'+esc(e.message||e)+'</p></div>';}
+  try{h=H==='opn'?gdOpnHal():H==='pjm'?gdPinjamHal():H==='vc'?gdVcHal():H==='beli'?beliHal():H==='eks'?eksHal():H==='jual'?jualHal():gdBrgHal();}catch(e){console.warn('gd',e);h='<div class="mj-kt"><h3>Bagian ini gagal ditampilkan</h3><p class="mj-m">'+esc(e.message||e)+'</p></div>';}
   return '<h1>Stok &amp; pinjam</h1><div class="au-nv" role="navigation" aria-label="Bagian stok">'+L.map(function(x){return '<button type="button" data-f="gdNv_'+x[0]+'"'+(H===x[0]?' aria-current="page"':'')+' onclick="gdKe(\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div>'+h;}
 function gdTmHalPenuh(){gdCss();var h='';try{h=gdTmHal();}catch(e){h='<div class="mj-kt"><h3>Bagian ini gagal ditampilkan</h3><p class="mj-m">'+esc(e.message||e)+'</p></div>';}return '<h1>Tugas meeting</h1>'+h;}
 
@@ -34503,6 +34503,155 @@ function agFotoPasang(id){var j=gdCari(id);if(!j)return;var C=(catalog()||[]).fi
       if(!Array.isArray(j.pasang))j.pasang=[];j.pasang.push({tgl:hariIni(),by:gdAku(),produk:r.name,n:baru.length});agLog(j,baru.length+' foto dipasang ke Master Product: '+r.name);gdSimpan(j);
       kilat('✓ '+baru.length+' foto dipasang ke '+r.name+'.','',6000);}});}
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Pakai hasilnya':'Use the results','Buat konten dari hasil ini':'Create content from this','Pasang foto ke Master Product':'Add photos to Master Product'});}catch(e){}
+
+/* ================= patch330 (28 Des 2026, user: "gas langsung semua aja") =================
+   A1 pengingat invoice jatuh tempo (HUB + Discord), V3 purchasing list harian (HUB + Discord), A2 rekap komisi Net Revenue dalam format
+   Excel tim (per pengiriman), K2 pembanding ekspedisi, B4 penjualan barang stok + data toko online. Channel Discord dipilih Holding dari
+   daftar channel yang ADA (Panel Holding → Discord ROVE); HUB tak membuat channel. Pesan harian dikirim sekali sehari (server 5.1: sekali). */
+function dcKanalAtur(){var M=ST.master||(ST.master={});if(!M.dcKanal||typeof M.dcKanal!=='object')M.dcKanal={};return M.dcKanal;}
+function dcKanalSet(k,v){if(ST.user!=='Holding'&&myRoles().indexOf('Holding')<0)return;dcKanalAtur()[k]=String(v||'').trim();saveMaster();render();}
+function dcKanalPilih(){var d=ST._dcSt||{},C=(d.channel||[]).slice().sort(),K=dcKanalAtur();if(!(d.ok&&d.siap))return '';
+  var sel=function(k,lab){var cur=K[k]||'',L=C.slice();if(cur&&L.indexOf(cur)<0)L.unshift(cur);return '<label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700">'+lab+
+    '<select class="pin" data-f="dcKanal_'+k+'" onchange="dcKanalSet(\''+k+'\',this.value)"><option value="">— tidak dikirim ke Discord —</option>'+L.map(function(c){return '<option value="'+esc(c)+'"'+(c===cur?' selected':'')+'>#'+esc(c)+'</option>';}).join('')+'</select></label>';};
+  return '<div data-f="dcKanalPilih" style="margin-top:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">'+sel('jt','Pengingat jatuh tempo (harian)')+sel('beli','Purchasing list (harian)')+'</div>'+
+    '<div style="font-size:10.5px;color:var(--muted);margin-top:4px">Pesan dikirim sekali sehari mulai jam 08.00, dari perangkat Finance / Gudang / Holding yang pertama membuka HUB.</div>';}
+(function(){if(typeof dcKartu!=='function')return;var dK=dcKartu;dcKartu=function(){var h=dK.apply(this,arguments);try{h+=dcKanalPilih();}catch(e){}return h;};})();
+function dcHarian(k,isi){try{var K=dcKanalAtur()[k];if(!K||!isi||parseFloat(ST._rilis||'0')<5.1)return false;var jam=(ST._jamUji!=null)?ST._jamUji:new Date().getHours(),tgl=hariIni();if(jam<8)return false;
+  var key='rovehub_dcharian_'+k+'_'+tgl;if(LS.getItem(key))return false;LS.setItem(key,'1');pushBackend('notify',{name:K,content:isi,sekali:k+'-'+tgl});return true;}catch(e){return false;}}
+
+/* ---------- A1: jatuh tempo ---------- */
+function jtData(){var batas=3,out={piutang:[],utang:[],beli:[]};
+  try{lapPiutang().forEach(function(x){if(!x.d||!x.d.tgl)return;var h=gdHari(x.d.tgl);if(h<=batas)out.piutang.push({o:x.o,label:x.d.label||'Termin',nom:+x.d.nom||0,tgl:x.d.tgl,h:h});});}catch(e){}
+  try{lapUtang().forEach(function(x){var n=x.next;if(!n||!n.tgl||!(x.sisa>0))return;var h=gdHari(n.tgl);if(h<=batas)out.utang.push({o:x.o,v:x.v,nom:+n.nom||x.sisa,tgl:n.tgl,h:h});});}catch(e){}
+  try{buyAll().forEach(function(b){if(!b||!b.chk||b.chk.bayar||!b.chk.approve)return;var t=((b.inv||{}).tgl)||'';var h=t?gdHari(t):0;if(!t||h<=batas)out.beli.push({b:b,nom:(+(b.inv||{}).jumlah||buyHarga(b)),tgl:t,h:h});});}catch(e){}
+  ['piutang','utang','beli'].forEach(function(k){out[k].sort(function(a,b){return a.h-b.h;});});out.n=out.piutang.length+out.utang.length+out.beli.length;return out;}
+function jtTeksH(h){return h<0?('lewat '+(-h)+' hari'):h===0?'hari ini':(h+' hari lagi');}
+function jtKartu(){var D=jtData();if(!D.n)return '';try{gdCss();}catch(e){}
+  var b=function(t,n,s,h){return '<div class="au-b"><div><b>'+esc(t)+'</b><small>'+s+'</small></div><b style="white-space:nowrap">'+fmt0(n)+'</b><span class="gd-p '+(h<0?'w':h===0?'k':'b')+'">'+esc(jtTeksH(h))+'</span></div>';};
+  return '<div class="mj-kt" data-f="jtKartu"><h3>Jatuh tempo ≤ 3 hari · '+D.n+'</h3>'+
+    (D.piutang.length?('<p class="mj-m" style="margin:8px 0 0;font-weight:700">Tagihan ke client</p>'+D.piutang.map(function(x){return b(x.o.customer||'Order',x.nom,esc(x.label)+' · '+esc(tglID(x.tgl)),x.h);}).join('')):'')+
+    (D.utang.length?('<p class="mj-m" style="margin:8px 0 0;font-weight:700">Bayar ke vendor</p>'+D.utang.map(function(x){return b(x.v,x.nom,esc(x.o.customer||'Order')+' · '+esc(tglID(x.tgl)),x.h);}).join('')):'')+
+    (D.beli.length?('<p class="mj-m" style="margin:8px 0 0;font-weight:700">Pembelian disetujui, belum dibayar</p>'+D.beli.map(function(x){return b(x.b.judul,x.nom,x.tgl?esc(tglID(x.tgl)):'invoice belum ada tanggal',x.h);}).join('')):'')+'</div>';}
+function jtPesan(){var D=jtData();if(!D.n)return '';var L=['**Jatuh tempo** · '+tglID(hariIni())];
+  D.piutang.forEach(function(x){L.push('• Tagihan '+(x.o.customer||'order')+' ('+x.label+') '+fmt0(x.nom)+' — '+jtTeksH(x.h));});
+  D.utang.forEach(function(x){L.push('• Bayar '+x.v+' ('+(x.o.customer||'order')+') '+fmt0(x.nom)+' — '+jtTeksH(x.h));});
+  D.beli.forEach(function(x){L.push('• Pembelian '+x.b.judul+' '+fmt0(x.nom)+(x.tgl?(' — '+jtTeksH(x.h)):''));});
+  try{L.push(picMention('Finance'));}catch(e){}return L.join('\n').slice(0,1900);}
+
+/* ---------- V3: purchasing list ---------- */
+function beliData(){var out={kurang:[],po:[],buy:[]};
+  try{gdBrg().forEach(function(b){if(gdKurang(b))out.kurang.push(b);});}catch(e){}
+  try{(ST.orders||[]).forEach(function(o){if(!o||o.deleted||o.done||o.status==='Cancel'||(+o.phase||0)<10)return;try{if(cloudContoh(o))return;}catch(e){}
+    var V=poVendors(o).filter(function(v){return !(((o.vpo||{})[v])||{}).generated;});if(V.length)out.po.push({o:o,v:V});});}catch(e){}
+  try{buyAll().forEach(function(b){if(!b||!b.chk||b.chk.bayar||b.chk.po)return;out.buy.push(b);});}catch(e){}
+  out.n=out.kurang.length+out.po.length+out.buy.length;return out;}
+function beliPesan(){var D=beliData();if(!D.n)return '';var L=['**Purchasing list** · '+tglID(hariIni())];
+  D.kurang.forEach(function(b){L.push('• Beli '+b.nama+' — sisa '+(+b.qty||0)+' '+(b.satuan||'')+', minimum '+b.min);});
+  D.po.forEach(function(x){L.push('• PO '+x.v.join(', ')+' untuk '+(x.o.customer||'order')+' belum terbit');});
+  D.buy.forEach(function(b){L.push('• Pembelian '+b.judul+' — '+buyStage(b));});
+  try{L.push(picMention('Purchasing'));}catch(e){}return L.join('\n').slice(0,1900);}
+function beliKirim(){if(!dcKanalAtur().beli){alert('Channel purchasing list belum dipilih (Panel Holding → Discord ROVE).');return;}if(parseFloat(ST._rilis||'0')<5.1){alert('Server belum memakai Code.gs 5.1.');return;}
+  var isi=beliPesan();if(!isi){alert('Purchasing list kosong.');return;}pushBackend('notify',{name:dcKanalAtur().beli,content:isi});kilat('✓ Purchasing list dikirim ke #'+dcKanalAtur().beli,'',5000);}
+function beliHal(){var D=beliData(),K=dcKanalAtur().beli;
+  return '<div class="mj-kt"><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><h3 style="margin:0">Purchasing list hari ini</h3>'+auBtn('Kirim ke Discord sekarang','beliKirim()','mj-t2','beliKirim')+'</div>'+
+    '<p class="mj-m">Disusun otomatis dari barang di bawah minimum, PO vendor yang belum terbit, dan Pembelian yang belum di-PO. '+(K?('Terkirim tiap pagi ke #'+esc(K)+'.'):'Channel Discord belum dipilih (Panel Holding).')+'</p>'+
+    (D.kurang.length?('<h3>Barang di bawah minimum</h3>'+D.kurang.map(function(b){return '<div class="au-b"><div><b>'+esc(b.nama)+'</b><small>sisa '+(+b.qty||0)+' '+esc(b.satuan||'')+' · minimum '+esc(b.min)+' · '+esc(b.lokasi||'-')+'</small></div></div>';}).join('')):'')+
+    (D.po.length?('<h3>PO vendor belum terbit</h3>'+D.po.map(function(x){return '<div class="au-b"><div><b>'+esc(x.o.customer||'Order')+'</b><small>'+esc(x.v.join(', '))+' · '+esc((PH[+x.o.phase||0]||{}).n||'')+'</small></div></div>';}).join('')):'')+
+    (D.buy.length?('<h3>Pembelian belum di-PO</h3>'+D.buy.map(function(b){return '<div class="au-b"><div><b>'+esc(b.judul)+'</b><small>'+esc(buyStage(b))+'</small></div></div>';}).join('')):'')+
+    (D.n?'':'<p class="mj-m">Tidak ada yang perlu dibeli hari ini.</p>')+'</div>';}
+
+/* ---------- A2: rekap komisi format Excel tim (per pengiriman) ---------- */
+function komRekapBaris(ym){var K=[];
+  try{K=lapKirimanSemua().filter(function(k){return String(k.s.tgl||'').slice(0,7)===ym;});}catch(e){K=[];}
+  return K.map(function(k,i){var o=k.uang||k.o,P=lapP(o),T=lapT(o),f=k.f,g=(+P.jual||0)*f,sh=(+T.ship||0)*f,ds=(+P.disc||0)*f,net=g-ds,hr=0,hn=0,kom=0;
+    try{hr=lapHppRadja(o)*f;hn=Math.max(0,(+P.hpp||0)-lapHppRadja(o))*f;}catch(e){}try{kom=(komisiNilai(o,'sales')||0)*f;}catch(e){}
+    var R0=function(x){return Math.round(x);};return [i+1,k.s.sjNo||k.s.resi||'',k.s.tgl,o.customer||'',R0(g),R0(sh),lapSalesOrder(o),R0(kom),R0(ds),R0(net),R0(hr),R0(hn),R0(hr+hn),R0(net-hr-hn)];});}
+function komRekapUnduh(ym){ym=ym||hariIni().slice(0,7);var B=komRekapBaris(ym);if(!B.length){alert('Tidak ada pengiriman di '+bulanNama(ym)+'.');return;}
+  var head=['No','No Shipping','Tanggal Kirim','Client','Gross Revenue','Total Shipping','Sales','Komisi','Discount','Net Revenue','COGS Radja','COGS Non Radja','Total COGS','Profit'];
+  var per={};B.forEach(function(r){var s=r[6]||'-';if(!per[s])per[s]={net:0,kom:0,n:0};per[s].net+=r[9];per[s].kom+=r[7];per[s].n++;});
+  var ring=[['Sales','Pengiriman','Net Revenue','Komisi']].concat(Object.keys(per).sort().map(function(s){return [s,per[s].n,per[s].net,per[s].kom];}));
+  accUnduh('Komisi_Sales_'+ym+'.xlsx',accXlsx([{nama:'Rekap',rows:[['Komisi Sales '+bulanNama(ym)+' — Net Revenue = Gross Revenue − Discount']].concat([[]]).concat([head]).concat(B),bold:3},{nama:'Per Sales',rows:ring,bold:1}]));}
+function komRekapKartu(){var b=[];for(var i=0;i<4;i++){var d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);b.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'));}
+  return '<div class="mj-kt" data-f="komRekap"><h3>Rekap komisi Sales</h3><p class="mj-m" style="margin-top:0">Format Excel tim (per pengiriman). Komisi dihitung dari Net Revenue = Gross Revenue − Discount.</p><div style="display:flex;flex-wrap:wrap;gap:8px">'+
+    b.map(function(ym,i){return auBtn('Unduh '+bulanNama(ym),'komRekapUnduh(\''+ym+'\')',i===1?'mj-t1':'mj-t2','komRekap_'+ym);}).join('')+'</div></div>';}
+(function(){if(typeof pfUang!=='function')return;var pU=pfUang;pfUang=function(){var h=pU.apply(this,arguments);try{h+=komRekapKartu();}catch(e){}return h;};})();
+
+/* ---------- K2: pembanding ekspedisi ---------- */
+const EKS_TUJUAN=['Jawa-Bali','Luar Jawa-Bali','Bali (pengganti sementara)','Internasional — Australia','Internasional — lainnya'];
+const EKS_LAY=[['pickup','Pickup'],['asuransi','Asuransi'],['d2d','Door to door'],['lacak','Lacak / resi'],['akun','Akun perusahaan']];
+function eksBaris(){return gdBaris('eks');}
+function eksBoleh(){var R=myRoles();return gdPengurus()||R.indexOf('Project Manager')>=0||R.indexOf('Purchasing')>=0;}
+function eksForm(e){e=e||{};var vk=((ST.master||{}).vendors||[]).filter(function(v){return v&&v.tipe==='Pengiriman';}).map(function(v){return v.nama;});
+  return [{k:'nama',label:'Ekspedisi',val:e.nama||'',req:true,ph:vk.length?('mis. '+vk.slice(0,3).join(', ')):'mis. ZIP, DHL, Paxel'},{k:'tujuan',label:'Tujuan',type:'select',opts:EKS_TUJUAN,val:e.tujuan||EKS_TUJUAN[0]},
+    {k:'harga',label:'Harga per kg',type:'money',val:e.harga||''},{k:'min',label:'Minimal (kg)',type:'select',opts:['1','2','3','5','10'],val:String(e.min||'1')},
+    {k:'hari',label:'Lama kirim (hari)',type:'select',opts:['1','2','3','4','5','7','10','14'],val:String(e.hari||'2')}].concat(EKS_LAY.map(function(l){return {k:'l_'+l[0],label:'',type:'checkbox',val:(e.lay||[]).indexOf(l[0])>=0,cbLabel:l[1]};}))
+    .concat([{k:'status',label:'Status',type:'select',opts:[{v:'pakai',l:'Dipakai'},{v:'alt',l:'Alternatif / pembanding'},{v:'jeda',l:'Dijeda sementara'}],val:e.status||'alt'},{k:'cat',label:'Catatan',type:'textarea',val:e.cat||''}]);}
+function eksIsi(e,v){e.nama=String(v.nama||'').trim();e.customer='Ekspedisi · '+e.nama;e.tujuan=v.tujuan;e.harga=+v.harga||0;e.min=+v.min||1;e.hari=+v.hari||0;e.lay=EKS_LAY.filter(function(l){return v['l_'+l[0]];}).map(function(l){return l[0];});
+  e.status=v.status||'alt';e.cat=String(v.cat||'').trim();e.cek={tgl:hariIni(),by:gdAku()};}
+function eksBaru(){if(!eksBoleh()){alert('Pembanding ekspedisi diisi Gudang / PM / Purchasing.');return;}askForm({judul:'Harga ekspedisi',tanpaDraf:true,fields:eksForm(null),ok:function(v){if(!String(v.nama||'').trim()){alert('Isi nama ekspedisi.');return;}var e=gdBaru('eks',{});eksIsi(e,v);gdSimpan(e);}});}
+function eksUbah(id){var e=gdCari(id);if(!e||!eksBoleh())return;askForm({judul:'Ubah · '+e.nama,tanpaDraf:true,fields:eksForm(e),ok:function(v){eksIsi(e,v);gdSimpan(e);}});}
+function eksHapus(id){var e=gdCari(id);if(!e||!eksBoleh())return;if(!confirm('Hapus '+e.nama+' ('+e.tujuan+')?'))return;e.deleted=true;gdSimpan(e);}
+function eksHal(){var L=eksBaris(),boleh=eksBoleh();
+  var grup=EKS_TUJUAN.map(function(t){var G=L.filter(function(e){return e.tujuan===t;}).sort(function(a,b){return (a.status==='jeda')-(b.status==='jeda')||(+a.harga||9e9)-(+b.harga||9e9);});if(!G.length)return '';
+    var akt=G.filter(function(e){return e.status!=='jeda'&&+e.harga>0;}),mur=akt.length?Math.min.apply(null,akt.map(function(e){return +e.harga;})):0,cep=akt.length?Math.min.apply(null,akt.map(function(e){return +e.hari||99;})):0;
+    return '<h3>'+esc(t)+'</h3><div class="au-x"><table class="au-t"><thead><tr><th>Ekspedisi</th><th class="n">Per kg</th><th class="n">Min</th><th class="n">Lama</th><th>Layanan</th><th>Status</th><th>Dicek</th><th></th></tr></thead><tbody>'+
+      G.map(function(e){var st={pakai:['o','dipakai'],alt:['b','pembanding'],jeda:['w','dijeda']}[e.status]||['','-'];
+        return '<tr'+(e.status==='jeda'?' style="opacity:.6"':'')+'><td><b>'+esc(e.nama)+'</b>'+(e.cat?('<div class="mj-m" style="font-size:12.5px">'+esc(e.cat)+'</div>'):'')+'</td><td class="n">'+(e.harga?fmt0(e.harga):'—')+(e.status!=='jeda'&&+e.harga>0&&+e.harga===mur?' <span class="gd-p o">termurah</span>':'')+'</td><td class="n">'+(e.min||1)+' kg</td>'+
+          '<td class="n">'+(e.hari||'—')+' hari'+(e.status!=='jeda'&&+e.harga>0&&(+e.hari||99)===cep?' <span class="gd-p b">tercepat</span>':'')+'</td><td>'+esc((e.lay||[]).map(function(k){return (EKS_LAY.filter(function(l){return l[0]===k;})[0]||[k,k])[1];}).join(', ')||'—')+'</td>'+
+          '<td><span class="gd-p '+st[0]+'">'+st[1]+'</span></td><td>'+esc(tglID((e.cek||{}).tgl))+'</td><td>'+(boleh?('<div class="gd-ak"><button type="button" class="mj-a" onclick="eksUbah('+jsArg(e.id)+')">Ubah</button><button type="button" class="mj-a" onclick="eksHapus('+jsArg(e.id)+')">Hapus</button></div>'):'')+'</td></tr>';}).join('')+'</tbody></table></div>';}).join('');
+  return '<div class="mj-kt"><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><h3 style="margin:0">Pembanding ekspedisi</h3>'+(boleh?auBtn('＋ Harga ekspedisi','eksBaru()','mj-t1','eksBaru'):'')+'</div>'+
+    '<p class="mj-m">Harga, lama kirim, dan layanan tiap ekspedisi per tujuan. Termurah dan tercepat ditandai otomatis; ekspedisi yang dijeda (mis. rute sedang bermasalah) tidak ikut dibandingkan.</p>'+(grup||'<p class="mj-m">Belum ada data. Tambahkan dari hasil cek harga ZIP, DHL, dan ekspedisi lain.</p>')+'</div>';}
+
+/* ---------- B4: penjualan barang stok + data toko online ---------- */
+const JUAL_KANAL=['Shopee','Tokopedia','Instagram','WhatsApp','Offline','Lainnya'];
+function jualBoleh(){var R=myRoles();return gdPengurus()||R.indexOf('Marketing')>=0;}
+function jualBaris(){return gdBaris('jual');}
+function tokoUbah(id){var b=gdCari(id);if(!b||!jualBoleh())return;var t=b.toko||{};
+  askForm({judul:'Data toko · '+b.nama,sub:'Dipakai saat produk dipasang di Shopee / Tokopedia. Stok mengikuti jumlah di gudang.',tanpaDraf:true,lebar:'560px',
+    fields:[{k:'harga',label:'Harga jual toko',type:'money',val:t.harga||''},{k:'judul',label:'Judul produk',val:t.judul||b.nama},{k:'desk',label:'Deskripsi',type:'textarea',val:t.desk||'',tinggi:110},
+      {k:'sku',label:'SKU',val:t.sku||b.kode||''},{k:'shopee',label:'',type:'checkbox',val:!!t.shopee,cbLabel:'Tampil di Shopee'},{k:'tokped',label:'',type:'checkbox',val:!!t.tokped,cbLabel:'Tampil di Tokopedia'}],
+    ok:function(v){b.toko={harga:+v.harga||0,judul:String(v.judul||'').trim(),desk:String(v.desk||'').trim(),sku:String(v.sku||'').trim(),shopee:!!v.shopee,tokped:!!v.tokped};gdSimpan(b);}});}
+function tokoUnduh(){var B=gdBrg().filter(function(b){var t=b.toko||{};return t.shopee||t.tokped;});if(!B.length){alert('Belum ada barang yang ditandai tampil di Shopee / Tokopedia.');return;}
+  var rows=[['SKU','Judul produk','Deskripsi','Harga','Stok','Shopee','Tokopedia','Jenis','Kode gudang']].concat(B.map(function(b){var t=b.toko||{};return [t.sku||b.kode,t.judul||b.nama,t.desk||'',+t.harga||0,+b.qty||0,t.shopee?'ya':'',t.tokped?'ya':'',b.jenis||'',b.kode||''];}));
+  accUnduh('Data_toko_online_'+hariIni()+'.xlsx',accXlsx([{nama:'Produk',rows:rows,bold:1}]));}
+function jualBaru(bid){if(!jualBoleh()){alert('Penjualan dicatat Gudang / Marketing.');return;}var B=gdBrg().filter(function(b){return +b.qty>0;});if(!B.length){alert('Tidak ada barang berstok.');return;}
+  var opsi=B.map(function(b){return {v:b.id,l:b.nama+' (stok '+(+b.qty||0)+')'};});
+  askForm({judul:'Catat penjualan',sub:'Stok gudang otomatis berkurang.',tanpaDraf:true,fields:[{k:'kanal',label:'Kanal',type:'select',opts:JUAL_KANAL,val:'Shopee'},{k:'no',label:'No. pesanan (opsional)',val:''},{k:'pembeli',label:'Pembeli (opsional)',val:''},
+      {k:'b',label:'Barang',type:'select',opts:opsi,val:bid||opsi[0].v},{k:'qty',label:'Jumlah',type:'number',val:1,req:true},{k:'harga',label:'Harga per barang (kosongkan = harga toko)',type:'money',val:''},{k:'tgl',label:'Tanggal',type:'date',val:hariIni()}],
+    ok:function(v){var b=gdCari(v.b);if(!b)return;var q=Math.max(1,Math.round(+v.qty||1));if(q>(+b.qty||0)){alert('Stok '+b.nama+' tinggal '+(+b.qty||0)+'.');return;}var h=+v.harga||+((b.toko||{}).harga)||0;
+      var j=gdBaru('jual',{tgl:/^\d{4}-\d\d-\d\d$/.test(String(v.tgl||''))?v.tgl:hariIni(),kanal:v.kanal,no:String(v.no||'').trim(),pembeli:String(v.pembeli||'').trim(),brg:b.id,nama:b.nama,qty:q,harga:h,total:h*q,customer:'Penjualan · '+b.nama,by:gdAku()});
+      b.qty=(+b.qty||0)-q;gdLog(b,-q,'terjual '+v.kanal+(j.no?(' '+j.no):''));b._m=Date.now();gdSimpan(j);}});}
+function jualBatal(id){var j=gdCari(id);if(!j||j.batal||!jualBoleh())return;if(!confirm('Batalkan penjualan ini? Stoknya dikembalikan.'))return;var b=gdCari(j.brg);if(b){b.qty=(+b.qty||0)+(+j.qty||0);gdLog(b,+j.qty||0,'penjualan dibatalkan');b._m=Date.now();}
+  j.batal={tgl:hariIni(),by:gdAku()};j.done=true;gdSimpan(j);}
+function jualHal(){var boleh=jualBoleh(),ym=ST._jualB||hariIni().slice(0,7),J=jualBaris().filter(function(j){return String(j.tgl).slice(0,7)===ym;}).sort(function(a,b){return String(b.tgl).localeCompare(String(a.tgl));});
+  var sah=J.filter(function(j){return !j.batal;}),tot=sah.reduce(function(s,j){return s+(+j.total||0);},0),per={};sah.forEach(function(j){per[j.kanal]=(per[j.kanal]||0)+(+j.total||0);});
+  var bl=[];for(var i=0;i<4;i++){var d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);bl.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'));}
+  var T=gdBrg().filter(function(b){return GD_PINJAM_JENIS.indexOf(b.jenis)>=0||b.jenis==='Stok produk lama'||(b.toko&&(b.toko.shopee||b.toko.tokped));});
+  return '<div class="mj-kt"><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><h3 style="margin:0">Penjualan barang stok</h3>'+(boleh?auBtn('＋ Catat penjualan','jualBaru()','mj-t1','jualBaru'):'')+'</div>'+
+    '<div class="au-nv" style="margin-top:10px" role="group" aria-label="Bulan">'+bl.map(function(b){return '<button type="button"'+(b===ym?' aria-current="page"':'')+' onclick="ST._jualB=\''+b+'\';render()">'+esc(bulanNama(b))+'</button>';}).join('')+'</div>'+
+    '<div class="au-ks"><div><span>Penjualan '+esc(bulanNama(ym))+'</span><b>'+fmt0(tot)+'</b><small>'+sah.length+' transaksi</small></div>'+Object.keys(per).map(function(k){return '<div><span>'+esc(k)+'</span><b>'+fmt0(per[k])+'</b></div>';}).join('')+'</div>'+
+    (J.length?('<div class="au-x" style="margin-top:10px"><table class="au-t"><thead><tr><th>Tanggal</th><th>Kanal</th><th>Barang</th><th class="n">Qty</th><th class="n">Total</th><th>No. pesanan</th><th></th></tr></thead><tbody>'+J.map(function(j){
+      return '<tr'+(j.batal?' style="opacity:.55;text-decoration:line-through"':'')+'><td>'+esc(tglID(j.tgl))+'</td><td>'+esc(j.kanal)+'</td><td>'+esc(j.nama)+(j.pembeli?('<div class="mj-m" style="font-size:12.5px">'+esc(j.pembeli)+'</div>'):'')+'</td><td class="n">'+(+j.qty||0)+'</td><td class="n">'+fmt0(j.total)+'</td><td>'+esc(j.no||'—')+'</td><td>'+(boleh&&!j.batal?('<button type="button" class="mj-a" onclick="jualBatal('+jsArg(j.id)+')">Batalkan</button>'):'')+'</td></tr>';}).join('')+'</tbody></table></div>'):'<p class="mj-m">Belum ada penjualan bulan ini.</p>')+'</div>'+
+    '<div class="mj-kt"><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><h3 style="margin:0">Data toko online</h3>'+auBtn('Unduh data produk (Excel)','tokoUnduh()','mj-t2','tokoUnduh')+'</div>'+
+    '<p class="mj-m">Harga jual, judul, dan deskripsi per barang untuk Shopee / Tokopedia. Stok mengikuti jumlah di gudang.</p>'+
+    (T.length?('<div class="au-x"><table class="au-t"><thead><tr><th>Barang</th><th class="n">Stok</th><th class="n">Harga toko</th><th>Tampil</th><th></th></tr></thead><tbody>'+T.map(function(b){var t=b.toko||{};
+      return '<tr><td><b>'+esc(t.judul||b.nama)+'</b><div class="mj-m" style="font-size:12.5px">'+esc(b.kode||'')+' · '+esc(b.jenis||'')+'</div></td><td class="n">'+(+b.qty||0)+'</td><td class="n">'+(t.harga?fmt0(t.harga):'—')+'</td><td>'+esc([t.shopee?'Shopee':'',t.tokped?'Tokopedia':''].filter(Boolean).join(', ')||'—')+'</td><td>'+(boleh?('<div class="gd-ak"><button type="button" class="mj-a" onclick="tokoUbah('+jsArg(b.id)+')">Data toko</button><button type="button" class="mj-a" onclick="jualBaru('+jsArg(b.id)+')">Jual</button></div>'):'')+'</td></tr>';}).join('')+'</tbody></table></div>'):'<p class="mj-m">Belum ada barang stok. Isi lewat Stok & pinjam → Barang atau stock opname.</p>')+'</div>';}
+
+/* ---------- sambungan ---------- */
+(function(){
+  if(typeof gdNavL==='function'){var gN=gdNavL;gdNavL=function(){var L=gN.apply(this,arguments),R=myRoles(),hd=ST.user==='Holding'||R.indexOf('Holding')>=0;
+    if(gdPengurus()||R.indexOf('Purchasing')>=0||hd)L.push(['beli','Purchasing list']);if(eksBoleh()||hd)L.push(['eks','Ekspedisi']);if(jualBoleh()||hd)L.push(['jual','Penjualan & toko']);return L;};}
+  if(typeof renderPF==='function'){var rP=renderPF;renderPF=function(m){rP(m);try{if(ST._mj||(ST._mjP||'kerja')!=='kerja')return;var md=pfMode();if(md!=='pf'&&md!=='hd')return;var w=m.querySelector('.mj-w');if(!w)return;var h=jtKartu();if(!h)return;var p=w.querySelector(':scope > p.mj-m');if(p)p.insertAdjacentHTML('afterend',h);else w.insertAdjacentHTML('afterbegin',h);}catch(e){}
+    try{jtBarisPastikan();var R=myRoles();if(ST.user==='Holding'||R.indexOf('Finance')>=0||R.indexOf('Holding')>=0)dcHarian('jt',jtPesan());if(ST.user==='Holding'||gdPengurus()||R.indexOf('Purchasing')>=0)dcHarian('beli',beliPesan());}catch(e){}};}
+  if(typeof gdPushTugas==='function'){var gP=gdPushTugas;gdPushTugas=function(){var L=gP.apply(this,arguments);if(parseFloat(ST._rilis||'0')<4.9)return L;var r=gdCari('gdjt-finance');if(!r)return L;var D=jtData(),lewat=D.piutang.concat(D.utang,D.beli).filter(function(x){return x.h<=0;}).length;
+    L=L.filter(function(x){return x.id!=='gdjt-finance';});L.push({id:r.id,ph:0,m:Math.max(+r._m||0,Date.parse(hariIni())),s:hariIni(),T:D.n?[{r:'Finance',x:[],n:D.n,i:D.n+' tagihan jatuh tempo ≤ 3 hari'+(lewat?(', '+lewat+' hari ini / lewat'):'')}]:[]});return L;};}
+})();
+/* baris tetap untuk notifikasi jatuh tempo ke Finance (server butuh barisnya ada); dibuat sekali oleh Finance / Holding */
+function jtBarisPastikan(){try{var R=myRoles();if(!(ST.user==='Holding'||R.indexOf('Finance')>=0||R.indexOf('Holding')>=0))return;if(gdCari('gdjt-finance'))return;
+  gdSemua().push({id:'gdjt-finance',unit:'GD',tipe:'jt',customer:'Jatuh tempo',phase:0,_m:Date.now()});gdSimpanLokal();setTimeout(function(){try{save();}catch(e){}},0);}catch(e){}}
+try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Purchasing list':'Purchasing list','Ekspedisi':'Couriers','Penjualan & toko':'Sales & shop','Purchasing list hari ini':"Today's purchasing list",'Kirim ke Discord sekarang':'Send to Discord now',
+  'Barang di bawah minimum':'Items below minimum','PO vendor belum terbit':'Vendor POs not issued','Pembelian belum di-PO':'Purchases without PO','Rekap komisi Sales':'Sales commission recap','Pembanding ekspedisi':'Courier comparison','＋ Harga ekspedisi':'＋ Courier price',
+  'Penjualan barang stok':'Stock item sales','＋ Catat penjualan':'＋ Record a sale','Data toko online':'Online shop data','Unduh data produk (Excel)':'Download product data (Excel)','Data toko':'Shop data','Jual':'Sell','Tagihan ke client':'Client invoices','Bayar ke vendor':'Vendor payments','Pembelian disetujui, belum dibayar':'Approved purchases, unpaid'});}catch(e){}
 </script>
 <script>
 /* ================= APP ROVE — app kecil di HP, terpisah dari HUB (18 Des 2026) =================
