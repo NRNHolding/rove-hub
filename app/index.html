@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261228-110348';
+const VERSI='20261228-132620';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -7430,7 +7430,7 @@ function konTipeLain(v){return !!v&&KON_TIPE.indexOf(v)<0;}
 function konOutTotal(o){return KON_OUT.reduce(function(s,x){return s+(+((o||{})[x[0]])||0);},0);}
 function konOutTeks(o){var t=KON_OUT.filter(function(x){return +((o||{})[x[0]])>0;}).map(function(x){return (+o[x[0]])+' '+x[0];});return t.length?t.join(' · '):'—';}
 function konStKelas(s){return ({'Rencana':'rencana','Produksi':'produksi','Siap tayang':'siap','Terbit':'terbit','Batal':'batal'})[s]||'rencana';}
-function konAgencySaran(out){var s={};KON_AGENCY.forEach(function(a){if(a[2].some(function(x){return +((out||{})[x])>0;}))s[a[0]]=1;});return s;}
+function konAgencySaran(out){var s={};konAgencyL().forEach(function(a){if(a[2].some(function(x){return +((out||{})[x])>0;}))s[a[0]]=1;});return s;}
 function konUploadTeks(k){return k.upload==='Agency'?('Agency'+(k.agency?(' ('+k.agency+')'):'')):'Jessica (Creative)';}
 /* ---------- pengingat produksi: H-2 & H-1 ke Marketing ---------- */
 function konProdAktif(k){return !!k&&(k.status==='Rencana'||k.status==='Produksi')&&!!k.prod;}
@@ -7519,7 +7519,7 @@ function konFormHTML(){
   var F=ST._konForm;if(!F)return '';
   var saran=konAgencySaran(F.out),tot=konOutTotal(F.out),salah=(F.prod&&F.tgl&&F.prod>F.tgl);
   var opt=function(L,cur){return L.map(function(x){return '<option '+(cur===x?'selected':'')+'>'+esc(x)+'</option>';}).join('')+'<option value="'+KON_LAIN+'" '+(cur===KON_LAIN?'selected':'')+'>Lainnya — isi sendiri</option>';};
-  var agencyOpsi=KON_AGENCY.map(function(a,i){return '<label class="'+(F.agency===a[0]?'on':'')+'"><input type="radio" name="konFAgency" id="konFAg'+i+'" value="'+esc(a[0])+'" '+(F.agency===a[0]?'checked':'')+' onchange="konF(\'agency\',this.value,\'konFAg'+i+'\')"><span>'+esc(a[0])+(saran[a[0]]?' <span class="kon-saran">disarankan</span>':'')+'<small>'+esc(a[1])+'</small></span></label>';}).join('')+
+  var agencyOpsi=konAgencyL().map(function(a,i){return '<label class="'+(F.agency===a[0]?'on':'')+'"><input type="radio" name="konFAgency" id="konFAg'+i+'" value="'+esc(a[0])+'" '+(F.agency===a[0]?'checked':'')+' onchange="konF(\'agency\',this.value,\'konFAg'+i+'\')"><span>'+esc(a[0])+(saran[a[0]]?' <span class="kon-saran">disarankan</span>':'')+'<small>'+esc(a[1])+'</small></span></label>';}).join('')+
     '<label class="'+(!F.agency?'on':'')+'"><input type="radio" name="konFAgency" id="konFAgX" value="" '+(!F.agency?'checked':'')+' onchange="konF(\'agency\',\'\',\'konFAgX\')"><span>Tanpa agency<small>dikerjakan Jessica / tim sendiri</small></span></label>';
   return '<div class="rcard" id="konFormCard" data-f="konForm">'+
     '<h3 style="display:flex;align-items:center;gap:9px;flex-wrap:wrap">＋ Konten baru <span class="kon-kecil" style="font-weight:700">masuk ke kalender konten · PIC selalu Marketing</span></h3>'+
@@ -7635,7 +7635,7 @@ function konDetailHTML(k){
             '<input class="pin n" type="number" min="1" inputmode="numeric" value="'+(n||'')+'" '+(n?'':'disabled')+' onchange="konOutSet('+id+',\''+x[0]+'\',this.value)"><span class="satuan">file</span></label>';}).join('')+'</div>'+
         '<div class="kon-hint">Total '+konOutTotal(k.out)+' file</div></div>'+
       '<div class="kfld"><div class="nlbl">Agency</div><select class="pin" onchange="konSet('+id+',\'agency\',this.value)"><option value="">Tanpa agency — dikerjakan sendiri</option>'+
-          KON_AGENCY.map(function(a){return '<option value="'+esc(a[0])+'" '+(k.agency===a[0]?'selected':'')+'>'+esc(a[0])+' — '+esc(a[1])+'</option>';}).join('')+'</select>'+
+          konAgencyL().map(function(a){return '<option value="'+esc(a[0])+'" '+(k.agency===a[0]?'selected':'')+'>'+esc(a[0])+' — '+esc(a[1])+'</option>';}).join('')+'</select>'+
         '<div class="nlbl" style="margin-top:10px">Yang mengunggah</div><select class="pin" onchange="konSet('+id+',\'upload\',this.value)">'+
           '<option value="Jessica" '+(k.upload!=='Agency'?'selected':'')+'>Jessica (Creative)</option><option value="Agency" '+(k.upload==='Agency'?'selected':'')+'>Agency'+(k.agency?(' — '+esc(k.agency)):'')+'</option></select>'+
         '<div class="kon-hint">Ikut agency yang dipilih — masih bisa diganti.</div></div>'+
@@ -34303,6 +34303,182 @@ function rjKartu(lengkap){var D=rjData();if(!D.tunggu.length&&!D.selesai.length)
 })();
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Lama pricing Radja':'Radja pricing time','Menunggu harga':'Awaiting prices','Rata-rata dijawab':'Average reply','Paling lama dijawab':'Longest reply','lewat batas':'over limit',
   'Isi janji selesai dari tiap vendor yang sudah menerima PO':'Fill in the promised finish date from each vendor that has received a PO'});}catch(e){}
+
+/* ================= AGENCY (patch328, 28 Des 2026) =================
+   User: agenda marketing toko online "ada hubungannya dengan agency … akan ada master baru juga" → agency = Vendor tipe Agency
+   (Tenshi Studio, Akronim, bisa bertambah); bayar per pekerjaan, retainer bulanan, atau dua-duanya; kuota per layanan yang dicentang;
+   tanggal tagih, kontrak mulai & lama dari pilihan. Pekerjaan agency = baris ST.gd tipe 'ag' (pola patch325). Biaya lewat Pembelian
+   (ST.buy) yang sudah ada: persetujuan Direktur → invoice → verifikasi → bayar Finance → AIS. Retainer jadi pengajuan tiap bulan. */
+const AG_LAY=[['foto','Foto',['foto jadi','sesi foto'],[10,20,30,50,100]],['video','Video',['video','reels','sesi video'],[1,2,4,8]],
+  ['grafis','Grafis / desain',['desain','set desain'],[2,4,6,10]],['caption','Caption / copywriting',['caption','artikel'],[10,20,30,50]],['toko','Kelola toko online',['bulan kelola'],[1]]];
+const AG_BAYAR=[['kerja','Per pekerjaan'],['retainer','Retainer bulanan'],['dua','Dua-duanya']];
+const AG_TAGIH=[['1','Tanggal 1'],['5','Tanggal 5'],['10','Tanggal 10'],['15','Tanggal 15'],['25','Tanggal 25'],['akhir','Akhir bulan']];
+const AG_LAMA=[['0','Tanpa batas'],['3','3 bulan'],['6','6 bulan'],['12','12 bulan']];
+const AG_ST=[['brief','Brief dikirim'],['kerja','Dikerjakan'],['review','Review / revisi'],['selesai','Selesai']];
+try{if(VEN_LUAR_ORDER.indexOf('Agency')<0)VEN_LUAR_ORDER.push('Agency');}catch(e){}
+(function(){if(typeof tipeVendorList!=='function')return;var tV=tipeVendorList;tipeVendorList=function(){var L=tV.apply(this,arguments);if(!L.some(function(x){return (x.kode||x.v)==='Agency';}))L.push({v:'Agency',kode:'Agency'});return L;};})();
+function agLayNama(k){var x=AG_LAY.filter(function(a){return a[0]===k;})[0];return x?x[1]:k;}
+function agVendors(){return ((ST.master||{}).vendors||[]).filter(function(v){return v&&v.tipe==='Agency'&&!v._del;});}
+function agAktif(){return agVendors().filter(vendorAktif);}
+function agCari(nama){nama=String(nama||'').trim().toLowerCase();return agVendors().filter(function(v){return String(v.nama||'').trim().toLowerCase()===nama;})[0]||null;}
+function agInfo(v){var a=(v&&v.ag)||{};return {lay:Array.isArray(a.lay)?a.lay:[],bayar:a.bayar||'kerja',ret:+a.ret||0,kuota:a.kuota||{},tagih:a.tagih||'1',mulai:a.mulai||'',lama:String(a.lama==null?'0':a.lama)};}
+function agRetainer(v){var a=agInfo(v);return a.bayar!=='kerja'&&a.ret>0;}
+function agBulan(t){return String(t||hariIni()).slice(0,7);}
+function agBulanNama(b){var m=/^(\d{4})-(\d\d)$/.exec(String(b||''));if(!m)return b||'';return ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][+m[2]-1]+' '+m[1];}
+function agBulanGeser(b,n){var m=/^(\d{4})-(\d\d)$/.exec(String(b||''));if(!m)return '';var x=(+m[1])*12+(+m[2]-1)+n;return Math.floor(x/12)+'-'+String(x%12+1).padStart(2,'0');}
+function agSelesaiKontrak(v){var a=agInfo(v);if(!a.mulai||a.lama==='0')return '';return agBulanGeser(a.mulai,+a.lama-1);}
+function agKontrakAktif(v,b){var a=agInfo(v);b=b||agBulan();if(a.mulai&&b<a.mulai)return false;var s=agSelesaiKontrak(v);return !s||b<=s;}
+function agBolehAtur(){var R=myRoles();return ST.user==='Holding'||R.indexOf('Holding')>=0||R.indexOf('Marketing')>=0||R.indexOf('Finance')>=0;}
+function agBolehKerja(){var R=myRoles();return ST.user==='Holding'||['Holding','Marketing','Creative'].some(function(r){return R.indexOf(r)>=0;});}
+function agRingkas(v){var a=agInfo(v),t=[];if(a.lay.length)t.push(a.lay.map(agLayNama).join(', '));t.push((AG_BAYAR.filter(function(x){return x[0]===a.bayar;})[0]||[])[1]||'');
+  if(a.bayar!=='kerja'&&a.ret)t.push(fmt0(a.ret)+'/bulan');var k=a.lay.filter(function(l){return a.kuota[l]&&+a.kuota[l].n>0;}).map(function(l){return a.kuota[l].n+' '+a.kuota[l].sat;});if(a.bayar!=='kerja'&&k.length)t.push('kuota '+k.join(' + '));
+  var s=agSelesaiKontrak(v);if(s)t.push('kontrak s.d. '+agBulanNama(s));return t.filter(Boolean).join(' · ');}
+/* atur agency di Master Vendor: semua pilihan, hanya nominal retainer yang diketik */
+function agAtur(i){var r=(ST.master.vendors||[])[i];if(!r)return;if(!agBolehAtur()){alert('Agency diatur Marketing, Finance, atau Holding.');return;}var a=agInfo(r),bln=[];for(var n=-1;n<=12;n++)bln.push(agBulanGeser(agBulan(),n));if(a.mulai&&bln.indexOf(a.mulai)<0)bln.unshift(a.mulai);
+  var pakaiRet=function(v){return v.bayar!=='kerja';},F=[];
+  AG_LAY.forEach(function(L){F.push({k:'l_'+L[0],label:'',type:'checkbox',val:a.lay.indexOf(L[0])>=0,cbLabel:L[1]});});
+  F.push({k:'bayar',label:'Cara bayar',type:'select',opts:AG_BAYAR.map(function(x){return {v:x[0],l:x[1]};}),val:a.bayar});
+  F.push({k:'ret',label:'Retainer per bulan',type:'money',val:a.ret||'',jika:pakaiRet,hint:'biaya langganan tetap tiap bulan ke agency, sesuai kontrak / penawaran mereka'});
+  AG_LAY.forEach(function(L){var q=a.kuota[L[0]]||{};var on=function(v){return pakaiRet(v)&&!!v['l_'+L[0]];};
+    F.push({k:'q_'+L[0],label:'Kuota '+L[1]+' per bulan',type:'select',opts:[{v:'0',l:'Tanpa kuota'}].concat(L[3].map(function(x){return {v:String(x),l:String(x)};})),val:String(q.n||0),jika:on});
+    F.push({k:'s_'+L[0],label:'Satuan '+L[1],type:'select',opts:L[2],val:q.sat||L[2][0],jika:on});});
+  F.push({k:'tagih',label:'Retainer ditagih tiap',type:'select',opts:AG_TAGIH.map(function(x){return {v:x[0],l:x[1]};}),val:a.tagih,jika:pakaiRet});
+  F.push({k:'mulai',label:'Kontrak mulai',type:'select',opts:[{v:'',l:'—'}].concat(bln.map(function(b){return {v:b,l:agBulanNama(b)};})),val:a.mulai});
+  F.push({k:'lama',label:'Lama kontrak',type:'select',opts:AG_LAMA.map(function(x){return {v:x[0],l:x[1]};}),val:a.lama});
+  askForm({judul:'Agency · '+(r.nama||''),sub:'Kontak, rekening, dan termin tetap di ✎ detail vendor.',tanpaDraf:true,fields:F,ok:function(v){
+    var lay=AG_LAY.filter(function(L){return v['l_'+L[0]];}).map(function(L){return L[0];});if(!lay.length){alert('Centang minimal satu layanan.');return;}
+    var ret=v.bayar!=='kerja';if(ret&&!(+v.ret>0)){alert('Isi nominal retainer per bulan, atau pilih Per pekerjaan.');return;}
+    var kuota={};if(ret)lay.forEach(function(l){var n=+v['q_'+l]||0;if(n>0)kuota[l]={n:n,sat:v['s_'+l]};});
+    r.ag={lay:lay,bayar:v.bayar,ret:ret?(+v.ret||0):0,kuota:kuota,tagih:ret?v.tagih:'',mulai:v.mulai||'',lama:+v.lama||0};stampRow(r);saveMaster();render();}});}
+(function(){if(typeof venKerjaTeks!=='function')return;var vK=venKerjaTeks;venKerjaTeks=function(i,r){var h=vK.apply(this,arguments);if(r&&r.tipe==='Agency'){var a=agInfo(r),t=!r.ag?'atur agency':({kerja:'Per pekerjaan',retainer:'Retainer',dua:'Retainer + per pekerjaan'}[a.bayar]||'atur agency');h+='<div class="vr-sub" style="white-space:normal;overflow:visible;max-width:150px"><a data-f="agAtur" onclick="agAtur('+i+')" title="'+esc(agRingkas(r)||'layanan, cara bayar, kuota, kontrak')+'">'+esc(t)+' ✎</a></div>';}return h;};})();
+/* Planner Konten membaca daftar agency dari Master Vendor (dulu tertulis di kode) */
+function konAgencyL(){var L=agAktif().map(function(v){var a=agInfo(v),o=a.lay.filter(function(x){return x==='foto'||x==='video'||x==='grafis';});return [v.nama,a.lay.map(agLayNama).join(' & ').toLowerCase()||'agency',o];});return L.length?L:KON_AGENCY;}
+/* sekali pakai (hapus setelah dipakai): Tenshi Studio & Akronim yang dulu tertulis di kode jadi Vendor tipe Agency */
+function agPasangAwal(){if(ST.user!=='Holding'&&myRoles().indexOf('Holding')<0)return;if(!Array.isArray(ST.master.vendors))ST.master.vendors=[];var n=0;
+  KON_AGENCY.forEach(function(k){var lay=k[2].slice(),x=ST.master.vendors.find(function(v){return String(v.nama||'').trim().toLowerCase()===k[0].toLowerCase();});
+    if(x){if(x.tipe!=='Agency'){x.tipe='Agency';delete x.kerja;if(!x.ag)x.ag={lay:lay,bayar:'kerja'};stampRow(x);n++;}return;}
+    ST.master.vendors.push(stampRow({nama:k[0],tipe:'Agency',aktif:true,cogs:'None',ag:{lay:lay,bayar:'kerja'}}));n++;});
+  saveMaster();render();kilat('✓ '+n+' agency dipasang. Atur cara bayar & kuotanya di Master data → Vendor → Agency.','',8000);}
+
+/* ---------- pekerjaan agency ---------- */
+function agKerja(){return gdBaris('ag');}
+function agPakaiKuota(nama,lay,b){return agKerja().filter(function(j){return j.agency===nama&&j.lay===lay&&j.st!=='batal'&&(j.biaya||{}).mode==='kuota'&&agBulan(j.tglBrief)===b;}).reduce(function(s,j){return s+(+j.jml||1);},0);}
+function agSisaKuota(v,lay,b){var a=agInfo(v),q=a.kuota[lay];if(!agRetainer(v)||!q||!(+q.n>0)||!agKontrakAktif(v,b))return null;return {n:+q.n,sat:q.sat,pakai:agPakaiKuota(v.nama,lay,b||agBulan())};}
+function agTarifTerakhir(nama,lay){var J=agKerja().filter(function(j){return j.agency===nama&&j.lay===lay&&(j.biaya||{}).mode==='tagihan'&&+(j.biaya||{}).nilai>0;}).sort(function(a,b){return String(b.tglBrief).localeCompare(String(a.tglBrief));});return J.length?+J[0].biaya.nilai:0;}
+function agBrief(id){if(!agBolehKerja()){alert('Brief ke agency dibuat Marketing / Creative.');return;}var A=agAktif();if(!A.length){alert('Belum ada agency di Master data → Vendor (tipe Agency).');return;}
+  var j=id?gdCari(id):null,lay=[];AG_LAY.forEach(function(L){lay.push({v:L[0],l:L[1]});});
+  var opsA=A.map(function(v){return {v:v.nama,l:v.nama+' — '+(agInfo(v).lay.map(agLayNama).join(', ')||'agency')};});
+  var kuotaTeks=function(v){var x=agCari(v.agency);if(!x)return '';var s=agSisaKuota(x,v.lay,agBulan());return s?(s.pakai+' dari '+s.n+' '+s.sat+' terpakai bulan ini'):'';};
+  askForm({judul:j?'Ubah brief':'Brief ke agency',sub:'Agency mengerjakan, Jessica mereview, biayanya lewat Pembelian.',tanpaDraf:true,lebar:'560px',
+    fields:[{k:'judul',label:'Pekerjaan',val:j?j.judul:'',req:true,ph:'mis. Foto produk per warna, semua POV'},{k:'agency',label:'Agency',type:'select',opts:opsA,val:j?j.agency:opsA[0].v},
+      {k:'lay',label:'Layanan',type:'select',opts:lay,val:j?j.lay:(agInfo(A[0]).lay[0]||'foto')},{k:'agenda',label:'Agenda (opsional)',val:j?(j.agenda||''):'',ph:'mis. Persiapan toko online'},
+      {k:'brief',label:'Brief',type:'textarea',val:j?(j.brief||''):'',tinggi:110},{k:'minta',label:'Hasil yang diminta (satu baris satu)',type:'textarea',val:j?((j.minta||[]).map(function(m){return m.t;}).join('\n')):''},
+      {k:'deadline',label:'Deadline',type:'date',val:j?(j.deadline||''):''},
+      {k:'jml',label:'Jumlah (untuk kuota retainer)',type:'number',val:j?(+j.jml||1):1,jika:function(v){var x=agCari(v.agency);return !!(x&&agSisaKuota(x,v.lay,agBulan()));},hint:'dihitung dalam satuan kuota agency'},
+      {k:'mode',label:'Biaya',type:'select',opts:[{v:'kuota',l:'Masuk kuota retainer'},{v:'tagihan',l:'Ditagih per pekerjaan'}],val:j?((j.biaya||{}).mode||'tagihan'):'kuota',jika:function(v){var x=agCari(v.agency);return !!(x&&agSisaKuota(x,v.lay,agBulan()));}},
+      {k:'nilai',label:'Biaya pekerjaan ini',type:'money',val:j?((j.biaya||{}).nilai||''):'',jika:function(v){var x=agCari(v.agency);return !(x&&agSisaKuota(x,v.lay,agBulan())&&v.mode==='kuota');}}],
+    pratinjau:function(v){var t=kuotaTeks(v),x=agCari(v.agency),tr=x?agTarifTerakhir(x.nama,v.lay):0;return '<div style="font-size:11px;color:var(--muted);margin-top:4px">'+(t?esc(t)+'. ':'')+(tr?('Tarif terakhir '+fmt0(tr)+'.'):'')+'</div>';},
+    ok:function(v){if(!String(v.judul||'').trim()){alert('Tulis pekerjaannya.');return;}var x=agCari(v.agency),s=x?agSisaKuota(x,v.lay,agBulan()):null,mode=s&&v.mode==='kuota'?'kuota':'tagihan';
+      if(mode==='kuota'&&s.pakai+(+v.jml||1)>s.n&&!confirm('Kuota '+agLayNama(v.lay)+' bulan ini tinggal '+Math.max(0,s.n-s.pakai)+' '+s.sat+'. Tetap masukkan ke kuota?'))return;
+      var minta=String(v.minta||'').split(/\n/).map(function(t){return t.trim();}).filter(Boolean),lama=j?(j.minta||[]):[];
+      var isi={judul:String(v.judul).trim(),customer:'Agency · '+String(v.judul).trim(),agency:v.agency,lay:v.lay,agenda:String(v.agenda||'').trim(),brief:String(v.brief||'').trim(),
+        minta:minta.map(function(t){var o=lama.filter(function(m){return m.t===t;})[0];return {t:t,ok:!!(o&&o.ok)};}),deadline:/^\d{4}-\d\d-\d\d$/.test(String(v.deadline||''))?v.deadline:'',jml:mode==='kuota'?Math.max(1,+v.jml||1):0,
+        biaya:Object.assign({},(j&&j.biaya)||{},{mode:mode,nilai:mode==='tagihan'?(+v.nilai||0):0})};
+      if(j){Object.assign(j,isi);agLog(j,'brief diubah');gdSimpan(j);return;}
+      var b=gdBaru('ag',Object.assign(isi,{st:'brief',pic:gdAku(),tglBrief:hariIni(),hasil:[],revisi:0,log:[]}));agLog(b,'brief dikirim ke '+v.agency);gdSimpan(b);ST._agP=b.id;render();}});}
+function agLog(j,t){if(!Array.isArray(j.log))j.log=[];j.log.push({t:Date.now(),tgl:hariIni(),by:gdAku(),x:String(t).slice(0,200)});}
+function agKonfirm(id){var j=gdCari(id);if(!j||j.st!=='brief')return;askForm({judul:'Agency konfirmasi',sub:j.judul,tanpaDraf:true,fields:[{k:'cat',label:'Catatan (mis. jadwal sesi)',val:''}],
+  ok:function(v){j.st='kerja';j.konf={tgl:hariIni(),by:gdAku(),cat:String(v.cat||'').trim()};agLog(j,'dikonfirmasi agency'+(v.cat?(': '+v.cat):''));gdSimpan(j);}});}
+function agHasil(id){var j=gdCari(id);if(!j||(j.st!=='kerja'&&j.st!=='brief'))return;askForm({judul:'Hasil masuk',sub:j.judul,tanpaDraf:true,fields:[{k:'link',label:'Tautan hasil (Shared Drive / Drive agency)',val:'',req:true},{k:'cat',label:'Catatan',val:''}],
+  ok:function(v){var l=String(v.link||'').trim();if(!/^https?:\/\//.test(l)){alert('Tempel tautan yang diawali https://');return;}if(!Array.isArray(j.hasil))j.hasil=[];j.hasil.push({tgl:hariIni(),link:l,cat:String(v.cat||'').trim(),by:gdAku()});j.st='review';agLog(j,'hasil masuk');gdSimpan(j);}});}
+function agRevisi(id){var j=gdCari(id);if(!j||j.st!=='review')return;askForm({judul:'Minta revisi',sub:j.judul,tanpaDraf:true,fields:[{k:'x',label:'Yang perlu diperbaiki',type:'textarea',val:'',req:true}],
+  ok:function(v){var x=String(v.x||'').trim();if(!x)return;j.revisi=(+j.revisi||0)+1;j.st='kerja';agLog(j,'revisi ke-'+j.revisi+': '+x);gdSimpan(j);}});}
+function agMintaCentang(id,i){var j=gdCari(id);if(!j||!j.minta||!j.minta[i])return;j.minta[i].ok=!j.minta[i].ok;gdSimpan(j);}
+function agSetuju(id){var j=gdCari(id);if(!j||j.st!=='review')return;if(!agBolehKerja()){alert('Hasil disetujui Marketing / Creative.');return;}
+  if((j.minta||[]).some(function(m){return !m.ok;})&&!confirm('Masih ada hasil yang belum dicentang. Tetap setujui?'))return;
+  j.st='selesai';j.done=true;j.setuju={tgl:hariIni(),by:gdAku()};agLog(j,'hasil disetujui');var b=null;if((j.biaya||{}).mode==='tagihan'&&+j.biaya.nilai>0)b=agBuatBeli(j);gdSimpan(j);
+  if(b)kilat('✓ Disetujui. Pengajuan pembayaran '+fmt0(j.biaya.nilai)+' masuk Pembelian, menunggu persetujuan Direktur.','',8000);}
+function agBatal(id){var j=gdCari(id);if(!j||j.st==='selesai')return;if(!confirm('Batalkan pekerjaan "'+j.judul+'"?'))return;j.st='batal';j.done=true;agLog(j,'dibatalkan');gdSimpan(j);}
+/* biaya → Pembelian (alur yang sudah ada); langkah barang (PO, terima, QC) ditandai otomatis karena ini jasa */
+function agAkun(lay){return (lay==='foto'||lay==='video')?'Photo/Video Shoot Expense':'Management Expense';}
+function agBeliRec(id,judul,vendor,nilai,akun,cat){var by='HUB (jasa agency)',t=nowStr(),c={};['request','quote','banding','po','terima','qc'].forEach(function(k){c[k]={by:by,at:t};});
+  return {id:id,judul:judul,kat:'Marketing',qty:1,estimasi:nilai,pemohon:(ST.userName||ST.user||'Marketing'),tgl:hariIni(),butuh:'',akun:akun,chk:c,quotes:[{vendor:vendor,harga:nilai,lead:'',catatan:'agency',pilih:true}],inv:{no:'',tgl:'',jumlah:0,bayarTgl:''},catatan:cat||'',agency:vendor};}
+function agBuatBeli(j){if((j.biaya||{}).buy&&buyGet(j.biaya.buy))return buyGet(j.biaya.buy);var id='AGJ-'+String(j.id).slice(-8);if(buyGet(id)){j.biaya.buy=id;return buyGet(id);}
+  var b=agBeliRec(id,j.agency+' — '+j.judul,j.agency,+j.biaya.nilai||0,agAkun(j.lay),'Pekerjaan agency disetujui '+tglID(hariIni()));buyAll().unshift(b);j.biaya.buy=id;saveBuy();return b;}
+/* retainer: satu pengajuan per agency per bulan, sejak tanggal tagih; nomor tetap supaya perangkat lain tak membuat dobel */
+function agSlug(n){return String(n||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,24);}
+function agTagihHari(a,b){if(a.tagih==='akhir'){var m=/^(\d{4})-(\d\d)$/.exec(b);return new Date(Date.UTC(+m[1],+m[2],0)).getUTCDate();}return +a.tagih||1;}
+var _agRetT=0;
+function agRetainerCek(paksa){if(!paksa&&Date.now()-_agRetT<600000)return 0;_agRetT=Date.now();var R=myRoles();if(!(ST.user==='Holding'||['Holding','Finance','Marketing'].some(function(r){return R.indexOf(r)>=0;})))return 0;
+  var kini=hariIni(),b=agBulan(kini),n=0;agAktif().forEach(function(v){if(!agRetainer(v)||!agKontrakAktif(v,b))return;var a=agInfo(v);if(+kini.slice(8,10)<agTagihHari(a,b))return;
+    var id='AGR-'+agSlug(v.nama)+'-'+b;if(buyGet(id))return;buyAll().unshift(agBeliRec(id,'Retainer '+v.nama+' — '+agBulanNama(b),v.nama,a.ret,agAkun(a.lay[0]),'Retainer bulanan otomatis dari Master Vendor (tipe Agency)'));n++;});
+  if(n)saveBuy();return n;}
+
+/* ---------- halaman ---------- */
+function agKe(id){ST._agP=id||'';ST._mj=null;ST._mjP='agensi';ST.cur=null;ST._mjAtas=1;if(ST.view==='app'){ST._ap={a:'agensi'};}else{ST.view='meja';if(ST.user==='Holding'&&!MJ_ORANG[ST._mjSiapa])ST._mjSiapa='hd';}render();}
+function agStatus(j){if(j.st==='batal')return ['','batal'];if(j.st==='selesai')return ['o','selesai'];var h=j.deadline?gdHari(j.deadline):null;if(h!==null&&h<0)return ['w','lewat '+(-h)+' hari'];
+  if(j.st==='brief'){var d=-gdHari(j.tglBrief);return d>=2?['k','belum dikonfirmasi '+d+' hari']:['k','menunggu konfirmasi agency'];}if(j.st==='review')return ['b','menunggu review'];return ['b',j.revisi?('revisi ke-'+j.revisi):'dikerjakan'];}
+function agBiayaTeks(j){var b=j.biaya||{};if(b.mode==='kuota'){var x=agCari(j.agency),s=x?agSisaKuota(x,j.lay,agBulan(j.tglBrief)):null;return 'kuota retainer'+(s?(' · '+s.pakai+'/'+s.n+' '+s.sat):'')+(j.jml?(' · '+j.jml+' '+((s||{}).sat||'')):'');}
+  return (+b.nilai>0?fmt0(b.nilai):'biaya belum diisi')+(b.buy?(' · '+esc(buyStage(buyGet(b.buy)||{})||'')):'');}
+function agKartu(j){var s=agStatus(j);return '<button type="button" class="ag-k" data-f="agBuka" onclick="agKe('+esc(jsArg(j.id))+')"><b>'+esc(j.judul)+'</b><small>'+esc(j.agency)+' · '+esc(agLayNama(j.lay))+(j.deadline?(' · deadline '+esc(tglID(j.deadline))):'')+'</small><small>'+agBiayaTeks(j)+'</small><span class="gd-p '+s[0]+'">'+esc(s[1])+'</span></button>';}
+function agHal(){gdCss();agCss();try{agRetainerCek();}catch(e){}var j=ST._agP?gdCari(ST._agP):null;if(j&&!j.deleted)return agDetail(j);ST._agP='';
+  var A=agVendors(),F=ST._agF||'*',L=agKerja().filter(function(x){return F==='*'||x.agenda===F||x.agency===F;}),bln=agBulan();
+  var agenda=[];agKerja().forEach(function(x){if(x.agenda&&agenda.indexOf(x.agenda)<0&&x.st!=='selesai'&&x.st!=='batal')agenda.push(x.agenda);});
+  var chip=[['*','Semua']].concat(agenda.map(function(a){return [a,a];})).concat(agAktif().map(function(v){return [v.nama,v.nama];})).map(function(x){return '<button type="button"'+(F===x[0]?' aria-current="page"':'')+' onclick="ST._agF='+esc(jsArg(x[0]))+';render()">'+esc(x[1])+'</button>';}).join('');
+  var kol=AG_ST.map(function(k){var J=L.filter(function(x){return x.st===k[0]&&(k[0]!=='selesai'||agBulan((x.setuju||{}).tgl)===bln);}).sort(function(a,b){return String(a.deadline||'9').localeCompare(String(b.deadline||'9'));});
+    return '<div class="ag-c"><div class="ag-h">'+esc(k[1])+' · '+J.length+(k[0]==='selesai'?' bulan ini':'')+'</div>'+(J.map(agKartu).join('')||'<p class="mj-m" style="margin:0;font-size:13px">—</p>')+'</div>';}).join('');
+  var hd=ST.user==='Holding'||myRoles().indexOf('Holding')>=0,pasang=hd&&KON_AGENCY.some(function(k){return !agCari(k[0]);});
+  var kuota=agAktif().map(function(v){var a=agInfo(v),q=a.lay.map(function(l){var s=agSisaKuota(v,l,bln);return s?(agLayNama(l)+' '+s.pakai+'/'+s.n+' '+s.sat):'';}).filter(Boolean);return '<div class="au-b"><div><b>'+esc(v.nama)+'</b><small>'+esc(agRingkas(v)||'belum diatur')+'</small>'+(q.length?('<small>Bulan ini: '+esc(q.join(' · '))+'</small>'):'')+'</div></div>';}).join('');
+  return '<h1>Agency</h1>'+(pasang?('<div class="mj-kt" data-f="agPasang"><p class="mj-m" style="margin-top:0">Agency Planner Konten (Tenshi Studio, Akronim) belum ada di Master Vendor.</p>'+auBtn('Pasang sebagai Vendor tipe Agency','agPasangAwal()','mj-t1','agPasangBtn')+'</div>'):'')+
+    '<div class="mj-kt"><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><h3 style="margin:0">Pekerjaan agency</h3>'+(agBolehKerja()?auBtn('＋ Brief ke agency','agBrief()','mj-t1','agBriefBtn'):'')+'</div>'+
+    '<div class="au-nv" style="margin-top:10px" role="group" aria-label="Saring">'+chip+'</div><div class="ag-g">'+kol+'</div></div>'+
+    '<div class="mj-kt"><h3>Agency &amp; kuota</h3>'+(kuota||'<p class="mj-m">Belum ada agency. Tambahkan vendor bertipe Agency di Master data → Vendor.</p>')+'<p class="mj-m">Atur layanan, cara bayar, kuota, dan kontrak di Master data → Vendor → tipe Agency. Retainer jadi pengajuan Pembelian otomatis tiap tanggal tagih.</p></div>';}
+function agDetail(j){var s=agStatus(j),id=jsArg(j.id),boleh=agBolehKerja(),langkah=['brief','kerja','review','selesai'],ix=langkah.indexOf(j.st);
+  var tr=langkah.map(function(k,i){var n=AG_ST.filter(function(x){return x[0]===k;})[0][1];return '<div class="'+(i<ix||j.st==='selesai'?'ok':i===ix?'ini':'')+'"><b>'+(i+1)+' · '+esc(n)+'</b></div>';}).join('');
+  var aksi='';if(boleh&&j.st!=='selesai'&&j.st!=='batal'){if(j.st==='brief')aksi+=auBtn('Agency sudah konfirmasi','agKonfirm('+id+')','mj-t1','agKonfirm');if(j.st==='brief'||j.st==='kerja')aksi+=auBtn('Catat hasil masuk','agHasil('+id+')',j.st==='kerja'?'mj-t1':'mj-t2','agHasil');
+    if(j.st==='review')aksi+=auBtn('Setujui hasil','agSetuju('+id+')','mj-t1','agSetuju')+auBtn('Minta revisi','agRevisi('+id+')','mj-t2','agRevisi');aksi+=auBtn('Ubah brief','agBrief('+id+')','mj-a')+auBtn('Batalkan','agBatal('+id+')','mj-a');}
+  var B=(j.biaya||{}).buy?buyGet(j.biaya.buy):null;
+  return '<button type="button" class="mj-a" onclick="agKe(\'\')">‹ Pekerjaan agency</button><h1 style="margin-top:6px">'+esc(j.judul)+'</h1><p class="mj-m">'+esc(j.agency)+' · '+esc(agLayNama(j.lay))+(j.agenda?(' · '+esc(j.agenda)):'')+' · PIC '+esc(gdNama(j.pic))+' · <span class="gd-p '+s[0]+'">'+esc(s[1])+'</span></p>'+
+    '<div class="au-tr">'+tr+'</div><div class="au-g2" style="margin-top:12px"><div>'+
+    '<div class="mj-kt"><h3>Brief</h3><p style="white-space:pre-line;margin:0">'+esc(j.brief||'—')+'</p>'+(j.deadline?('<p class="mj-m">Deadline '+esc(tglID(j.deadline))+'</p>'):'')+'</div>'+
+    '<div class="mj-kt"><h3>Hasil yang diminta</h3>'+((j.minta||[]).map(function(m,i){return '<label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" '+(m.ok?'checked':'')+(boleh?'':' disabled')+' onchange="agMintaCentang('+id+','+i+')"> '+esc(m.t)+'</label>';}).join('')||'<p class="mj-m">—</p>')+
+      ((j.hasil||[]).length?('<h3 style="margin-top:12px">Hasil masuk</h3>'+j.hasil.map(function(h){return '<div class="au-b"><div><a href="'+esc(h.link)+'" target="_blank" rel="noopener">'+esc(tglID(h.tgl))+' · buka hasil</a>'+(h.cat?('<small>'+esc(h.cat)+'</small>'):'')+'</div></div>';}).join('')):'')+'</div>'+
+    '<div class="mj-kt"><h3>Riwayat</h3>'+((j.log||[]).slice().reverse().map(function(l){return '<div class="mj-m" style="font-size:13px">'+esc(tglID(l.tgl))+' · '+esc(gdNama(l.by))+' · '+esc(l.x)+'</div>';}).join('')||'—')+'</div></div><div>'+
+    '<div class="mj-kt"><h3>Biaya</h3><p style="margin:0">'+agBiayaTeks(j)+'</p>'+(B?('<p class="mj-m">Pembelian '+esc(B.id)+' · '+esc(buyStage(B))+'</p>'):((j.biaya||{}).mode==='tagihan'?'<p class="mj-m">Pengajuan pembayaran dibuat otomatis saat hasil disetujui.</p>':''))+'</div>'+
+    (aksi?('<div class="mj-kt"><h3>Tindakan</h3><div style="display:flex;flex-direction:column;gap:8px">'+aksi+'</div></div>'):'')+'</div></div>';}
+function agCss(){if(document.getElementById('agCss'))return;var s=document.createElement('style');s.id='agCss';s.textContent=
+  '.ag-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:12px}.ag-c{display:flex;flex-direction:column;gap:8px}.ag-h{font-size:13px;font-weight:700;color:#545e78}'+
+  '.ag-k{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;background:#fff;border:1.5px solid #e4e6f3;border-radius:12px;padding:11px 12px;font:inherit;color:inherit;cursor:pointer;min-height:44px}.ag-k:hover{border-color:#4b49dc}.ag-k b{font-size:14.5px}.ag-k small{color:#545e78;font-size:12.5px}';
+  document.head.appendChild(s);}
+/* Dashboard Holding: biaya agency bulan ini */
+function agHdKartu(){var A=agVendors();if(!A.length&&!agKerja().length)return '';gdCss();var b=agBulan(),ret=0,kerja=0,J=agKerja();
+  A.forEach(function(v){if(agRetainer(v)&&agKontrakAktif(v,b))ret+=agInfo(v).ret;});J.forEach(function(j){if((j.biaya||{}).mode==='tagihan'&&j.st==='selesai'&&agBulan((j.setuju||{}).tgl)===b)kerja+=+j.biaya.nilai||0;});
+  var jalan=J.filter(function(j){return j.st!=='selesai'&&j.st!=='batal';}),lewat=jalan.filter(function(j){return j.deadline&&gdHari(j.deadline)<0;});
+  var kontrak=A.filter(function(v){var s=agSelesaiKontrak(v);return s&&s===agBulanGeser(b,1);});
+  return '<div class="mj-kt" data-f="agHolding"><h3>Agency · '+esc(agBulanNama(b))+'</h3><div class="au-ks"><div><span>Biaya agency bulan ini</span><b>'+fmt0(ret+kerja)+'</b><small>retainer '+fmt0(ret)+' + per pekerjaan '+fmt0(kerja)+'</small></div>'+
+    '<div><span>Pekerjaan berjalan</span><b>'+jalan.length+'</b><small>'+A.length+' agency</small></div><div><span>Lewat deadline</span><b'+(lewat.length?' class="w"':'')+'>'+lewat.length+'</b></div>'+
+    (kontrak.length?('<div><span>Kontrak berakhir bulan depan</span><b>'+kontrak.length+'</b><small>'+esc(kontrak.map(function(v){return v.nama;}).join(', '))+'</small></div>'):'')+'</div>'+
+    lewat.slice(0,3).map(function(j){return '<div class="au-b"><div><b>'+esc(j.judul)+'</b><small>'+esc(j.agency)+' · deadline '+esc(tglID(j.deadline))+'</small></div></div>';}).join('')+
+    '<div style="margin-top:8px">'+auBtn('Buka Agency','agKe(\'\')','mj-a')+'</div></div>';}
+/* pengingat ke PIC (Code.gs 4.9, t.u) */
+function agPush(o,kini){var T=[];if(!o.pic||o.st==='selesai'||o.st==='batal')return T;var h=o.deadline?gdHari(o.deadline,kini):null;
+  if(o.st==='brief'&&-gdHari(o.tglBrief,kini)>=2)T.push({r:'Marketing',x:[],n:1,u:[o.pic],i:'Agency '+o.agency+' belum konfirmasi, follow up'});
+  else if(o.st==='review')T.push({r:'Marketing',x:[],n:1,u:[o.pic],i:'Hasil '+o.agency+' menunggu review'});
+  else if(h!==null&&h<0)T.push({r:'Marketing',x:[],n:1,u:[o.pic],i:'Pekerjaan agency lewat deadline '+(-h)+' hari'});return T;}
+(function(){
+  try{['cm','hd'].forEach(function(k){var P=MJ_ORANG[k];if(P&&!P.nav.some(function(x){return x[0]==='agensi';}))P.nav.splice(Math.min(P.nav.length,3),0,['agensi','Agency']);});}catch(e){}
+  var rPF=renderPF;renderPF=function(m){var P=ST._mjP||'kerja';if(!ST._mj&&P==='agensi'){var h='';try{h=agHal();}catch(e){console.warn('agency',e);h='<div class="mj-kt"><h3>Bagian ini gagal ditampilkan</h3><p class="mj-m">'+esc(e.message||e)+'</p></div>';}
+    m.innerHTML='<div class="mejaS">'+pfNav()+sinkronHtml()+'<div class="mj-w">'+h+'</div></div>';if(ST._mjAtas){ST._mjAtas=0;try{m.scrollTop=0;window.scrollTo(0,0);}catch(e){}}return;}
+    try{agRetainerCek();}catch(e){}rPF(m);};
+  if(typeof hdRingkas==='function'){var hR=hdRingkas;hdRingkas=function(){var h=hR.apply(this,arguments);try{h+=agHdKartu();}catch(e){}return h;};}
+  if(typeof gdPushTugas==='function'){var gP=gdPushTugas;gdPushTugas=function(){var L=gP.apply(this,arguments);if(parseFloat(ST._rilis||'0')<4.9)return L;var kini=hariIni();
+    agKerja().forEach(function(o){if(o.deleted||o.done||o._arsip)return;L=L.filter(function(x){return x.id!==o.id;});L.push({id:o.id,ph:+o.phase||0,m:+o._m||0,s:String(o.tglBrief||kini).slice(0,10),T:agPush(o,kini)});});return L;};}
+  if(typeof bukaDariTautan==='function'){var bT=bukaDariTautan;bukaDariTautan=function(){try{var q=new URLSearchParams(location.search),id=q.get('o'),r=id?gdCari(id):null;
+    if(r&&r.tipe==='ag'){ST._agP=r.id;ST._mjP='agensi';ST._mj=null;ST.cur=null;ST.view='meja';if(ST.user==='Holding'&&!MJ_ORANG[ST._mjSiapa])ST._mjSiapa='hd';try{history.replaceState(null,'',hubUrl());}catch(e){}return;}}catch(e){}return bT.apply(this,arguments);};}
+})();
+try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Agency':'Agency','Pekerjaan agency':'Agency work','＋ Brief ke agency':'＋ Brief an agency','Brief dikirim':'Brief sent','Dikerjakan':'In progress','Review / revisi':'Review / revision','Selesai':'Done',
+  'Agency sudah konfirmasi':'Agency confirmed','Catat hasil masuk':'Log delivered work','Setujui hasil':'Approve work','Minta revisi':'Request revision','Ubah brief':'Edit brief','Batalkan':'Cancel','Hasil yang diminta':'Requested deliverables','Hasil masuk':'Delivered work','Biaya':'Cost','Tindakan':'Actions','Riwayat':'History','Brief':'Brief',
+  'Agency & kuota':'Agencies & quotas','Buka Agency':'Open Agency','Biaya agency bulan ini':'Agency cost this month','Pekerjaan berjalan':'Work in progress','Lewat deadline':'Past deadline','Kontrak berakhir bulan depan':'Contracts ending next month','Pasang sebagai Vendor tipe Agency':'Add as Agency-type vendors'});}catch(e){}
 </script>
 <script>
 /* ================= APP ROVE — app kecil di HP, terpisah dari HUB (18 Des 2026) =================
@@ -34443,7 +34619,7 @@ function apHome(){var P=apProfil();if(P==='dr')return apDrHome();if(P==='au')ret
   samping=samping.replace(/<button type="button" class="mj-a" onclick="mjKe\([^"]*\)">[^<]*<\/button>/g,'');
   return apKepala('Rove')+'<div class="ap-isi">'+apProfilChip()+'<p class="mj-m">'+esc(pfSapa())+' · '+esc(AP_NAMA[P]||'')+'</p>'+(ST.user==='Holding'?'':notifAjakBlok())+lhAjak()+
     '<div class="ap-grid">'+A.map(function(a){var n=a[0]==='kon'?0:apDaftarApp(a[0]).length;return apTombol(a[0],a[2],a[3],a[1]+(n?(' ('+n+')'):''),'apKe('+jsArg(a[0]==='kon'?'kon':'m')+','+(a[0]==='kon'?'{}':'{app:'+jsArg(a[0])+'}')+')');}).join('')+
-      apAUTombol()+apGDTombol()+apTombol('lap','H','#19713f','Laporan harian','lhBuka()')+apTombol('biaya','B','#8a8f9c','Pengajuan biaya','',1)+'</div>'+
+      apAUTombol()+apGDTombol()+apAgTombol()+apTombol('lap','H','#19713f','Laporan harian','lhBuka()')+apTombol('biaya','B','#8a8f9c','Pengajuan biaya','',1)+'</div>'+
     '<div class="mj-kt"><h3>Hari ini</h3>'+(K.length?K.slice(0,6).map(function(x){return '<div class="mj-b">'+mjFoto(x,'kc')+'<div><button type="button" class="mj-n" onclick="'+buka(x)+'">'+esc(x.n)+'</button>'+pfTopiH(x.h)+(x.tg?('<span class="mj-tg">'+esc(x.tg)+'</span>'):'')+'<small>'+esc(x.t)+'</small></div></div>';}).join(''):'<p class="mj-m">Tidak ada yang menunggumu.</p>')+'</div>'+
     samping+'<div class="mj-ak"><a class="mj-t2" data-f="apHub" href="../" style="text-align:center;text-decoration:none">Buka HUB lengkap</a>'+(ST.user!=='Holding'?'<button type="button" class="mj-t2" onclick="logout()">Keluar</button>':'')+'</div>'+apVersiKaki()+'</div>';}
 function apListApp(){var S=ST._ap||{},P=apProfil();if(P==='dr')return apDr();var A=(AP_ORANG[P]||[]).filter(function(x){return x[0]===S.app;})[0];if(!A)return apHome();var L=apDaftarApp(A[0]);
@@ -34470,7 +34646,7 @@ function apKon(){var S=ST._ap||{},T=[],D=[];try{T=konTugasDaftar();D=pfKontenDek
 function renderApp(){var m=document.getElementById('main')||document.querySelector('#main');if(!m)return;
   if(!apBoleh()){m.innerHTML='<div class="mejaS apS">'+apKepala('Rove')+'<div class="ap-isi"><div class="mj-kt"><h3>App untuk jabatanmu belum ada</h3><p class="mj-m">Sementara itu, pakai HUB lengkap.</p><a class="mj-t1" href="../" style="text-align:center;text-decoration:none">Buka HUB lengkap</a><button type="button" class="mj-t2" onclick="logout()">Keluar</button></div></div></div>';return;}
   var S=ST._ap||(ST._ap={a:'home'}),h='';
-  try{h=S.a==='log'?apLog():S.a==='kal'?apKal():S.a==='jwb'?apJwb():S.a==='order'?apOrder():S.a==='m'?apListApp():S.a==='d'?apDetail():S.a==='kon'?apKon():S.a==='dr'?apDr():S.a==='au'?apAU():S.a==='stok'?apGD('stok'):S.a==='tm'?apGD('tm'):S.a==='lapor'?apLapor():apHome();}
+  try{h=S.a==='log'?apLog():S.a==='kal'?apKal():S.a==='jwb'?apJwb():S.a==='order'?apOrder():S.a==='m'?apListApp():S.a==='d'?apDetail():S.a==='kon'?apKon():S.a==='dr'?apDr():S.a==='au'?apAU():S.a==='stok'?apGD('stok'):S.a==='agensi'?apAg():S.a==='tm'?apGD('tm'):S.a==='lapor'?apLapor():apHome();}
   catch(e){console.warn('app',e);h=apKepala('Rove','apKe(\'home\')')+'<div class="ap-isi"><div class="mj-kt"><h3>Bagian ini gagal ditampilkan</h3><p class="mj-m">'+esc(e.message||e)+'</p><button type="button" class="mj-t2" onclick="mjKe(\'kerja\')">Buka Meja kerja</button></div></div>';}
   if(S.ok&&S.a==='log'&&!S.l){h=h.replace('<div class="ap-isi">','<div class="ap-isi"><p class="ap-ok">'+esc(S.ok)+(S.hub?' <a href="../">Buka HUB</a>':'')+'</p>');}
   m.innerHTML='<div class="mejaS apS">'+h+'</div>';
@@ -34537,6 +34713,9 @@ function apAUHome(){return apKepala('Rove')+'<div class="ap-isi">'+apProfilChip(
 function apGDTombol(){try{if(!ST.user)return '';var a=gdAku(),nt=gdTmSaya().length,np=gdPinjamAktif().filter(function(p){return p.u===a;}).length;
   return apTombol('stok','S','#0b716c','Stok & pinjam'+(np?(' ('+np+')'):''),'gdKe(\'brg\')')+apTombol('tm','T','#4b49dc','Tugas meeting'+(nt?(' ('+nt+')'):''),'gdKe(\'tm\')');}catch(e){return '';}}
 function apGD(p){return apKepala(p==='tm'?'Tugas meeting':'Stok & pinjam','apKe(\'home\')')+'<div class="ap-isi">'+(p==='tm'?gdTmHalPenuh():gdHal())+'</div>';}
+/* patch328: Agency (mesin di HUB: agHal) — untuk Marketing / Creative / Holding */
+function apAgTombol(){try{if(!agBolehKerja())return '';var n=agKerja().filter(function(j){return j.pic===gdAku()&&(j.st==='review'||(j.st==='brief'&&-gdHari(j.tglBrief)>=2));}).length;return apTombol('agensi','A','#7a3fb0','Agency'+(n?(' ('+n+')'):''),'agKe(\'\')');}catch(e){return '';}}
+function apAg(){return apKepala('Agency','apKe(\'home\')')+'<div class="ap-isi">'+agHal()+'</div>';}
 
 </script>
 </body>

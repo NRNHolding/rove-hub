@@ -136,7 +136,7 @@ function apHome(){var P=apProfil();if(P==='dr')return apDrHome();if(P==='au')ret
   samping=samping.replace(/<button type="button" class="mj-a" onclick="mjKe\([^"]*\)">[^<]*<\/button>/g,'');
   return apKepala('Rove')+'<div class="ap-isi">'+apProfilChip()+'<p class="mj-m">'+esc(pfSapa())+' · '+esc(AP_NAMA[P]||'')+'</p>'+(ST.user==='Holding'?'':notifAjakBlok())+lhAjak()+
     '<div class="ap-grid">'+A.map(function(a){var n=a[0]==='kon'?0:apDaftarApp(a[0]).length;return apTombol(a[0],a[2],a[3],a[1]+(n?(' ('+n+')'):''),'apKe('+jsArg(a[0]==='kon'?'kon':'m')+','+(a[0]==='kon'?'{}':'{app:'+jsArg(a[0])+'}')+')');}).join('')+
-      apAUTombol()+apGDTombol()+apTombol('lap','H','#19713f','Laporan harian','lhBuka()')+apTombol('biaya','B','#8a8f9c','Pengajuan biaya','',1)+'</div>'+
+      apAUTombol()+apGDTombol()+apAgTombol()+apTombol('lap','H','#19713f','Laporan harian','lhBuka()')+apTombol('biaya','B','#8a8f9c','Pengajuan biaya','',1)+'</div>'+
     '<div class="mj-kt"><h3>Hari ini</h3>'+(K.length?K.slice(0,6).map(function(x){return '<div class="mj-b">'+mjFoto(x,'kc')+'<div><button type="button" class="mj-n" onclick="'+buka(x)+'">'+esc(x.n)+'</button>'+pfTopiH(x.h)+(x.tg?('<span class="mj-tg">'+esc(x.tg)+'</span>'):'')+'<small>'+esc(x.t)+'</small></div></div>';}).join(''):'<p class="mj-m">Tidak ada yang menunggumu.</p>')+'</div>'+
     samping+'<div class="mj-ak"><a class="mj-t2" data-f="apHub" href="../" style="text-align:center;text-decoration:none">Buka HUB lengkap</a>'+(ST.user!=='Holding'?'<button type="button" class="mj-t2" onclick="logout()">Keluar</button>':'')+'</div>'+apVersiKaki()+'</div>';}
 function apListApp(){var S=ST._ap||{},P=apProfil();if(P==='dr')return apDr();var A=(AP_ORANG[P]||[]).filter(function(x){return x[0]===S.app;})[0];if(!A)return apHome();var L=apDaftarApp(A[0]);
@@ -163,7 +163,7 @@ function apKon(){var S=ST._ap||{},T=[],D=[];try{T=konTugasDaftar();D=pfKontenDek
 function renderApp(){var m=document.getElementById('main')||document.querySelector('#main');if(!m)return;
   if(!apBoleh()){m.innerHTML='<div class="mejaS apS">'+apKepala('Rove')+'<div class="ap-isi"><div class="mj-kt"><h3>App untuk jabatanmu belum ada</h3><p class="mj-m">Sementara itu, pakai HUB lengkap.</p><a class="mj-t1" href="../" style="text-align:center;text-decoration:none">Buka HUB lengkap</a><button type="button" class="mj-t2" onclick="logout()">Keluar</button></div></div></div>';return;}
   var S=ST._ap||(ST._ap={a:'home'}),h='';
-  try{h=S.a==='log'?apLog():S.a==='kal'?apKal():S.a==='jwb'?apJwb():S.a==='order'?apOrder():S.a==='m'?apListApp():S.a==='d'?apDetail():S.a==='kon'?apKon():S.a==='dr'?apDr():S.a==='au'?apAU():S.a==='stok'?apGD('stok'):S.a==='tm'?apGD('tm'):S.a==='lapor'?apLapor():apHome();}
+  try{h=S.a==='log'?apLog():S.a==='kal'?apKal():S.a==='jwb'?apJwb():S.a==='order'?apOrder():S.a==='m'?apListApp():S.a==='d'?apDetail():S.a==='kon'?apKon():S.a==='dr'?apDr():S.a==='au'?apAU():S.a==='stok'?apGD('stok'):S.a==='agensi'?apAg():S.a==='tm'?apGD('tm'):S.a==='lapor'?apLapor():apHome();}
   catch(e){console.warn('app',e);h=apKepala('Rove','apKe(\'home\')')+'<div class="ap-isi"><div class="mj-kt"><h3>Bagian ini gagal ditampilkan</h3><p class="mj-m">'+esc(e.message||e)+'</p><button type="button" class="mj-t2" onclick="mjKe(\'kerja\')">Buka Meja kerja</button></div></div>';}
   if(S.ok&&S.a==='log'&&!S.l){h=h.replace('<div class="ap-isi">','<div class="ap-isi"><p class="ap-ok">'+esc(S.ok)+(S.hub?' <a href="../">Buka HUB</a>':'')+'</p>');}
   m.innerHTML='<div class="mejaS apS">'+h+'</div>';
@@ -230,3 +230,6 @@ function apAUHome(){return apKepala('Rove')+'<div class="ap-isi">'+apProfilChip(
 function apGDTombol(){try{if(!ST.user)return '';var a=gdAku(),nt=gdTmSaya().length,np=gdPinjamAktif().filter(function(p){return p.u===a;}).length;
   return apTombol('stok','S','#0b716c','Stok & pinjam'+(np?(' ('+np+')'):''),'gdKe(\'brg\')')+apTombol('tm','T','#4b49dc','Tugas meeting'+(nt?(' ('+nt+')'):''),'gdKe(\'tm\')');}catch(e){return '';}}
 function apGD(p){return apKepala(p==='tm'?'Tugas meeting':'Stok & pinjam','apKe(\'home\')')+'<div class="ap-isi">'+(p==='tm'?gdTmHalPenuh():gdHal())+'</div>';}
+/* patch328: Agency (mesin di HUB: agHal) — untuk Marketing / Creative / Holding */
+function apAgTombol(){try{if(!agBolehKerja())return '';var n=agKerja().filter(function(j){return j.pic===gdAku()&&(j.st==='review'||(j.st==='brief'&&-gdHari(j.tglBrief)>=2));}).length;return apTombol('agensi','A','#7a3fb0','Agency'+(n?(' ('+n+')'):''),'agKe(\'\')');}catch(e){return '';}}
+function apAg(){return apKepala('Agency','apKe(\'home\')')+'<div class="ap-isi">'+agHal()+'</div>';}
