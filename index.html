@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261228-132620';
+const VERSI='20261228-140114';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -34444,7 +34444,7 @@ function agDetail(j){var s=agStatus(j),id=jsArg(j.id),boleh=agBolehKerja(),langk
       ((j.hasil||[]).length?('<h3 style="margin-top:12px">Hasil masuk</h3>'+j.hasil.map(function(h){return '<div class="au-b"><div><a href="'+esc(h.link)+'" target="_blank" rel="noopener">'+esc(tglID(h.tgl))+' · buka hasil</a>'+(h.cat?('<small>'+esc(h.cat)+'</small>'):'')+'</div></div>';}).join('')):'')+'</div>'+
     '<div class="mj-kt"><h3>Riwayat</h3>'+((j.log||[]).slice().reverse().map(function(l){return '<div class="mj-m" style="font-size:13px">'+esc(tglID(l.tgl))+' · '+esc(gdNama(l.by))+' · '+esc(l.x)+'</div>';}).join('')||'—')+'</div></div><div>'+
     '<div class="mj-kt"><h3>Biaya</h3><p style="margin:0">'+agBiayaTeks(j)+'</p>'+(B?('<p class="mj-m">Pembelian '+esc(B.id)+' · '+esc(buyStage(B))+'</p>'):((j.biaya||{}).mode==='tagihan'?'<p class="mj-m">Pengajuan pembayaran dibuat otomatis saat hasil disetujui.</p>':''))+'</div>'+
-    (aksi?('<div class="mj-kt"><h3>Tindakan</h3><div style="display:flex;flex-direction:column;gap:8px">'+aksi+'</div></div>'):'')+'</div></div>';}
+    (aksi?('<div class="mj-kt"><h3>Tindakan</h3><div style="display:flex;flex-direction:column;gap:8px">'+aksi+'</div></div>'):'')+agLanjutBlok(j)+'</div></div>';}
 function agCss(){if(document.getElementById('agCss'))return;var s=document.createElement('style');s.id='agCss';s.textContent=
   '.ag-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:12px}.ag-c{display:flex;flex-direction:column;gap:8px}.ag-h{font-size:13px;font-weight:700;color:#545e78}'+
   '.ag-k{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;background:#fff;border:1.5px solid #e4e6f3;border-radius:12px;padding:11px 12px;font:inherit;color:inherit;cursor:pointer;min-height:44px}.ag-k:hover{border-color:#4b49dc}.ag-k b{font-size:14.5px}.ag-k small{color:#545e78;font-size:12.5px}';
@@ -34478,6 +34478,30 @@ function agPush(o,kini){var T=[];if(!o.pic||o.st==='selesai'||o.st==='batal')ret
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Agency':'Agency','Pekerjaan agency':'Agency work','＋ Brief ke agency':'＋ Brief an agency','Brief dikirim':'Brief sent','Dikerjakan':'In progress','Review / revisi':'Review / revision','Selesai':'Done',
   'Agency sudah konfirmasi':'Agency confirmed','Catat hasil masuk':'Log delivered work','Setujui hasil':'Approve work','Minta revisi':'Request revision','Ubah brief':'Edit brief','Batalkan':'Cancel','Hasil yang diminta':'Requested deliverables','Hasil masuk':'Delivered work','Biaya':'Cost','Tindakan':'Actions','Riwayat':'History','Brief':'Brief',
   'Agency & kuota':'Agencies & quotas','Buka Agency':'Open Agency','Biaya agency bulan ini':'Agency cost this month','Pekerjaan berjalan':'Work in progress','Lewat deadline':'Past deadline','Kontrak berakhir bulan depan':'Contracts ending next month','Pasang sebagai Vendor tipe Agency':'Add as Agency-type vendors'});}catch(e){}
+
+/* ===== patch329 (user: "boleh sih harusnya"): hasil agency → Planner Konten & Master Product ===== */
+function agLanjutBlok(j){if(!agBolehKerja()||!(j.hasil||[]).length||j.st==='batal')return '';var id=jsArg(j.id),b='';
+  if(j.lay==='foto'||j.lay==='video'||j.lay==='grafis')b+=auBtn('Buat konten dari hasil ini','agKontenDari('+id+')','mj-t2','agKonten');
+  if(j.lay==='foto')b+=auBtn('Pasang foto ke Master Product','agFotoPasang('+id+')','mj-t2','agFotoPasang');
+  var P=(j.pasang||[]).map(function(x){return '<div class="mj-m" style="font-size:13px">'+esc(tglID(x.tgl))+' · '+x.n+' foto → '+esc(x.produk)+'</div>';}).join('')+(j.konten||[]).map(function(x){return '<div class="mj-m" style="font-size:13px">'+esc(tglID(x.tgl))+' · dibuka di Planner Konten</div>';}).join('');
+  return b?('<div class="mj-kt" data-f="agLanjut"><h3>Pakai hasilnya</h3><div style="display:flex;flex-direction:column;gap:8px">'+b+'</div>'+(P?('<div style="margin-top:8px">'+P+'</div>'):'')+'</div>'):'';}
+/* Planner Konten: formulir ＋ Konten baru sudah terisi dari pekerjaan agency */
+function agKontenDari(id){var j=gdCari(id);if(!j)return;var out={foto:0,video:0,grafis:0};if(out[j.lay]!=null)out[j.lay]=Math.max(1,+j.jml||1);
+  var t=konGeserTgl(hariIni(),7),link=((j.hasil||[]).slice(-1)[0]||{}).link||'';
+  ST._konForm={judul:j.judul,jenis:'Regular',tgl:t,prod:konGeserTgl(t,-KON_PROD_H),prodManual:false,platform:KON_PLATFORM[0],platLain:'',tipe:KON_TIPE[0],tipeLain:'',out:out,agency:j.agency,upload:'Agency',
+    ide:('Dari pekerjaan agency: '+j.judul+(link?(' — hasil: '+link):'')).slice(0,400)};
+  if(!Array.isArray(j.konten))j.konten=[];j.konten.push({tgl:hariIni(),by:gdAku()});agLog(j,'dibuka di Planner Konten');j._m=Date.now();gdSimpanLokal();try{save();}catch(e){}konAdd();}
+/* Master Product: tautan foto (Shared Drive / dibagikan ke akun Rove) jadi foto produk; foto lama tetap */
+function agFotoPasang(id){var j=gdCari(id);if(!j)return;var C=(catalog()||[]).filter(function(r){return r&&r.name&&!r._del;});if(!C.length){alert('Master Product masih kosong.');return;}
+  var opsi=C.map(function(r,i){return {v:String(i),l:r.name};}).sort(function(a,b){return a.l.localeCompare(b.l);});
+  askForm({judul:'Pasang foto ke Master Product',sub:'Satu tautan Drive per baris. File harus ada di Shared Drive Rove atau dibagikan ke akun Rove supaya tampil.',tanpaDraf:true,lebar:'560px',
+    fields:[{k:'p',label:'Produk',type:'select',opts:opsi,val:opsi[0].v},{k:'link',label:'Tautan foto (satu per baris)',type:'textarea',val:'',tinggi:120},{k:'utama',label:'',type:'checkbox',val:false,cbLabel:'Jadikan foto pertama sebagai foto utama'}],
+    ok:function(v){var r=C[+v.p];if(!r)return;var ids=String(v.link||'').split(/\s+/).map(driveId).filter(Boolean).filter(function(x,i,A){return A.indexOf(x)===i;});if(!ids.length){alert('Tidak ada tautan Drive yang terbaca.');return;}
+      var L=[r.img].concat(r.fotoLain||[]).filter(Boolean),baru=ids.map(function(x){return 'drive:'+x;}).filter(function(x){return L.indexOf(x)<0;});if(!baru.length){alert('Foto itu sudah ada di produk ini.');return;}
+      L=v.utama?baru.concat(L):L.concat(baru);prodFotoSet(r,'hq',L);try{stampRow(r);}catch(e){}saveMaster();
+      if(!Array.isArray(j.pasang))j.pasang=[];j.pasang.push({tgl:hariIni(),by:gdAku(),produk:r.name,n:baru.length});agLog(j,baru.length+' foto dipasang ke Master Product: '+r.name);gdSimpan(j);
+      kilat('✓ '+baru.length+' foto dipasang ke '+r.name+'.','',6000);}});}
+try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Pakai hasilnya':'Use the results','Buat konten dari hasil ini':'Create content from this','Pasang foto ke Master Product':'Add photos to Master Product'});}catch(e){}
 </script>
 </body>
 </html>
