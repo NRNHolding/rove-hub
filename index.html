@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261228-101506';
+const VERSI='20261228-110348';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -8712,7 +8712,7 @@ const CONTOH_ISI=[
    o.pricing.spareTgl=t;o.pricing.marginAppr={tgl:t,tglBy:'dirut'};
    p.generated=true;p.poNo='ROVE/PO'+d.getFullYear()+'/'+roman(d.getMonth()+1)+'/0001806';p.tglPO=t;
    o.trello={created:true};o.checks=[];   // kartu Trello Production ikut terbentuk saat PO turun
-   try{poVendors(o).forEach(function(v,i){var x=vpoGet(o,v);x.generated=true;x.deadline=contohHari(40);x.packing='Per 25 pcs / kardus';
+   try{poVendors(o).forEach(function(v,i){var x=vpoGet(o,v);x.generated=true;x.deadline=contohHari(40);x.janji=contohHari(38);x.packing='Per 25 pcs / kardus';
      x.poNo='ROVE/PO'+d.getFullYear()+'/'+roman(d.getMonth()+1)+'/000'+(1807+i);x.tglPO=t;x.date=nowStr();
      var tipeV=String(vendorTipe(v)||'').toLowerCase(),kunci=/box/.test(tipeV)?'prevBox':/pouch/.test(tipeV)?'prevPouch':/card|kartu/.test(tipeV)?'prevCard':'prevProduk';
      b['vpoFinal_'+vpoSlot(v)]=[contohFoto(kunci,'final-'+vpoSlot(v)+'.jpg',contohSvg('FINAL','#f3ede4','#2b1d0e'))];
@@ -10194,7 +10194,7 @@ function seed(){
       accs:[{nama:'Snap button',size:'12mm',warna:'Silver'}],packing:'Per 25 pcs / kardus',
       note:K.acara};
       o.vpo={};lines.forEach(function(l){if(l.sumber==='Radja Leather')return;
-        if(!o.vpo[l.sumber])o.vpo[l.sumber]={generated:ph>=7,poNo:'PO / 2026 / '+String(200+n),deadline:ev,packing:'',note:''};});}
+        if(!o.vpo[l.sumber])o.vpo[l.sumber]={generated:ph>=7,poNo:'PO / 2026 / '+String(200+n),deadline:ev,janji:ph>=7?ev:'',packing:'',note:''};});}
     if(ph>=7){o.prod={stage:'Jahit / stitch',note:'progres 60% — 120 dari 200 pcs',updated:fmtTglPendek(ph,1)+', 09.30'};}
     if(ph>=8){o.prod.stage='QC';o.prod.note='QC berjalan, 3 pcs masuk retur jahitan';}
     if(ph>=9){o.prod.stage='Packing';o.prod.note='packing + dokumentasi foto';
@@ -13904,7 +13904,7 @@ try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});
 const TJ_SASARAN={hpp:'[onchange^="profitSet("][onchange*="\'hpp\'"]',deadlineProd:'[onchange^="radjaSet("][onchange*="\'deadline\'"],[onchange^="vendorTglSet("][onchange*="\'deadline\'"]',
   tglPOMax:'[onchange^="radjaSet("][onchange*="\'tglPOMax\'"],[onchange^="vendorTglSet("][onchange*="\'tglPOMax\'"]',tglVendor:'[onchange^="vendorTglSet("]||[data-f="tglVendor"]',biayaLain:'[data-f="biayaLain"]',ppn:'[data-f="pajakBlok"]',
   spec:'[data-f^="ukuran_"]||[data-f="spekBaca"]',poR:'button[onclick^="genPO("]',trello:'button[onclick^="genPO("]',spare:'button[onclick*="\'spareTgl\'"]',
-  sample:'[data-f="sampleFiles"]||button[onclick*="\'sampleTgl\'"]',progres:'input[onchange^="prodSet("][onchange*="\'note\'"]',lunas:'button[onclick^="bayarCatat("]',dpMasuk:'button[onclick^="bayarCatat("]',
+  sample:'[data-f="sampleFiles"]||button[onclick*="\'sampleTgl\'"]',progres:'input[onchange^="prodSet("][onchange*="\'note\'"]',janjiV:'input[onchange^="vpoProgSet("][onchange*="\'janji\'"]',lunas:'button[onclick^="bayarCatat("]',dpMasuk:'button[onclick^="bayarCatat("]',
   bayarV1:'[data-f^="bvAju_"]',bayarV2:'[data-f^="bvAju_"]',vendorLunas:'[data-f^="bvAju_"]',poV:'button[onclick^="genVPO("]',poVSusul:'button[onclick^="genVPO("]',
   tutupLengkap:'[onchange^="tutupSet("]',evalVendor:'button[onclick^="tutupEvalSet("]',stkRetur:'[data-f="stkPanel"]',fotoJadi:'[data-f="prodTahap_qcFiles"]||[data-f="prodTahap_packFiles"]',
   terima:'[data-f^="terima_"]||button[onclick^="stkTerima("]',terimaFoto:'[data-f="terimaFiles"]||button[onclick^="stkTerima("]',penerima:'[onchange^="kirimSet("][onchange*="\\"nama\\""],[onchange^="kirimSet("][onchange*="\\"hp\\""]',
@@ -19087,6 +19087,8 @@ const PH_CHECK=[
  ],
  [ // 12 Produksi
   {auto:function(o){var V=poVendors(o);return V.length===0||V.every(function(v){return !!(((o.vpo||{})[v]||{}).generated);});}, k:'poVSusul', t:'Terbitkan PO collateral yang menyusul — sebelum QC & Packing', en:'Issue the collateral POs that were left to follow — before QC & Packing', guna:'PO collateral boleh menyusul sesudah PO Radja, tapi kemasannya harus siap saat produk jadi', gunaEn:'collateral POs may follow the Radja PO, but the packaging must be ready when the product is done', pic:'Purchasing', w:true},
+  /* patch327 (meeting 24 Des: "Andhika update begitu ada deadline pasti dari vendor"): tidak wajib, tapi diingatkan ke Gudang */
+  {auto:function(o){return vpoJanjiKurang(o).length===0;}, k:'janjiV', t:'Isi janji selesai dari tiap vendor yang sudah menerima PO', en:'Fill in the promised finish date from each vendor that has received a PO', guna:'supaya tanggal kirim ke client memakai tanggal pasti dari vendor, bukan tebakan', gunaEn:'so the date given to the client uses the vendor\'s firm date, not a guess', pic:'Purchasing'},
   {auto:function(o){return prodLangkahLewat(o,'sampleFiles')||(!!((o.prod||{}).sampleTgl)&&(((o.brief||{}).sampleFiles)||[]).length>0);}, k:'sample', t:'Setujui sample / first article sebelum produksi massal', en:'Approve the sample / first article before mass production', guna:'supaya kesalahan tak terlanjur di semua pcs', gunaEn:'so a mistake does not run through every piece',             pic:'PM', w:true},
   {auto:function(o){return collKirimLengkap(o);}, jika:'collKulit', k:'coll', t:'Catat collateral yang sudah terkirim ke Radja — centang tiap collateral', en:'Record which collaterals have been delivered to Radja — tick each one', guna:'supaya paket tak sampai tanpa kemasannya', gunaEn:'so the parcel does not arrive without its packaging',             pic:'Packing', w:true},
   {auto:function(o){return !!((o.prod||{}).updated)||prodFotoAda(o)>=2;}, k:'progres', t:'Perbarui tahap dan catatan progres produksi', en:'Update the production stage and progress notes', guna:'supaya tim tahu produksi sampai mana', gunaEn:'so the team knows how far production has got',           pic:'PM', w:true},
@@ -19712,7 +19714,7 @@ const CHK_PANEL={liveJasa:'brief',jualJasa:'_master',stkRetur:'stk',operator:'rf
   daftarNama:'brief', preview:'sketch', approve:'sketch',
   inv:'inv', dp:'pay', faktur:'inv',
   spec:'po', appr:'po', poR:'po', poV:'vpo',poVSusul:'vpo', trello:'po', spare:'po', warnaLogo:'po',
-  mat:'prod', sample:'prod', progres:'prod', qc:'prod', pack:'prod', coll:'prod', fotoPotong:'prod', terima:'qc', terimaFoto:'qc',
+  mat:'prod', sample:'prod', progres:'prod', janjiV:'prod', qc:'prod', pack:'prod', coll:'prod', fotoPotong:'prod', terima:'qc', terimaFoto:'qc',
   invP:'pel', fotoJadi:'prod', lunas:'pay', alamat:'brief', penerima:'kirim', resi:'kirim',
   tglTerima:'kirim', bukti:'kirim', testi:'cs', arsip:'cs', kirimSemua:'kirim',
   bayarV1:'bv1', bayarV2:'bv2', vendorLunas:'bv3', liveSiap:'liveEvent', tutupLengkap:'tutup', evalVendor:'tutup',
@@ -34267,6 +34269,39 @@ function dcPakaiCek(nama,n){nama=String(nama||'');if(!/^[a-z0-9]{1,4}-.+-\d{4,8}
     if(d.pakai){if(o._dcNama===d.pakai)return;o._dcNama=d.pakai;delete o.dcHub;logHist(o,'Discord: client ini sudah punya channel #'+d.pakai+' — kabar order dikirim ke sana, tidak ada channel baru');
       (o.disc=o.disc||[]).push({cat:['discord','CHANNEL'],who:'Bot',txt:'Client ini sudah punya channel <b>#'+esc(d.pakai)+'</b> di Discord. Kabar order ini dikirim ke sana.'});o._m=Date.now();save();try{render();}catch(e){}}
     else if(n<2)dcPakaiCek(nama,n+1);}).catch(function(){});}catch(e){}},n?30000:12000);}
+
+/* ===== patch327: janji selesai vendor non-Radja (V4) & lama pricing Radja (R4) — dari meeting PM & Gudang 24 Des =====
+   V4: vendor yang PO-nya sudah terbit tapi belum punya "Janji selesai" (panel Produksi) → langkah janjiV, tak menahan Selesai,
+       ikut notifikasi ke Gudang (Purchasing selain PF_PO_LAIN). R4: berapa hari harga Radja ditunggu, dari tanggal minta harga
+       (rfq.minta) sampai dijawab (rfq.terima). Batas bawaan 3 hari, bisa diubah Holding. Tampil di Meja kerja PM & Finance dan
+       Dashboard Holding. Pengingat tiap jam ke PM untuk harga yang belum dijawab sudah ada sejak patch297 (gjGet fase 1). */
+function vpoJanjiKurang(o){var out=[];try{poVendors(o).forEach(function(v){var p=((o.vpo||{})[v])||{};if(p.generated&&!p.janji)out.push(v);});}catch(e){}return out;}
+function rjBatas(){var b=+(((ST.master||{}).radjaPricingBatas));return b>0?b:3;}
+function rjBatasUbah(){if(ST.user!=='Holding'&&myRoles().indexOf('Holding')<0)return;var x=prompt('Harga Radja dianggap lama sesudah berapa hari?',String(rjBatas()));if(x==null)return;var n=Math.round(+x);if(!(n>0&&n<60)){alert('Isi angka 1–59.');return;}
+  ST.master.radjaPricingBatas=n;try{saveMaster();}catch(e){}render();}
+function rjHari(a,b){var x=Date.parse(String(a||'').slice(0,10)),y=Date.parse(String(b||hariIni()).slice(0,10));return (isNaN(x)||isNaN(y))?null:Math.max(0,Math.round((y-x)/864e5));}
+function rjData(){var tunggu=[],selesai=[],kini=hariIni(),bln=Date.parse(kini)-60*864e5;
+  (ST.orders||[]).forEach(function(o){if(!o||o.deleted||o.status==='Cancel')return;try{if(cloudContoh(o))return;}catch(e){}var L=(((o.pricing||{}).lines)||[]).filter(function(l){return l&&l.rfq&&l.rfq.minta&&isLeatherVendor(l.sumber||'');});if(!L.length)return;
+    var belum=L.filter(function(l){return rfqStatus(l)==='Menunggu jawaban';});
+    if(belum.length){var m=belum.map(function(l){return String(l.rfq.minta).slice(0,10);}).sort()[0];tunggu.push({o:o,minta:m,h:rjHari(m,kini),n:belum.length});return;}
+    var d=L.map(function(l){return {m:String(l.rfq.minta).slice(0,10),t:String(l.rfq.terima||'').slice(0,10)};}).filter(function(x){return /^\d{4}-\d\d-\d\d$/.test(x.t);});if(!d.length)return;
+    var m=d.map(function(x){return x.m;}).sort()[0],t=d.map(function(x){return x.t;}).sort().slice(-1)[0];if(Date.parse(t)<bln)return;selesai.push({o:o,minta:m,terima:t,h:rjHari(m,t)});});
+  tunggu.sort(function(a,b){return b.h-a.h;});selesai.sort(function(a,b){return String(b.terima).localeCompare(String(a.terima));});
+  var rata=selesai.length?Math.round(selesai.reduce(function(s,x){return s+x.h;},0)/selesai.length*10)/10:null;return {tunggu:tunggu,selesai:selesai,rata:rata,batas:rjBatas()};}
+function rjKartu(lengkap){var D=rjData();if(!D.tunggu.length&&!D.selesai.length)return '';var lama=D.tunggu.filter(function(x){return x.h>=D.batas;}),hd=ST.user==='Holding'||myRoles().indexOf('Holding')>=0;
+  var baris=function(x,menunggu){return '<div class="mj-b"><div><b>'+esc(x.o.customer||'Order')+'</b><small>'+(menunggu?('menunggu '+x.h+' hari sejak '+tglID(x.minta)+(x.n>1?(' · '+x.n+' barang'):'')):('dijawab '+x.h+' hari ('+tglID(x.minta)+' → '+tglID(x.terima)+')'))+'</small></div>'+
+    (menunggu&&x.h>=D.batas?'<span class="gd-p w" style="white-space:nowrap">lewat batas</span>':'')+'</div>';};
+  try{gdCss();}catch(e){}
+  return '<div class="mj-kt" data-f="rjKartu"><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><h3 style="margin:0">Lama pricing Radja</h3>'+(hd?('<button type="button" class="mj-a" onclick="rjBatasUbah()">Batas '+D.batas+' hari</button>'):'<small class="mj-m">batas '+D.batas+' hari</small>')+'</div>'+
+    '<div class="au-ks"><div><span>Menunggu harga</span><b>'+D.tunggu.length+'</b><small'+(lama.length?' class="w"':'')+'>'+lama.length+' lewat batas</small></div><div><span>Rata-rata dijawab</span><b>'+(D.rata==null?'—':(String(D.rata).replace('.',',')+' hari'))+'</b><small>'+D.selesai.length+' order, 60 hari terakhir</small></div>'+
+      '<div><span>Paling lama dijawab</span><b>'+(D.selesai.length?(Math.max.apply(null,D.selesai.map(function(x){return x.h;}))+' hari'):'—')+'</b><small>60 hari terakhir</small></div></div>'+
+    D.tunggu.slice(0,lengkap?20:4).map(function(x){return baris(x,1);}).join('')+(lengkap?D.selesai.slice(0,10).map(function(x){return baris(x,0);}).join(''):'')+'</div>';}
+(function(){
+  if(typeof hdRingkas==='function'){var hR=hdRingkas;hdRingkas=function(){var h=hR.apply(this,arguments);try{h+=rjKartu(true);}catch(e){}return h;};}
+  if(typeof renderPF==='function'){var rP=renderPF;renderPF=function(m){rP(m);try{if(ST._mj||(ST._mjP||'kerja')!=='kerja'||pfMode()!=='pf')return;var w=m.querySelector('.mj-w');if(!w)return;var h=rjKartu(false);if(!h)return;var ft=w.querySelector(':scope > .mj-ft');if(ft)ft.insertAdjacentHTML('beforebegin',h);else w.insertAdjacentHTML('beforeend',h);}catch(e){}};}
+})();
+try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Lama pricing Radja':'Radja pricing time','Menunggu harga':'Awaiting prices','Rata-rata dijawab':'Average reply','Paling lama dijawab':'Longest reply','lewat batas':'over limit',
+  'Isi janji selesai dari tiap vendor yang sudah menerima PO':'Fill in the promised finish date from each vendor that has received a PO'});}catch(e){}
 </script>
 </body>
 </html>
