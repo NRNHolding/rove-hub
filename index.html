@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261228-153543';
+const VERSI='20261228-160947';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -33141,8 +33141,7 @@ function notifSiap(){try{return notifBoleh()&&typeof Notification!=='undefined'&
 function wajibStatus(){if(VERSI==='-'||!ST.user)return '';var baru=ST._versiBaru||ST._apBaru||'';
   if(baru&&!ST._versiWajib&&Date.now()-WAJIB_T0<120000)ST._versiWajib=baru;          // versi baru sudah ada saat app dibuka
   if(ST._versiWajib&&ST._versiWajib>VERSI)return 'update';
-  if(!notifSiap()){var lewat='';try{lewat=sessionStorage.getItem('rovehub_notif_lewat')||'';}catch(e){}
-    var bisa=typeof Notification!=='undefined';if(!bisa&&lewat)return '';return bisa&&Notification.permission==='denied'?'tolak':(bisa?'notif':'tak');}
+  if(!notifSiap()){var bisa=typeof Notification!=='undefined';return bisa&&Notification.permission==='denied'?'tolak':(bisa?'notif':'tak');}   /* patch332 (user: "tombol notifikasi harus di hidupkan untuk melanjutkan"): tak ada lagi "Lanjut dulu tanpa notifikasi" */
   return '';}
 function wajibUpdate(){if(document.body.classList.contains('apMode')&&typeof apUpdate==='function')return apUpdate();return versiUpdate();}
 function wajibNyalakan(){if(!notifBoleh())notifToggle();else{try{Notification.requestPermission().then(function(){wajibCek();});}catch(e){}}}
@@ -33152,7 +33151,7 @@ function wajibCek(){try{var k=wajibStatus(),d=document.getElementById('wajibG');
   var h=k==='update'?('<h2>Versi baru wajib dipasang</h2><p>Versi ini sudah lama. Pasang versi terbaru dulu, baru lanjut bekerja. Datamu tidak hilang.</p>'+(gagal?'<p class="w-m">'+esc(gagal)+'</p>':'')+'<button type="button" class="w-1" data-f="wajibUpdate" onclick="wajibUpdate()"'+(unduh?' disabled':'')+'>'+(unduh?'Mengunduh…':'Update app')+'</button>')
     :k==='notif'?('<h2>Nyalakan notifikasi dulu</h2><p>Tugas baru dan pengingat masuk ke perangkat ini lewat notifikasi, walau app ditutup. Wajib nyala di tiap perangkat yang kamu pakai.</p><button type="button" class="w-1" data-f="wajibNotif" onclick="wajibNyalakan()">Nyalakan notifikasi</button>')
     :k==='tolak'?('<h2>Notifikasi masih diblokir</h2><p>Browser ini menolak notifikasi. Izinkan dulu: klik ikon gembok / pengaturan di sebelah alamat situs → <b>Notifikasi</b> → <b>Izinkan</b>. Di HP: Pengaturan → Aplikasi → browser / Rove → Notifikasi → nyalakan. Sesudah itu tekan tombol di bawah.</p><button type="button" class="w-1" onclick="wajibNyalakan()">Sudah, cek lagi</button>')
-    :('<h2>Notifikasi belum bisa di sini</h2><p>'+(ios?'Di iPhone, notifikasi hanya jalan kalau app dipasang ke Layar Utama: di Safari ketuk <b>Bagikan</b> → <b>Tambah ke Layar Utama</b>, lalu buka dari ikon itu.':'Browser ini tidak mendukung notifikasi. Buka dengan Chrome atau Edge.')+'</p><button type="button" class="w-2" onclick="wajibLewat()">Lanjut dulu tanpa notifikasi</button>');
+    :('<h2>Notifikasi belum bisa di sini</h2><p>'+(ios?'Di iPhone, notifikasi hanya jalan kalau app dipasang ke Layar Utama: di Safari ketuk <b>Bagikan</b> → <b>Tambah ke Layar Utama</b>, lalu buka dari ikon itu.':'Browser ini tidak mendukung notifikasi. Buka HUB dengan Chrome atau Edge.')+' Notifikasi wajib menyala untuk memakai HUB.</p>');
   if(!d){d=document.createElement('div');d.id='wajibG';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.className='wajibG';document.body.appendChild(d);}
   if(d._h!==h){d._h=h;d.innerHTML='<div class="w-k">'+h+'</div>';if(typeof lang==='function'&&lang()==='en'){try{trDOM(d);}catch(e){}}}}catch(e){console.warn('wajib',e);}}
 (function(){if(typeof document==='undefined'||window.WAJIB_LIVE)return;window.WAJIB_LIVE=true;
@@ -34646,6 +34645,100 @@ function jtBarisPastikan(){try{var R=myRoles();if(!(ST.user==='Holding'||R.index
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Purchasing list':'Purchasing list','Ekspedisi':'Couriers','Penjualan & toko':'Sales & shop','Purchasing list hari ini':"Today's purchasing list",'Kirim ke Discord sekarang':'Send to Discord now',
   'Barang di bawah minimum':'Items below minimum','PO vendor belum terbit':'Vendor POs not issued','Pembelian belum di-PO':'Purchases without PO','Rekap komisi Sales':'Sales commission recap','Pembanding ekspedisi':'Courier comparison','＋ Harga ekspedisi':'＋ Courier price',
   'Penjualan barang stok':'Stock item sales','＋ Catat penjualan':'＋ Record a sale','Data toko online':'Online shop data','Unduh data produk (Excel)':'Download product data (Excel)','Data toko':'Shop data','Jual':'Sell','Tagihan ke client':'Client invoices','Bayar ke vendor':'Vendor payments','Pembelian disetujui, belum dibayar':'Approved purchases, unpaid'});}catch(e){}
+
+/* ================= REKAP MINGGUAN (patch332, 28 Des 2026) =================
+   User: "aku butuh recap selama seminggu, untuk aku buat meeting weekly baik dari meeting sebelumnya maupun project yang existing".
+   Satu halaman untuk Holding / Direktur: tugas meeting (per meeting, per orang), project berjalan (pindah tahap, tertahan, acara dekat),
+   Rove AU, agency, gudang & toko, uang jatuh tempo, prospek, kendala laporan harian. Bisa disalin sebagai teks atau dicetak / PDF. */
+const RK_BLN={jan:1,feb:2,mar:3,apr:4,mei:5,may:5,jun:6,jul:7,agu:8,agt:8,aug:8,sep:9,okt:10,oct:10,nov:11,des:12,dec:12};
+function rkTgl(t){if(!t)return '';if(typeof t==='number')return new Date(t+7*3600000).toISOString().slice(0,10);t=String(t);var m=/^(\d{4}-\d\d-\d\d)/.exec(t);if(m)return m[1];
+  m=/(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?\s+(\d{4})/.exec(t);if(!m)return '';var b=RK_BLN[m[2].toLowerCase()];return b?(m[3]+'-'+String(b).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0')):'';}
+function rkMinggu(n){var d=new Date(Date.parse(hariIni())),w=d.getUTCDay(),sen=new Date(d.getTime()-((w+6)%7)*864e5-(n||0)*7*864e5),min=new Date(sen.getTime()+6*864e5);
+  return [sen.toISOString().slice(0,10),min.toISOString().slice(0,10)];}
+function rkDalam(t,R){t=rkTgl(t);return !!t&&t>=R[0]&&t<=R[1];}
+function rkData(R){var D={R:R},aman=function(f,b){try{return f();}catch(e){return b;}};
+  /* tugas meeting */
+  var T=aman(function(){return gdTm();},[]),rapat={};T.forEach(function(t){var k=t.rapat||'Tanpa nama meeting';(rapat[k]=rapat[k]||[]).push(t);});
+  D.tm=Object.keys(rapat).map(function(k){var L=rapat[k];return {rapat:k,tgl:(L[0]||{}).tglRapat||'',selesai:L.filter(function(t){return t.done&&rkDalam((t.selesai||{}).tgl,R);}),
+    jalan:L.filter(function(t){return !t.done;}),lewat:L.filter(function(t){return !t.done&&t.target&&gdHari(t.target)<0;}),kemajuan:L.filter(function(t){return (t.log||[]).some(function(l){return rkDalam(l.tgl,R);});})};})
+    .filter(function(r){return r.jalan.length||r.selesai.length;}).sort(function(a,b){return String(b.tgl).localeCompare(String(a.tgl));});
+  /* project */
+  var O=aman(function(){return lapOrders().filter(function(o){return o.status!=='Cancel'&&!o.done&&!cloudContoh(o);});},[]);
+  D.jalan=O.length;D.pindah=O.filter(function(o){return o._faseSejak&&rkDalam(+o._faseSejak,R);});
+  D.tahan=O.filter(function(o){return o._faseSejak&&mjHari(+o._faseSejak)>=5;}).sort(function(a,b){return (+a._faseSejak)-(+b._faseSejak);});
+  D.acara=O.filter(function(o){var t=(o.eventDate||((o.brief||{}).tglKirim)||'');var h=t?gdHari(t):null;return h!==null&&h>=0&&h<=14;}).sort(function(a,b){return String(a.eventDate||(a.brief||{}).tglKirim).localeCompare(String(b.eventDate||(b.brief||{}).tglKirim));});
+  D.deal=aman(function(){return lapDeals(R);},[]);D.selesai=aman(function(){return lapOrders().filter(function(o){return o.done&&rkDalam(o._doneTgl||o._faseSejak||o._m,R);});},[]);
+  D.kirim=aman(function(){return lapKirimanSemua(R);},[]);D.batal=aman(function(){return lapOrders().filter(function(o){return o.status==='Cancel'&&rkDalam(o._m,R);});},[]);
+  /* Rove AU */
+  D.au=aman(function(){var P=auProj().filter(function(o){return !o.done&&o.status!=='Cancel';});return {n:P.length,pindah:P.filter(function(o){return rkDalam(+o._faseSejak,R);}),tahan:P.filter(function(o){return mjHari(+o._faseSejak||0)>=5;})};},{n:0,pindah:[],tahan:[]});
+  /* agency, gudang, toko, uang */
+  D.ag=aman(function(){var J=agKerja();return {jalan:J.filter(function(j){return j.st!=='selesai'&&j.st!=='batal';}),selesai:J.filter(function(j){return j.st==='selesai'&&rkDalam((j.setuju||{}).tgl,R);}),lewat:J.filter(function(j){return j.st!=='selesai'&&j.st!=='batal'&&j.deadline&&gdHari(j.deadline)<0;})};},{jalan:[],selesai:[],lewat:[]});
+  D.gd=aman(function(){var op=gdBaris('opn').sort(function(a,b){return String(b.tgl).localeCompare(String(a.tgl));})[0]||null;return {kurang:gdBrg().filter(gdKurang),telat:gdPinjamAktif().filter(function(p){return gdHari(p.batas)<0;}),opn:op,
+    jual:gdBaris('jual').filter(function(j){return !j.batal&&rkDalam(j.tgl,R);})};},{kurang:[],telat:[],opn:null,jual:[]});
+  D.jt=aman(function(){return jtData();},{piutang:[],utang:[],beli:[],n:0});
+  /* prospek */
+  D.lead=aman(function(){var L=leadsHidup();return {baru:L.filter(function(l){return rkDalam(l.masuk||l._dibuat,R);}),jadi:L.filter(function(l){return l.status==='Jadi order'&&rkDalam(l.touch||l._m,R);}),
+    batal:L.filter(function(l){return l.status==='Batal'&&rkDalam(l.touch||l._m,R);}).map(function(l){return {n:l.nama||'Prospek',a:lapLeadBatalAlasan(l)};}),aktif:L.filter(function(l){return leadAktif(l);}).length};},{baru:[],jadi:[],batal:[],aktif:0});
+  /* kendala laporan harian */
+  D.kendala=aman(function(){return (((ST._lh||{}).L)||[]).filter(function(x){return x&&x.k&&rkDalam(x.t,R);}).map(function(x){return {u:x.u,t:x.t,k:x.k};});},[]);
+  return D;}
+function rkTglR(R){return tglID(R[0])+' – '+tglID(R[1]);}
+function rkTeks(D){var L=['REKAP MINGGUAN ROVE · '+rkTglR(D.R),''];var p=function(s){L.push(s);};
+  p('1. TUGAS MEETING');if(!D.tm.length)p('   Tidak ada tugas berjalan.');
+  D.tm.forEach(function(r){p('   '+r.rapat+' — selesai minggu ini '+r.selesai.length+', berjalan '+r.jalan.length+(r.lewat.length?(', lewat target '+r.lewat.length):''));
+    r.lewat.forEach(function(t){p('   ⚠ '+t.judul+' · '+gdNama(t.pic)+' · target '+tglID(t.target));});
+    r.selesai.forEach(function(t){p('   ✓ '+t.judul+' · '+gdNama(t.pic));});
+    r.jalan.filter(function(t){return r.lewat.indexOf(t)<0;}).forEach(function(t){var lg=(t.log||[]).slice(-1)[0];p('   • '+t.judul+' · '+gdNama(t.pic)+(t.target?(' · '+tglID(t.target)):'')+(lg?(' — '+lg.x):''));});});
+  p('');p('2. PROJECT');p('   Berjalan '+D.jalan+' · deal minggu ini '+D.deal.length+' · kiriman '+D.kirim.length+' · selesai '+D.selesai.length+(D.batal.length?(' · batal '+D.batal.length):''));
+  if(D.pindah.length)p('   Pindah tahap: '+D.pindah.map(function(o){return o.customer+' → '+((PH[+o.phase||0]||{}).n||'');}).join('; '));
+  if(D.tahan.length)p('   Tertahan ≥ 5 hari: '+D.tahan.slice(0,10).map(function(o){return o.customer+' ('+((PH[+o.phase||0]||{}).n||'')+', '+mjHari(+o._faseSejak)+' hari)';}).join('; '));
+  if(D.acara.length)p('   Acara / kirim ≤ 14 hari: '+D.acara.map(function(o){return o.customer+' '+tglID(o.eventDate||(o.brief||{}).tglKirim);}).join('; '));
+  if(D.au.n)p('   Rove AU: '+D.au.n+' berjalan'+(D.au.tahan.length?(', tertahan '+D.au.tahan.length):''));
+  p('');p('3. AGENCY');p('   Berjalan '+D.ag.jalan.length+' · selesai minggu ini '+D.ag.selesai.length+(D.ag.lewat.length?(' · lewat deadline: '+D.ag.lewat.map(function(j){return j.judul+' ('+j.agency+')';}).join(', ')):''));
+  p('');p('4. GUDANG & TOKO');p('   Di bawah minimum '+D.gd.kurang.length+' · pinjaman terlambat '+D.gd.telat.length+(D.gd.opn?(' · stock opname '+tglID(D.gd.opn.tgl)+' ('+D.gd.opn.status+')'):' · stock opname belum ada')+' · penjualan toko '+fmt0(D.gd.jual.reduce(function(s,j){return s+(+j.total||0);},0)));
+  p('');p('5. UANG (jatuh tempo ≤ 3 hari / lewat)');p('   Tagihan client '+D.jt.piutang.length+' · bayar vendor '+D.jt.utang.length+' · pembelian '+D.jt.beli.length);
+  D.jt.piutang.filter(function(x){return x.h<0;}).forEach(function(x){p('   ⚠ '+(x.o.customer||'')+' '+x.label+' '+fmt0(x.nom)+' — '+jtTeksH(x.h));});
+  p('');p('6. PROSPEK');p('   Baru '+D.lead.baru.length+' · jadi order '+D.lead.jadi.length+' · batal '+D.lead.batal.length+' · masih aktif '+D.lead.aktif);
+  D.lead.batal.forEach(function(b){p('   × '+b.n+(b.a?(' — '+b.a):''));});
+  if(D.kendala.length){p('');p('7. KENDALA DARI LAPORAN HARIAN');D.kendala.forEach(function(k){p('   '+timBesar(k.u)+' ('+tglID(k.t)+'): '+k.k);});}
+  return L.join('\n');}
+function rkMg(){return ST._rkMg==null?0:+ST._rkMg;}
+function rkHal(){gdCss();var R=rkMinggu(rkMg()),D=rkData(R),b=function(t,s){return '<div class="au-b"><div><b>'+t+'</b>'+(s?('<small>'+s+'</small>'):'')+'</div></div>';};
+  var tm=D.tm.map(function(r){return '<div class="mj-kt"><h3 style="margin-bottom:4px">'+esc(r.rapat)+'</h3><p class="mj-m" style="margin:0 0 6px">Selesai minggu ini '+r.selesai.length+' · berjalan '+r.jalan.length+(r.lewat.length?(' · <span class="au-wr">lewat target '+r.lewat.length+'</span>'):'')+'</p>'+
+    r.lewat.map(function(t){return b('⚠ '+esc(t.judul),esc(gdNama(t.pic))+' · target '+esc(tglID(t.target))+' · lewat '+(-gdHari(t.target))+' hari');}).join('')+
+    r.jalan.filter(function(t){return r.lewat.indexOf(t)<0;}).map(function(t){var lg=(t.log||[]).slice(-1)[0];return b(esc(t.judul),esc(gdNama(t.pic))+(t.target?(' · target '+esc(tglID(t.target))):'')+(lg?(' · terakhir: '+esc(lg.x)):''));}).join('')+
+    r.selesai.map(function(t){return b('✓ '+esc(t.judul),esc(gdNama(t.pic))+' · selesai '+esc(tglID((t.selesai||{}).tgl)));}).join('')+'</div>';}).join('')||'<div class="mj-kt"><p class="mj-m">Tidak ada tugas meeting berjalan.</p></div>';
+  var nmFase=function(o){return esc((PH[+o.phase||0]||{}).n||'');};
+  return '<h1>Rekap mingguan</h1><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><div class="au-nv" role="group" aria-label="Minggu">'+
+      [[0,'Minggu ini'],[1,'Minggu lalu'],[2,'2 minggu lalu']].map(function(x){return '<button type="button"'+(rkMg()===x[0]?' aria-current="page"':'')+' onclick="ST._rkMg='+x[0]+';render()">'+x[1]+'</button>';}).join('')+'</div>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">'+auBtn('Salin teks','rkSalin()','mj-t2','rkSalin')+auBtn('Cetak / PDF','rkDok()','mj-t1','rkDok')+'</div></div>'+
+    '<p class="mj-m">'+esc(rkTglR(R))+' · bahan meeting mingguan: tugas dari meeting sebelumnya, project yang berjalan, dan angka penting minggu ini.</p>'+
+    '<div class="au-ks"><div><span>Project berjalan</span><b>'+D.jalan+'</b><small>'+D.pindah.length+' pindah tahap</small></div><div><span>Deal minggu ini</span><b>'+D.deal.length+'</b><small>'+D.kirim.length+' kiriman</small></div>'+
+      '<div><span>Tertahan ≥ 5 hari</span><b'+(D.tahan.length?' class="w"':'')+'>'+D.tahan.length+'</b></div><div><span>Prospek baru</span><b>'+D.lead.baru.length+'</b><small>'+D.lead.batal.length+' batal</small></div>'+
+      '<div><span>Jatuh tempo</span><b'+(D.jt.n?' class="w"':'')+'>'+D.jt.n+'</b><small>≤ 3 hari / lewat</small></div></div>'+
+    '<h2 style="margin-top:18px">1 · Tugas meeting</h2>'+tm+
+    '<h2>2 · Project</h2><div class="mj-kt">'+
+      (D.tahan.length?('<h3>Tertahan ≥ 5 hari</h3>'+D.tahan.slice(0,12).map(function(o){return b(esc(o.customer),nmFase(o)+' · '+mjHari(+o._faseSejak)+' hari');}).join('')):'')+
+      (D.pindah.length?('<h3>Pindah tahap minggu ini</h3>'+D.pindah.map(function(o){return b(esc(o.customer),'sekarang: '+nmFase(o));}).join('')):'')+
+      (D.acara.length?('<h3>Acara / kirim ≤ 14 hari</h3>'+D.acara.map(function(o){return b(esc(o.customer),esc(tglID(o.eventDate||(o.brief||{}).tglKirim))+' · '+nmFase(o));}).join('')):'')+
+      (D.au.n?('<h3>Rove AU</h3>'+b(D.au.n+' project berjalan',D.au.tahan.length?(D.au.tahan.length+' tertahan ≥ 5 hari'):'tidak ada yang tertahan')):'')+
+      (!D.tahan.length&&!D.pindah.length&&!D.acara.length?'<p class="mj-m">Tidak ada catatan project minggu ini.</p>':'')+'</div>'+
+    '<h2>3 · Agency, gudang &amp; toko</h2><div class="mj-kt">'+b('Agency',D.ag.jalan.length+' berjalan · '+D.ag.selesai.length+' selesai minggu ini'+(D.ag.lewat.length?(' · lewat deadline: '+esc(D.ag.lewat.map(function(j){return j.judul;}).join(', '))):''))+
+      b('Gudang',D.gd.kurang.length+' barang di bawah minimum · '+D.gd.telat.length+' pinjaman terlambat · stock opname '+(D.gd.opn?(esc(tglID(D.gd.opn.tgl))+' ('+esc(D.gd.opn.status)+')'):'belum ada'))+
+      b('Toko online',D.gd.jual.length+' penjualan · '+fmt0(D.gd.jual.reduce(function(s,j){return s+(+j.total||0);},0)))+'</div>'+
+    '<h2>4 · Uang &amp; prospek</h2><div class="mj-kt">'+b('Jatuh tempo ≤ 3 hari / lewat','tagihan client '+D.jt.piutang.length+' · bayar vendor '+D.jt.utang.length+' · pembelian '+D.jt.beli.length)+
+      b('Prospek','baru '+D.lead.baru.length+' · jadi order '+D.lead.jadi.length+' · batal '+D.lead.batal.length+' · masih aktif '+D.lead.aktif)+
+      D.lead.batal.map(function(x){return b('× '+esc(x.n),esc(x.a||'alasan belum dicatat'));}).join('')+'</div>'+
+    (D.kendala.length?('<h2>5 · Kendala dari laporan harian</h2><div class="mj-kt">'+D.kendala.map(function(k){return b(esc(timBesar(k.u))+' · '+esc(tglID(k.t)),esc(k.k));}).join('')+'</div>'):'');}
+function rkSalin(){var t=rkTeks(rkData(rkMinggu(rkMg())));try{navigator.clipboard.writeText(t).then(function(){kilat('✓ Rekap disalin. Tempel di WhatsApp / catatan meeting.','',5000);},function(){prompt('Salin rekap:',t);});}catch(e){prompt('Salin rekap:',t);}}
+function rkDok(){var t=rkTeks(rkData(rkMinggu(rkMg())));var html='<div class="djudul" style="font-size:18px">REKAP MINGGUAN</div><div style="white-space:pre-wrap;font-size:12.5px;line-height:1.6">'+esc(t)+'</div>';
+  var b=document.getElementById('docbody'),ov=document.getElementById('docov');if(!b||!ov){prompt('Salin rekap:',t);return;}b.innerHTML=html;ST._docHtml=html;ST._doc={type:'rekap'};try{trDOM(b);}catch(e){}ov.classList.add('show');}
+(function(){
+  try{['hd','dr'].forEach(function(k){var P=MJ_ORANG[k];if(P&&!P.nav.some(function(x){return x[0]==='rekap';}))P.nav.splice(1,0,['rekap','Rekap mingguan']);});}catch(e){}
+  var rPF=renderPF;renderPF=function(m){if(!ST._mj&&(ST._mjP||'kerja')==='rekap'){var h='';try{try{lhMuat();}catch(e){}h=rkHal();}catch(e){console.warn('rekap',e);h='<div class="mj-kt"><h3>Bagian ini gagal ditampilkan</h3><p class="mj-m">'+esc(e.message||e)+'</p></div>';}
+    m.innerHTML='<div class="mejaS">'+pfNav()+sinkronHtml()+'<div class="mj-w">'+h+'</div></div>';if(ST._mjAtas){ST._mjAtas=0;try{m.scrollTop=0;window.scrollTo(0,0);}catch(e){}}return;}rPF(m);};
+})();
+try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Rekap mingguan':'Weekly recap','Minggu ini':'This week','Minggu lalu':'Last week','2 minggu lalu':'2 weeks ago','Salin teks':'Copy text','Cetak / PDF':'Print / PDF','Tertahan ≥ 5 hari':'Stuck ≥ 5 days','Pindah tahap minggu ini':'Moved stage this week','Prospek baru':'New prospects','Deal minggu ini':'Deals this week'});}catch(e){}
 </script>
 </body>
 </html>
