@@ -1,1 +1,1 @@
-proses|Discord: client yang sudah punya channel tidak dibuatkan lagi
+live|Discord: client yang sudah punya channel tidak dibuatkan lagi

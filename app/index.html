@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261224-165847';
+const VERSI='20261228-101507';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -33832,7 +33832,7 @@ function dcRingkas(){if(parseFloat(ST._rilis||'0')<4.7)return '<span style="colo
 function dcOrderNama(n){n=String(n||'');var x=(ST.orders||[]).find(function(o){return o&&!o.deleted&&(dcNama(o)===n||chName(o)===n);});if(x)return x;try{return auSemua().find(function(o){return o&&o._dcNama===n;})||null;}catch(e){return null;}}
 function dcMilikHub(n){var o=dcOrderNama(n);return !!(o&&o.dcHub);}
 /* dipanggil pushBackend: channel.create menandai order sebagai milik HUB; move / rename hanya untuk channel milik HUB */
-function dcBoleh(a,p){if(a==='channel.create'&&p&&p.name){var o=dcOrderNama(p.name);if(o)o.dcHub=1;return true;}
+function dcBoleh(a,p){if(a==='channel.create'&&p&&p.name){var o=dcOrderNama(p.name);if(o)o.dcHub=1;try{dcPakaiCek(p.name,0);}catch(e){}return true;}
   if((a==='channel.move'||a==='channel.rename')&&p)return dcMilikHub(p.name);return true;}
 function dcKartu(){var d=ST._dcSt||{};
   return '<div data-f="dcKartu" style="font-size:12px;line-height:1.6">Kabar order & project AU dikirim ke server Discord ROVE. Susunan Discord yang sekarang jadi patokan: channel yang sudah ada tidak dipindah atau diganti nama oleh HUB, HUB hanya mengirim kabar ke sana. Channel baru dibuat HUB hanya untuk client baru (saat Inquiry selesai; project AU saat enquiry dikirim ke HQ), dan hanya channel itu yang diatur HUB. Tidak ada yang dikirim ke Radja.'+
@@ -34258,6 +34258,16 @@ function venTempel(){askForm({judul:'Tempel database vendor dari Excel',sub:'Blo
       var ub=false;Object.keys(r).forEach(function(f){if(f!=='nama'&&r[f]&&!String(x[f]||'').trim()){x[f]=r[f];ub=true;}});if(ub){stampRow(x);isi++;}});
     saveMaster();render();kilat('✓ '+baru.length+' vendor baru, '+isi+' vendor dilengkapi. Pilih tipe vendor baru di tabel.','',8000);}});}
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'📥 Tempel dari Excel':'📥 Paste from Excel','Minimum order':'Minimum order','Keterangan (kendala, catatan)':'Notes (issues, remarks)'});}catch(e){}
+
+/* ===== patch326 (user: "alvin ada 2 discord, coba kamu check" → "betul, tautkan ke situ") =====
+   Server 5.0 tidak membuat channel baru bila client itu sudah punya tepat satu channel aktif di Discord; kabarnya diteruskan ke sana.
+   HUB menanyakan nama aslinya (discord.kanal) sesudah meminta channel dibuat, lalu menautkan order ke channel tim itu (o._dcNama)
+   tanpa tanda milik HUB, jadi channel tim tak pernah dipindah / diganti nama. */
+function dcPakaiCek(nama,n){nama=String(nama||'');if(!/^[a-z0-9]{1,4}-.+-\d{4,8}-\d*pcs$/.test(nama))return;
+  setTimeout(function(){try{if(parseFloat(ST._rilis||'0')<5)return;backendTanya('discord.kanal',{name:nama}).then(function(d){if(!d||!d.ok)return;var o=dcOrderNama(nama);if(!o)return;
+    if(d.pakai){if(o._dcNama===d.pakai)return;o._dcNama=d.pakai;delete o.dcHub;logHist(o,'Discord: client ini sudah punya channel #'+d.pakai+' — kabar order dikirim ke sana, tidak ada channel baru');
+      (o.disc=o.disc||[]).push({cat:['discord','CHANNEL'],who:'Bot',txt:'Client ini sudah punya channel <b>#'+esc(d.pakai)+'</b> di Discord. Kabar order ini dikirim ke sana.'});o._m=Date.now();save();try{render();}catch(e){}}
+    else if(n<2)dcPakaiCek(nama,n+1);}).catch(function(){});}catch(e){}},n?30000:12000);}
 </script>
 <script>
 /* ================= APP ROVE — app kecil di HP, terpisah dari HUB (18 Des 2026) =================
