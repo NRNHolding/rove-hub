@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261228-160947';
+const VERSI='20261228-165550';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -34570,27 +34570,28 @@ function komRekapKartu(){var b=[];for(var i=0;i<4;i++){var d=new Date();d.setDat
 (function(){if(typeof pfUang!=='function')return;var pU=pfUang;pfUang=function(){var h=pU.apply(this,arguments);try{h+=komRekapKartu();}catch(e){}return h;};})();
 
 /* ---------- K2: pembanding ekspedisi ---------- */
-const EKS_TUJUAN=['Jawa-Bali','Luar Jawa-Bali','Bali (pengganti sementara)','Internasional — Australia','Internasional — lainnya'];
+const EKS_TUJUAN=['Dalam kota (instan / same day)','Jawa-Bali','Luar Jawa-Bali','Bali (pengganti sementara)','Internasional — Australia','Internasional — lainnya'];
 const EKS_LAY=[['pickup','Pickup'],['asuransi','Asuransi'],['d2d','Door to door'],['lacak','Lacak / resi'],['akun','Akun perusahaan']];
 function eksBaris(){return gdBaris('eks');}
 function eksBoleh(){var R=myRoles();return gdPengurus()||R.indexOf('Project Manager')>=0||R.indexOf('Purchasing')>=0;}
 function eksForm(e){e=e||{};var vk=((ST.master||{}).vendors||[]).filter(function(v){return v&&v.tipe==='Pengiriman';}).map(function(v){return v.nama;});
   return [{k:'nama',label:'Ekspedisi',val:e.nama||'',req:true,ph:vk.length?('mis. '+vk.slice(0,3).join(', ')):'mis. ZIP, DHL, Paxel'},{k:'tujuan',label:'Tujuan',type:'select',opts:EKS_TUJUAN,val:e.tujuan||EKS_TUJUAN[0]},
-    {k:'harga',label:'Harga per kg',type:'money',val:e.harga||''},{k:'min',label:'Minimal (kg)',type:'select',opts:['1','2','3','5','10'],val:String(e.min||'1')},
-    {k:'hari',label:'Lama kirim (hari)',type:'select',opts:['1','2','3','4','5','7','10','14'],val:String(e.hari||'2')}].concat(EKS_LAY.map(function(l){return {k:'l_'+l[0],label:'',type:'checkbox',val:(e.lay||[]).indexOf(l[0])>=0,cbLabel:l[1]};}))
+    {k:'harga',label:'Harga',type:'money',val:e.harga||''},{k:'sat',label:'Harga dihitung',type:'select',opts:[{v:'kg',l:'per kg'},{v:'km',l:'per km (kurir instan)'},{v:'kirim',l:'per kiriman'}],val:e.sat||'kg'},
+    {k:'min',label:'Minimal (kg)',type:'select',opts:['1','2','3','5','10'],val:String(e.min||'1')},
+    {k:'hari',label:'Lama kirim',type:'select',opts:[{v:'0',l:'Hari ini (instan / same day)'}].concat(['1','2','3','4','5','7','10','14'].map(function(x){return {v:x,l:x+' hari'};})),val:String(e.hari==null?'2':e.hari)}].concat(EKS_LAY.map(function(l){return {k:'l_'+l[0],label:'',type:'checkbox',val:(e.lay||[]).indexOf(l[0])>=0,cbLabel:l[1]};}))
     .concat([{k:'status',label:'Status',type:'select',opts:[{v:'pakai',l:'Dipakai'},{v:'alt',l:'Alternatif / pembanding'},{v:'jeda',l:'Dijeda sementara'}],val:e.status||'alt'},{k:'cat',label:'Catatan',type:'textarea',val:e.cat||''}]);}
-function eksIsi(e,v){e.nama=String(v.nama||'').trim();e.customer='Ekspedisi · '+e.nama;e.tujuan=v.tujuan;e.harga=+v.harga||0;e.min=+v.min||1;e.hari=+v.hari||0;e.lay=EKS_LAY.filter(function(l){return v['l_'+l[0]];}).map(function(l){return l[0];});
+function eksIsi(e,v){e.nama=String(v.nama||'').trim();e.customer='Ekspedisi · '+e.nama;e.tujuan=v.tujuan;e.harga=+v.harga||0;e.sat=v.sat||'kg';e.min=+v.min||1;e.hari=+v.hari||0;e.lay=EKS_LAY.filter(function(l){return v['l_'+l[0]];}).map(function(l){return l[0];});
   e.status=v.status||'alt';e.cat=String(v.cat||'').trim();e.cek={tgl:hariIni(),by:gdAku()};}
 function eksBaru(){if(!eksBoleh()){alert('Pembanding ekspedisi diisi Gudang / PM / Purchasing.');return;}askForm({judul:'Harga ekspedisi',tanpaDraf:true,fields:eksForm(null),ok:function(v){if(!String(v.nama||'').trim()){alert('Isi nama ekspedisi.');return;}var e=gdBaru('eks',{});eksIsi(e,v);gdSimpan(e);}});}
 function eksUbah(id){var e=gdCari(id);if(!e||!eksBoleh())return;askForm({judul:'Ubah · '+e.nama,tanpaDraf:true,fields:eksForm(e),ok:function(v){eksIsi(e,v);gdSimpan(e);}});}
 function eksHapus(id){var e=gdCari(id);if(!e||!eksBoleh())return;if(!confirm('Hapus '+e.nama+' ('+e.tujuan+')?'))return;e.deleted=true;gdSimpan(e);}
 function eksHal(){var L=eksBaris(),boleh=eksBoleh();
   var grup=EKS_TUJUAN.map(function(t){var G=L.filter(function(e){return e.tujuan===t;}).sort(function(a,b){return (a.status==='jeda')-(b.status==='jeda')||(+a.harga||9e9)-(+b.harga||9e9);});if(!G.length)return '';
-    var akt=G.filter(function(e){return e.status!=='jeda'&&+e.harga>0;}),mur=akt.length?Math.min.apply(null,akt.map(function(e){return +e.harga;})):0,cep=akt.length?Math.min.apply(null,akt.map(function(e){return +e.hari||99;})):0;
-    return '<h3>'+esc(t)+'</h3><div class="au-x"><table class="au-t"><thead><tr><th>Ekspedisi</th><th class="n">Per kg</th><th class="n">Min</th><th class="n">Lama</th><th>Layanan</th><th>Status</th><th>Dicek</th><th></th></tr></thead><tbody>'+
+    var akt=G.filter(function(e){return e.status!=='jeda'&&+e.harga>0;}),murS={},hr=function(e){return e.hari==null||e.hari===''?99:+e.hari;},cep=akt.length?Math.min.apply(null,akt.map(hr)):-1;akt.forEach(function(e){var k=e.sat||'kg';if(murS[k]==null||+e.harga<murS[k])murS[k]=+e.harga;});
+    return '<h3>'+esc(t)+'</h3><div class="au-x"><table class="au-t"><thead><tr><th>Ekspedisi</th><th class="n">Harga</th><th class="n">Min</th><th class="n">Lama</th><th>Layanan</th><th>Status</th><th>Dicek</th><th></th></tr></thead><tbody>'+
       G.map(function(e){var st={pakai:['o','dipakai'],alt:['b','pembanding'],jeda:['w','dijeda']}[e.status]||['','-'];
-        return '<tr'+(e.status==='jeda'?' style="opacity:.6"':'')+'><td><b>'+esc(e.nama)+'</b>'+(e.cat?('<div class="mj-m" style="font-size:12.5px">'+esc(e.cat)+'</div>'):'')+'</td><td class="n">'+(e.harga?fmt0(e.harga):'—')+(e.status!=='jeda'&&+e.harga>0&&+e.harga===mur?' <span class="gd-p o">termurah</span>':'')+'</td><td class="n">'+(e.min||1)+' kg</td>'+
-          '<td class="n">'+(e.hari||'—')+' hari'+(e.status!=='jeda'&&+e.harga>0&&(+e.hari||99)===cep?' <span class="gd-p b">tercepat</span>':'')+'</td><td>'+esc((e.lay||[]).map(function(k){return (EKS_LAY.filter(function(l){return l[0]===k;})[0]||[k,k])[1];}).join(', ')||'—')+'</td>'+
+        return '<tr'+(e.status==='jeda'?' style="opacity:.6"':'')+'><td><b>'+esc(e.nama)+'</b>'+(e.cat?('<div class="mj-m" style="font-size:12.5px">'+esc(e.cat)+'</div>'):'')+'</td><td class="n">'+(e.harga?(fmt0(e.harga)+' / '+({kg:'kg',km:'km',kirim:'kiriman'}[e.sat||'kg'])):'—')+(e.status!=='jeda'&&+e.harga>0&&+e.harga===murS[e.sat||'kg']?' <span class="gd-p o">termurah</span>':'')+'</td><td class="n">'+(e.min||1)+' kg</td>'+
+          '<td class="n">'+(+e.hari===0&&e.hari!==''&&e.hari!=null?'hari ini':((e.hari||'—')+' hari'))+(e.status!=='jeda'&&+e.harga>0&&hr(e)===cep?' <span class="gd-p b">tercepat</span>':'')+'</td><td>'+esc((e.lay||[]).map(function(k){return (EKS_LAY.filter(function(l){return l[0]===k;})[0]||[k,k])[1];}).join(', ')||'—')+'</td>'+
           '<td><span class="gd-p '+st[0]+'">'+st[1]+'</span></td><td>'+esc(tglID((e.cek||{}).tgl))+'</td><td>'+(boleh?('<div class="gd-ak"><button type="button" class="mj-a" onclick="eksUbah('+jsArg(e.id)+')">Ubah</button><button type="button" class="mj-a" onclick="eksHapus('+jsArg(e.id)+')">Hapus</button></div>'):'')+'</td></tr>';}).join('')+'</tbody></table></div>';}).join('');
   return '<div class="mj-kt"><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><h3 style="margin:0">Pembanding ekspedisi</h3>'+(boleh?auBtn('＋ Harga ekspedisi','eksBaru()','mj-t1','eksBaru'):'')+'</div>'+
     '<p class="mj-m">Harga, lama kirim, dan layanan tiap ekspedisi per tujuan. Termurah dan tercepat ditandai otomatis; ekspedisi yang dijeda (mis. rute sedang bermasalah) tidak ikut dibandingkan.</p>'+(grup||'<p class="mj-m">Belum ada data. Tambahkan dari hasil cek harga ZIP, DHL, dan ekspedisi lain.</p>')+'</div>';}
