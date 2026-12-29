@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261229-171812';
+const VERSI='20261229-174926';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -31895,6 +31895,8 @@ function berkasBesar(f,folder,tautanFn,simpanDrive,simpanKecil){ // true = sudah
   if(!f)return false;
   if(f.size>BERKAS_BESAR){
     if(String(f.type||'').indexOf('image')===0&&simpanKecil&&!driveAktif()){imgKecilkan(f,simpanKecil,{mx:1600});return true;}   // foto HP 5–10 MB: diperkecil saja
+    /* patch347 (user: "kenapa ini muncul saat upload?"): foto besar ke Drive; kalau Drive gagal, foto diperkecil & disimpan di HUB — bukan kotak tempel tautan */
+    if(String(f.type||'').indexOf('image')===0&&simpanKecil&&driveAktif()&&simpanDrive){driveUnggah(f,folder,simpanDrive,tautanFn,function(){imgKecilkan(f,simpanKecil,{mx:1600});});return true;}
     berkasBesarTangani(f,folder,tautanFn,simpanDrive);return true;}
   if(simpanKecil&&f.size>GAMBAR_INLINE_MAKS&&/^image[/](jpeg|jpg|png|webp)$/i.test(String(f.type||''))){imgKecilkan(f,simpanKecil,{mx:1600});return true;}
   return false;}
@@ -31948,7 +31950,7 @@ function drivePotong(uri,file,onProgres){ // kirim berkas per 8 MB ke sesi resum
         if(r.status===308){mulai=akhir;if(onProgres)onProgres(mulai/total);kirim();return;}
         if(r.ok)return r.json().then(selesai);
         gagal(new Error('Drive menjawab '+r.status));}).catch(gagal);})();});}
-function driveUnggah(f,folder,cb,tautanFn){
+function driveUnggah(f,folder,cb,tautanFn,cadangan){
   var nama=f.name;dzProgres('☁ Mengunggah ke Drive: '+nama+' 0%');
   return backendTanya('drive.sesi',{nama:nama,tipe:f.type||'application/octet-stream',ukuran:f.size,folder:folder||'',origin:(typeof location!=='undefined'?location.origin:'')})
     .then(function(r){if(!r||!r.ok||!r.uri)throw new Error((r&&(r.pesan||r.error))||'backend tak membuka sesi Drive (Code.gs belum diperbarui?)');
@@ -31956,7 +31958,7 @@ function driveUnggah(f,folder,cb,tautanFn){
     .then(function(h){return backendTanya('drive.selesai',{id:h&&h.id});})
     .then(function(r){dzProgres('');if(!r||!r.ok||!r.link)throw new Error((r&&(r.pesan||r.error))||'gagal membagikan berkas');
       cb({nama:r.nama||nama,tipe:'link',link:r.link,drive:r.id||'',kb:Math.round(f.size/1024),t:nowStr(),by:(ST.userName||ST.user||'-'),mime:r.tipe||f.type||''});})
-    .catch(function(e){dzProgres('');alert('Unggah ke Drive gagal: '+e.message+'\n\nUnggah manual ke Google Drive lalu tempel tautannya (🔗).');if(tautanFn)tautanFn();});}
+    .catch(function(e){dzProgres('');if(cadangan){try{console.warn('drive gagal, foto diperkecil',e);kilat('Unggah ke Drive gagal — foto diperkecil dan disimpan di HUB','',6000);}catch(x){}cadangan();return;}alert('Unggah ke Drive gagal: '+e.message+'\n\nUnggah manual ke Google Drive lalu tempel tautannya (🔗).');if(tautanFn)tautanFn();});}
 function driveUji(){
   backendTanya('drive.ping').then(function(r){
     if(r&&r.perluLogin){alert('Server tidak mengenali sesi login perangkat ini.\n\nKlik ↩ Keluar di kiri bawah, masuk lagi, lalu ulangi uji Drive.');return;}
