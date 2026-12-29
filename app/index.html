@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261228-165550';
+const VERSI='20261229-101406';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -15446,8 +15446,8 @@ function kurangFase(o,i){
     else if(!((o.po||{}).generated))k.push(gabKunciPO(o)?('PO gabungan — '+gabStatusTeks(gabAktif(o))):'Generate PO ke vendor');
     try{poVendors(o).forEach(function(v){var Gv=gabAktifUntuk(o,v,'');if(Gv&&Gv.status!=='terbit'&&!(((o.vpo||{})[v]||{}).generated))k.push('PO gabungan '+v+' — '+gabStatusTeks(Gv));});}catch(e){}}
   else if(i===12){
-    if(!(((o.brief||{}).sampleFiles)||[]).length)k.push('Foto sample dari Radja');
-    if(!fotoJadiLengkap(o))k.push('Foto QC & packing dari Radja');}
+    if(!(((o.brief||{}).sampleFiles)||[]).length)k.push('Foto sample dari '+prodPihak(o));
+    if(!fotoJadiLengkap(o))k.push('Foto QC & packing dari '+prodPihak(o));}
   else if(i===13){
     if(!terimaLengkap(o))k.push('Kelengkapan barang diterima Rove');}
   else if(i===14){
@@ -15585,6 +15585,7 @@ function todoTeks(o){
       : 'Form PO sudah lengkap. Klik <b>Generate PO</b> (kirim ke Trello + Discord).';
     if(kat)return dasar+' Produk katalog spesifikasinya sudah baku, jadi biasanya tinggal isi deadline &amp; packing.';
     return dasar+(cus?' Pastikan material, warna, dan finishing sesuai brief — vendor kerja dari sini.':'');}
+  if(ph===12&&prodVendorLuar(o))return 'Panel <b>Produksi vendor</b>: barang dikerjakan '+esc(prodPihak(o))+', bukan Radja. Isi tahap & <b>Janji selesai</b> dari vendor, minta foto sample lewat WA lalu unggah, dan setujui sample sebelum produksi massal.';
   if(ph===12)return 'Panel <b>Produksi Radja</b>: minta foto ke Radja di tiap tahap (sample, setelah potong, QC, packing) lalu unggah; centang collateral yang sudah sampai di Radja, tanya Purchasing bila belum jelas.';
   if(ph===13)return 'Panel <b>QC &amp; Packing</b>: catat qty tiap produk dan collateral yang benar-benar diterima Rove dari Radja, plus foto saat diterima.';
   if(ph===14)return 'Panel <b>Dokumentasi produk</b>: unggah foto produk jadi (wajib), foto kemasan &amp; set lengkap (kalau ada collateral), dan catatan untuk konten. Fotonya dipakai arsip, Planner Konten, dan laporan penutupan.';
@@ -20186,7 +20187,7 @@ function panelDef(o){
    {k:'po',t:'Form PO Radja',s:'spec produksi lengkap',h:function(){return (o.phase>=10&&!batal)?poPanel(o):'';}},
    {k:'vpo',t:'PO vendor lain',s:'collateral & jasa',h:function(){return (o.phase>=10&&!batal)?vpoPanel(o):'';}},
    {k:'bv1',t:'Pembayaran vendor 1',s:'termin pertama ke vendor',h:function(){return (o.phase>=11&&!batal)?bayarVendorPanel(o,1):'';}},
-   {k:'prod',t:'Produksi Radja',s:'tahap & progres',h:function(){return (o.phase>=12&&!batal)?prodPanel(o):'';}},
+   {k:'prod',t:(prodVendorLuar(o)?'Produksi vendor':'Produksi Radja'),s:(prodVendorLuar(o)?('dikerjakan '+prodPihak(o)):'tahap & progres'),h:function(){return (o.phase>=12&&!batal)?prodPanel(o):'';}},
    {k:'qc',t:'QC & Packing',s:'kelengkapan barang diterima Rove',h:function(){return (o.phase>=13&&!batal&&!stkAktif(o))?qcPanel(o):'';}},
    {k:'stk',t:'Barang order',s:'terima, QC, retur, kirim, live — mutasi per barang',h:function(){return !batal?stkPanel(o):'';}},
    {k:'dokProduk',t:'Dokumentasi produk',s:'foto produk jadi & kemasan — arsip, konten, client',h:function(){return (o.phase>=14&&!batal)?dokProdukPanel(o):'';}},
@@ -21797,8 +21798,8 @@ function prodEtaManual(o,slot){return !!prodGet(o).eta[slot];}
 function prodLangkahAda(o,slot){return ((briefGet(o)[slot])||[]).length>0;}
 function prodLangkahLewat(o,slot){return !!(((o||{}).prod||{}).lewati||{})[slot];}
 function prodLangkahBeres(o,slot){return prodLangkahAda(o,slot)||prodLangkahLewat(o,slot);}
-function prodLangkahBuka(o,slot){var i=PROD_FOTO.findIndex(function(t){return t[0]===slot;});if(i<=0)return i===0;return prodLangkahBeres(o,PROD_FOTO[i-1][0]);}
-function prodLangkahAktif(o){for(var i=0;i<PROD_FOTO.length;i++){var k=PROD_FOTO[i][0];if(!prodLangkahBeres(o,k))return prodLangkahBuka(o,k)?k:null;}return null;}
+function prodLangkahBuka(o,slot){var PF=prodFotoL(o),i=PF.findIndex(function(t){return t[0]===slot;});if(i<=0)return i===0;return prodLangkahBeres(o,PF[i-1][0]);}
+function prodLangkahAktif(o){var PF=prodFotoL(o);for(var i=0;i<PF.length;i++){var k=PF[i][0];if(!prodLangkahBeres(o,k))return prodLangkahBuka(o,k)?k:null;}return null;}
 function prodBolehAtur(){return ['Project Manager','Holding','Direktur Utama'].some(function(r){return myRoles().indexOf(r)>=0;});}
 function prodTahapDef(slot){return PROD_FOTO.filter(function(x){return x[0]===slot;})[0];}
 function prodEtaSet(id,slot,val){var o=ST.orders.find(function(x){return x.id===id;});if(!o)return;var p=prodGet(o),t=prodTahapDef(slot)||[slot,slot];
@@ -21840,6 +21841,7 @@ function jalankanIngatFotoProduksi(){
   save();return due.length;}
 /* ringkasan foto yang ditunggu — per order ke channel order (di situ Radja membaca) */
 function ringkasanRadjaSatu(o){
+  if(prodVendorLuar(o))return false;   // patch334: order vendor luar tak pernah masuk ringkasan ke Radja
   var NL=String.fromCharCode(10);
   var sisa=PROD_FOTO.filter(function(t){return !prodLangkahBeres(o,t[0]);});if(!sisa.length)return false;
   var baris=sisa.map(function(t){var eta=prodEta(o,t[0]),m=(prodGet(o).minta)[t[0]];
@@ -21870,8 +21872,8 @@ function prodMintaFoto(id,slot,otomatis){
   var NL=String.fromCharCode(10),p=prodGet(o),m=p.minta[slot]||{},n=(m.n||(m.tgl?1:0))+1;
   p.minta[slot]={tgl:nowStr(),oleh:otomatis?'HUB':(ST.userName||ST.user||''),ts:Date.now(),n:n,pertama:m.pertama||m.tgl||nowStr(),otomatis:!!otomatis};
   if(!otomatis){o.prod.updated=nowStr();o.prod.updatedTs=Date.now();delete o.prod.ingatTs;}
-  logHist(o,'📷 Minta foto ke Radja — tahap '+t[1]+(n>1?(' (ke-'+n+', ditunggu sejak '+p.minta[slot].pertama+')'):'')+(otomatis?' · otomatis':''));
-  notifyOrder(o,'📷 **Radja, mohon foto tahap '+t[1]+'** — '+o.customer+NL+t[2]+'.'+(n>1?(NL+'Masih ditunggu sejak '+p.minta[slot].pertama+' (permintaan ke-'+n+').'):'')+NL+'Kirim di channel ini, PM yang mengunggah ke HUB.');
+  logHist(o,'📷 Minta foto ke '+prodPihak(o)+' — tahap '+t[1]+(n>1?(' (ke-'+n+', ditunggu sejak '+p.minta[slot].pertama+')'):'')+(otomatis?' · otomatis':''));
+  notifyOrder(o,(prodVendorLuar(o)?('📷 **Foto tahap '+t[1]+' dari '+prodPihak(o)+'** — '+o.customer+NL+'PM / Purchasing mintakan ke vendor (WA), lalu unggah di HUB.'):('📷 **Radja, mohon foto tahap '+t[1]+'** — '+o.customer+NL+t[2]+'.'))+(n>1?(NL+'Masih ditunggu sejak '+p.minta[slot].pertama+' (permintaan ke-'+n+').'):'')+NL+'Kirim di channel ini, PM yang mengunggah ke HUB.');
   o._m=Date.now();save();if(!otomatis){render();kilat('Permintaan foto '+t[1]+' terkirim ke Radja');}}
 function collTanya(id,k){
   var o=ST.orders.find(function(x){return x.id===id;});if(!o)return;
@@ -22507,7 +22509,7 @@ function prodPanel(o){const pr=o.prod||{stage:'',note:''};const dl=(o.po&&o.po.d
   const dc=dn==null?'':(dn<0?'#d9534f':dn<=3?'var(--warn)':'var(--ok)');
   const dtxt=dn==null?'belum ada deadline':(dn<0?('TELAT '+(-dn)+' hari'):dn===0?'HARI INI':(dn+' hari lagi'));
   const nFoto=prodFotoAda(o);
-  const tahap=PROD_FOTO.map(function(t,i){var k=t[0],ada=(b[k]||[]).length,P=prodGet(o),m=P.minta[k],lw=P.lewati[k],buka=prodLangkahBuka(o,k),eta=prodEta(o,k),manual=prodEtaManual(o,k),aktif=prodLangkahAktif(o)===k,dn=dLeft(eta),boleh=prodBolehAtur();
+  const tahap=prodFotoL(o).map(function(t,i){var k=t[0],ada=(b[k]||[]).length,P=prodGet(o),m=P.minta[k],lw=P.lewati[k],buka=prodLangkahBuka(o,k),eta=prodEta(o,k),manual=prodEtaManual(o,k),aktif=prodLangkahAktif(o)===k,dn=dLeft(eta),boleh=prodBolehAtur();
     var terkunci=!buka&&!ada&&!lw,tunggu=buka&&!ada&&!lw;
     var status=ada?('✓ '+ada+' foto'):(lw?'⤼ dilewati':(terkunci?'🔒 terkunci':(dn!=null&&dn<0?'menunggu foto — lewat '+(-dn)+' hari':'menunggu foto')));
     var wStatus=ada?'var(--ok)':(lw?'var(--muted)':(terkunci?'var(--muted)':'var(--warn)'));
@@ -22543,7 +22545,7 @@ function prodPanel(o){const pr=o.prod||{stage:'',note:''};const dl=(o.po&&o.po.d
     ${dl?`<span style="margin-left:auto;font-size:12px;font-weight:800;color:${dc}">⏱ ${dtxt}</span>`:''}${tbhTombolHTML(o)}</div>
     <div class="body">${prodDiamBlok(o)}
     <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin-bottom:10px">
-      <div style="font-size:11px"><span style="color:var(--muted);font-weight:700">Tahap terbaca dari foto:</span> <b>${esc(prodTahapTeks(o))}</b> <span style="color:var(--muted)">(${nFoto} dari ${PROD_FOTO.length} tahap)</span></div>
+      <div style="font-size:11px"><span style="color:var(--muted);font-weight:700">Tahap terbaca dari foto:</span> <b>${esc(prodTahapTeks(o))}</b> <span style="color:var(--muted)">(${nFoto} dari ${prodFotoL(o).length} tahap)</span></div>
       <label style="flex:1;min-width:180px;font-size:11px;font-weight:700;color:var(--muted)">Catatan progres<br>
         <input class="pin" style="width:100%;margin-top:3px" value="${esc(pr.note)}" onchange="prodSet('${o.id}','note',this.value)" placeholder="mis. deboss selesai 60%"></label>
       ${pr.updated?`<span style="font-size:9.5px;color:var(--muted)">update: ${esc(pr.updated)}</span>`:''}
@@ -34093,10 +34095,10 @@ function gdTmBaru(){if(!gdHolding()){alert('Tugas hasil meeting dimasukkan Holdi
 function gdTmUbah(id){var t=gdCari(id);if(!t||!gdHolding())return;askForm({judul:'Ubah tugas',tanpaDraf:true,fields:gdTmForm(t),ok:function(v){gdTmIsi(t,v);gdSimpan(t);}});}
 function gdTmHapus(id){var t=gdCari(id);if(!t||!gdHolding())return;if(!confirm('Hapus tugas "'+t.judul+'"?'))return;t.deleted=true;gdSimpan(t);}
 function gdTmBoleh(t){return gdHolding()||t.pic===gdAku()||gdIkut(t).indexOf(gdAku())>=0;}
-function gdTmCatat(id){var t=gdCari(id);if(!t||!gdTmBoleh(t))return;askForm({judul:'Catat kemajuan',sub:t.judul,tanpaDraf:true,fields:[{k:'x',label:'Kemajuan / kendala',type:'textarea',val:'',req:true}],
-  ok:function(v){var x=String(v.x||'').trim();if(!x)return;if(!Array.isArray(t.log))t.log=[];t.log.push({t:Date.now(),tgl:hariIni(),by:gdAku(),x:x.slice(0,300)});t.jalan=1;gdSimpan(t);}});}
+function gdTmCatat(id){var t=gdCari(id);if(!t||!gdTmBoleh(t))return;askForm({judul:'Catat kemajuan',sub:t.judul,tanpaDraf:true,fields:gdTmCatatForm(t),
+  ok:function(v){var x=String(v.x||'').trim();if(!x){alert('Tulis kemajuannya.');return;}var e=gdTmCatatIsi(t,v,x);if(!Array.isArray(t.log))t.log=[];t.log.push(e);t.jalan=1;gdSimpan(t);}});}
 function gdTmSelesai(id){var t=gdCari(id);if(!t||!gdTmBoleh(t))return;if(t.usulan&&!t.usulan.putus&&!confirm('Usulan keputusannya belum diputuskan Direktur. Tetap tandai selesai?'))return;
-  t.done=true;t.selesai={tgl:hariIni(),by:gdAku()};gdSimpan(t);}
+  t.done=true;t.selesai={tgl:hariIni(),by:gdAku()};delete t.fu;gdSimpan(t);}
 function gdTmBuka(id){var t=gdCari(id);if(!t||!gdHolding())return;delete t.done;delete t.selesai;gdSimpan(t);}
 /* usulan keputusan (vendor yang sulit dihubungi, dsb.): PIC menulis, yang ditunjuk mengingatkan, Direktur memutuskan */
 function gdUsulTulis(id){var t=gdCari(id);if(!t||!t.usulan||!gdTmBoleh(t))return;var u=t.usulan;
@@ -34119,7 +34121,7 @@ function gdUsulBlok(t){var u=t.usulan;if(!u)return '';var id=jsArg(t.id),pic=t.p
   return '<div class="gd-ub">'+isi+p+(b?('<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">'+b+'</div>'):'')+'</div>';}
 function gdTmKartu(t,lengkap){var s=gdTmStatus(t),id=jsArg(t.id),bisa=gdTmBoleh(t)&&!t.done,lg=(t.log||[]).slice(-1)[0];
   return '<div class="au-b" data-f="gdTm"><div><b>'+esc(t.judul)+'</b><small>'+esc(gdNama(t.pic))+(gdIkut(t).length?(' + '+esc(gdIkut(t).map(gdNama).join(', '))):'')+' · '+(t.target?('target '+esc(tglID(t.target))):'tanpa tenggat')+' · <span class="gd-p '+s[0]+'">'+esc(s[1])+'</span>'+(t.ket?(' · '+esc(t.ket)):'')+(lengkap&&t.rapat?(' · '+esc(t.rapat)):'')+'</small>'+
-    (lg?('<small>Terakhir: '+esc(lg.x)+' ('+esc(gdNama(lg.by))+', '+esc(tglID(lg.tgl))+')</small>'):'')+gdUsulBlok(t)+'</div>'+
+    gdTmLogBlok(t)+gdUsulBlok(t)+'</div>'+
     '<div style="display:flex;flex-wrap:wrap;gap:6px">'+(bisa?(auBtn('Catat kemajuan','gdTmCatat('+id+')','mj-t2')+auBtn('Selesai','gdTmSelesai('+id+')','mj-t1','gdTmSelesai')):'')+
       (lengkap&&gdHolding()?(t.done?auBtn('Buka lagi','gdTmBuka('+id+')','mj-a'):(auBtn('Ubah','gdTmUbah('+id+')','mj-a')+auBtn('Hapus','gdTmHapus('+id+')','mj-a'))):'')+'</div></div>';}
 function gdTmHal(){var H=gdHolding(),F=ST._gdTmF||(H?'*':'saya'),a=gdAku(),L=gdTm();
@@ -34201,7 +34203,7 @@ function gdPutusan(){return gdTm().filter(function(t){return !t.done&&t.usulan&&
 function gdPushTugas(){if(parseFloat(ST._rilis||'0')<4.9)return [];var out=[],kini=hariIni();
   gdSemua().forEach(function(o){if(!o||o.deleted||o.done||o._arsip||o.unit!=='GD')return;var T=[];
     if(o.tipe==='pjm'&&o.u){var h=gdHari(o.batas,kini);if(h<=1)T.push({r:'Packing & Shipping',x:[],n:1,u:[o.u],i:'Kembalikan ke Gudang'+(h<0?(', terlambat '+(-h)+' hari'):h===0?', hari ini':', besok')});}
-    else if(o.tipe==='tm'){if(o.pic&&o.target){var d=gdHari(o.target,kini);if(d<=2)T.push({r:'Project Manager',x:[],n:1,u:[o.pic].concat(gdIkut(o)).slice(0,8),i:'Tugas meeting'+(d<0?(', lewat '+(-d)+' hari'):d===0?', target hari ini':(', target '+tglID(o.target)))});}
+    else if(o.tipe==='tm'){var fd=(o.fu&&o.fu.tgl)?gdHari(o.fu.tgl,kini):null;if(o.pic&&fd!=null&&fd<=0)T.push({r:'Project Manager',x:[],n:1,u:[o.pic].concat(gdIkut(o)).slice(0,8),i:'Follow-up'+(fd<0?(' lewat '+(-fd)+' hari'):' hari ini')+(o.fu.x?(': '+o.fu.x):'')}); else if(o.pic&&o.target){var d=gdHari(o.target,kini);if(d<=2)T.push({r:'Project Manager',x:[],n:1,u:[o.pic].concat(gdIkut(o)).slice(0,8),i:'Tugas meeting'+(d<0?(', lewat '+(-d)+' hari'):d===0?', target hari ini':(', target '+tglID(o.target)))});}
       if(o.usulan&&!o.usulan.kirim&&o.pic&&!T.length)T.push({r:'Project Manager',x:[],n:1,u:[o.pic],i:'Tulis usulan keputusan'});}
     else if(o.tipe==='opn'&&o.status==='jalan'){}
     else return;
@@ -34577,7 +34579,7 @@ function eksBaris(){return gdBaris('eks');}
 function eksBoleh(){var R=myRoles();return gdPengurus()||R.indexOf('Project Manager')>=0||R.indexOf('Purchasing')>=0;}
 function eksForm(e){e=e||{};var vk=((ST.master||{}).vendors||[]).filter(function(v){return v&&v.tipe==='Pengiriman';}).map(function(v){return v.nama;});
   return [{k:'nama',label:'Ekspedisi',val:e.nama||'',req:true,ph:vk.length?('mis. '+vk.slice(0,3).join(', ')):'mis. ZIP, DHL, Paxel'},{k:'tujuan',label:'Tujuan',type:'select',opts:EKS_TUJUAN,val:e.tujuan||EKS_TUJUAN[0]},
-    {k:'harga',label:'Harga',type:'money',val:e.harga||''},{k:'sat',label:'Harga dihitung',type:'select',opts:[{v:'kg',l:'per kg'},{v:'km',l:'per km (kurir instan)'},{v:'kirim',l:'per kiriman'}],val:e.sat||'kg'},
+    {k:'sat',label:'Harga dihitung',type:'select',opts:[{v:'kg',l:'per kg'},{v:'kirim',l:'per kiriman'},{v:'cek',l:'Tidak tetap — cek di aplikasi saat pesan (Grab / Gojek)'},{v:'km',l:'per km'}],val:e.sat||'kg'},{k:'harga',label:'Harga',type:'money',val:e.harga||'',hint:'untuk "cek di aplikasi": isi harga terakhir sebagai gambaran (boleh kosong)'},
     {k:'min',label:'Minimal (kg)',type:'select',opts:['1','2','3','5','10'],val:String(e.min||'1')},
     {k:'hari',label:'Lama kirim',type:'select',opts:[{v:'0',l:'Hari ini (instan / same day)'}].concat(['1','2','3','4','5','7','10','14'].map(function(x){return {v:x,l:x+' hari'};})),val:String(e.hari==null?'2':e.hari)}].concat(EKS_LAY.map(function(l){return {k:'l_'+l[0],label:'',type:'checkbox',val:(e.lay||[]).indexOf(l[0])>=0,cbLabel:l[1]};}))
     .concat([{k:'status',label:'Status',type:'select',opts:[{v:'pakai',l:'Dipakai'},{v:'alt',l:'Alternatif / pembanding'},{v:'jeda',l:'Dijeda sementara'}],val:e.status||'alt'},{k:'cat',label:'Catatan',type:'textarea',val:e.cat||''}]);}
@@ -34588,11 +34590,11 @@ function eksUbah(id){var e=gdCari(id);if(!e||!eksBoleh())return;askForm({judul:'
 function eksHapus(id){var e=gdCari(id);if(!e||!eksBoleh())return;if(!confirm('Hapus '+e.nama+' ('+e.tujuan+')?'))return;e.deleted=true;gdSimpan(e);}
 function eksHal(){var L=eksBaris(),boleh=eksBoleh();
   var grup=EKS_TUJUAN.map(function(t){var G=L.filter(function(e){return e.tujuan===t;}).sort(function(a,b){return (a.status==='jeda')-(b.status==='jeda')||(+a.harga||9e9)-(+b.harga||9e9);});if(!G.length)return '';
-    var akt=G.filter(function(e){return e.status!=='jeda'&&+e.harga>0;}),murS={},hr=function(e){return e.hari==null||e.hari===''?99:+e.hari;},cep=akt.length?Math.min.apply(null,akt.map(hr)):-1;akt.forEach(function(e){var k=e.sat||'kg';if(murS[k]==null||+e.harga<murS[k])murS[k]=+e.harga;});
+    var akt=G.filter(function(e){return e.status!=='jeda'&&+e.harga>0&&e.sat!=='cek';}),murS={},hr=function(e){return e.hari==null||e.hari===''?99:+e.hari;},akc=G.filter(function(e){return e.status!=='jeda'&&(+e.harga>0||e.sat==='cek');}),cep=akc.length?Math.min.apply(null,akc.map(hr)):-1;akt.forEach(function(e){var k=e.sat||'kg';if(murS[k]==null||+e.harga<murS[k])murS[k]=+e.harga;});
     return '<h3>'+esc(t)+'</h3><div class="au-x"><table class="au-t"><thead><tr><th>Ekspedisi</th><th class="n">Harga</th><th class="n">Min</th><th class="n">Lama</th><th>Layanan</th><th>Status</th><th>Dicek</th><th></th></tr></thead><tbody>'+
       G.map(function(e){var st={pakai:['o','dipakai'],alt:['b','pembanding'],jeda:['w','dijeda']}[e.status]||['','-'];
-        return '<tr'+(e.status==='jeda'?' style="opacity:.6"':'')+'><td><b>'+esc(e.nama)+'</b>'+(e.cat?('<div class="mj-m" style="font-size:12.5px">'+esc(e.cat)+'</div>'):'')+'</td><td class="n">'+(e.harga?(fmt0(e.harga)+' / '+({kg:'kg',km:'km',kirim:'kiriman'}[e.sat||'kg'])):'—')+(e.status!=='jeda'&&+e.harga>0&&+e.harga===murS[e.sat||'kg']?' <span class="gd-p o">termurah</span>':'')+'</td><td class="n">'+(e.min||1)+' kg</td>'+
-          '<td class="n">'+(+e.hari===0&&e.hari!==''&&e.hari!=null?'hari ini':((e.hari||'—')+' hari'))+(e.status!=='jeda'&&+e.harga>0&&hr(e)===cep?' <span class="gd-p b">tercepat</span>':'')+'</td><td>'+esc((e.lay||[]).map(function(k){return (EKS_LAY.filter(function(l){return l[0]===k;})[0]||[k,k])[1];}).join(', ')||'—')+'</td>'+
+        return '<tr'+(e.status==='jeda'?' style="opacity:.6"':'')+'><td><b>'+esc(e.nama)+'</b>'+(e.cat?('<div class="mj-m" style="font-size:12.5px">'+esc(e.cat)+'</div>'):'')+'</td><td class="n">'+(e.sat==='cek'?('cek di aplikasi'+(e.harga?('<div class="mj-m" style="font-size:12px">terakhir '+fmt0(e.harga)+'</div>'):'')):(e.harga?(fmt0(e.harga)+' / '+({kg:'kg',km:'km',kirim:'kiriman'}[e.sat||'kg'])):'—'))+(e.sat!=='cek'&&e.status!=='jeda'&&+e.harga>0&&+e.harga===murS[e.sat||'kg']?' <span class="gd-p o">termurah</span>':'')+'</td><td class="n">'+(e.min||1)+' kg</td>'+
+          '<td class="n">'+(+e.hari===0&&e.hari!==''&&e.hari!=null?'hari ini':((e.hari||'—')+' hari'))+(e.status!=='jeda'&&(+e.harga>0||e.sat==='cek')&&hr(e)===cep?' <span class="gd-p b">tercepat</span>':'')+'</td><td>'+esc((e.lay||[]).map(function(k){return (EKS_LAY.filter(function(l){return l[0]===k;})[0]||[k,k])[1];}).join(', ')||'—')+'</td>'+
           '<td><span class="gd-p '+st[0]+'">'+st[1]+'</span></td><td>'+esc(tglID((e.cek||{}).tgl))+'</td><td>'+(boleh?('<div class="gd-ak"><button type="button" class="mj-a" onclick="eksUbah('+jsArg(e.id)+')">Ubah</button><button type="button" class="mj-a" onclick="eksHapus('+jsArg(e.id)+')">Hapus</button></div>'):'')+'</td></tr>';}).join('')+'</tbody></table></div>';}).join('');
   return '<div class="mj-kt"><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><h3 style="margin:0">Pembanding ekspedisi</h3>'+(boleh?auBtn('＋ Harga ekspedisi','eksBaru()','mj-t1','eksBaru'):'')+'</div>'+
     '<p class="mj-m">Harga, lama kirim, dan layanan tiap ekspedisi per tujuan. Termurah dan tercepat ditandai otomatis; ekspedisi yang dijeda (mis. rute sedang bermasalah) tidak ikut dibandingkan.</p>'+(grup||'<p class="mj-m">Belum ada data. Tambahkan dari hasil cek harga ZIP, DHL, dan ekspedisi lain.</p>')+'</div>';}
@@ -34741,6 +34743,39 @@ function rkDok(){var t=rkTeks(rkData(rkMinggu(rkMg())));var html='<div class="dj
     m.innerHTML='<div class="mejaS">'+pfNav()+sinkronHtml()+'<div class="mj-w">'+h+'</div></div>';if(ST._mjAtas){ST._mjAtas=0;try{m.scrollTop=0;window.scrollTo(0,0);}catch(e){}}return;}rPF(m);};
 })();
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Rekap mingguan':'Weekly recap','Minggu ini':'This week','Minggu lalu':'Last week','2 minggu lalu':'2 weeks ago','Salin teks':'Copy text','Cetak / PDF':'Print / PDF','Tertahan ≥ 5 hari':'Stuck ≥ 5 days','Pindah tahap minggu ini':'Moved stage this week','Prospek baru':'New prospects','Deal minggu ini':'Deals this week'});}catch(e){}
+
+/* ===== patch334 (user: "frank n co, dia kan produksi di jogja handycraft … kenapa dia masuk di produksi radja?") =====
+   Order yang semua barangnya ke vendor luar (orderTanpaRadja) tak lagi diperlakukan sebagai produksi Radja: panel jadi "Produksi vendor"
+   dengan nama vendornya, tahap foto Sample → QC → Packing (tanpa potong & skiving kulit; QC & packing tetap syarat invoice pelunasan),
+   pesan otomatis tak lagi "Radja, mohon foto…", dan tak ikut ringkasan Senin ke Radja. */
+function prodVendorLuar(o){try{return !!o&&orderTanpaRadja(o)&&!orderNonProduk(o);}catch(e){return false;}}
+function prodPihak(o){if(!prodVendorLuar(o))return 'Radja';var V=[];try{V=poVendors(o);}catch(e){}return V.length?V.join(', '):'vendor';}
+(function(){if(typeof discordKini!=='function')return;var dK=discordKini;discordKini=function(o){var d=dK.apply(this,arguments);try{if(d&&d.radja&&prodVendorLuar(o))d.radja='';}catch(e){}return d;};})();   // kartu Discord: tak ada label RADJA · ON GOING
+function prodFotoL(o){return prodVendorLuar(o)?PROD_FOTO.filter(function(t){return t[0]!=='potongFiles';}):PROD_FOTO;}   // vendor luar: tanpa tahap potong & skiving kulit
+(function(){if(typeof prodPanel!=='function')return;var pP=prodPanel;prodPanel=function(o){var h=pP.apply(this,arguments);if(!prodVendorLuar(o)||typeof h!=='string')return h;var V=prodPihak(o);
+  h=h.replace(/<div style="margin:-2px 0 10px"><button class="btn ghost sm" data-f="ringkasanRadja"[\s\S]*?<\/button><\/div>/,'');
+  h=h.replace(/\bRADJA\b/g,V.toUpperCase()).replace(/\bRadja\b/g,V);
+  return h.replace('<div class="body">','<div class="body"><div class="adm-note" data-f="prodVendorLuar" style="margin-bottom:10px">Order ini diproduksi <b>'+esc(V)+'</b>, bukan Radja. Pantau tahap &amp; <b>Janji selesai</b> di bagian vendor di bawah; foto dari vendor diminta lewat WA lalu diunggah di sini.</div>');};})();
+
+/* ===== patch334 — logbook tugas meeting (user: "catat kemajuan dan next follow up dong, biar ada historynya. kayak logbook sales tuh") =====
+   Catat kemajuan = hasil + langkah berikutnya + tanggal follow-up berikutnya. t.fu = {tgl,x,by,t} (follow-up yang ditunggu);
+   tiap catatan masuk t.log ({t,tgl,by,x,nx,fu}) — riwayat lengkap di kartu. Follow-up yang jatuh tempo diingatkan ke PIC (+ yang ikut). */
+function gdTmMaju(n){var d=new Date(hariIni()+'T00:00:00'),k=0;while(k<n){d.setDate(d.getDate()+1);if(d.getDay()!==0)k++;}return ymd(d.getFullYear(),d.getMonth()+1,d.getDate());}   // hari kerja Senin–Sabtu
+function gdTmCatatForm(t){var fu=t.fu||{};return [{k:'x',label:'Hasil / kemajuan',type:'textarea',val:'',req:true,ph:'mis. ZIP sedang dicek; DHL belum termasuk pajak'},
+  {k:'nx',label:'Langkah berikutnya',val:fu.x||'',ph:'mis. tanya ulang ZIP soal tarif final'},
+  {k:'fu',label:'Follow-up berikutnya',type:'select',opts:[{v:'1',l:'Besok'},{v:'2',l:'2 hari lagi'},{v:'3',l:'3 hari lagi'},{v:'6',l:'Minggu depan'},{v:'tgl',l:'Tanggal lain (isi di bawah)'},{v:'',l:'Tidak perlu follow-up lagi'}],val:'1'},
+  {k:'fuTgl',label:'Tanggal lain',type:'date',val:''}];}
+function gdTmCatatIsi(t,v,x){var nx=String(v.nx||'').trim().slice(0,200),f=String(v.fu==null?'':v.fu),tg=/^\d{4}-\d\d-\d\d$/.test(String(v.fuTgl||''))?v.fuTgl:'';
+  if(!tg&&/^\d+$/.test(f))tg=gdTmMaju(+f);
+  var e={t:Date.now(),tgl:hariIni(),by:gdAku(),x:x.slice(0,300)};if(nx)e.nx=nx;if(tg)e.fu=tg;
+  if(tg)t.fu={tgl:tg,x:nx,by:gdAku(),t:Date.now()};else delete t.fu;return e;}
+function gdTmLogBlok(t){var L=t.log||[],lg=L.slice(-1)[0],fu=t.done?null:t.fu,h='';
+  if(lg)h+='<small>Terakhir: '+esc(lg.x)+' ('+esc(gdNama(lg.by))+', '+esc(tglID(lg.tgl))+')</small>';
+  if(fu&&fu.tgl){var d=gdHari(fu.tgl);h+='<small data-f="gdTmFu">Follow-up berikutnya: <b>'+esc(tglID(fu.tgl))+'</b> <span class="gd-p '+(d<0?'w':d===0?'k':'')+'">'+(d<0?('lewat '+(-d)+' hari'):d===0?'hari ini':(d+' hari lagi'))+'</span>'+(fu.x?(' — '+esc(fu.x)):'')+'</small>';}
+  if(L.length>1)h+='<details data-f="gdTmRiwayat" style="margin-top:3px"><summary style="cursor:pointer;font-size:12px;color:var(--muted)">Riwayat ('+L.length+')</summary>'+
+    L.slice().reverse().map(function(x){return '<div style="font-size:12px;line-height:1.5;padding:3px 0;border-top:1px dashed var(--line)"><b>'+esc(tglID(x.tgl))+'</b> · '+esc(gdNama(x.by))+' — '+esc(x.x)+(x.nx?(' <span style="color:var(--muted)">→ '+esc(x.nx)+'</span>'):'')+(x.fu?(' <span style="color:var(--muted)">(follow-up '+esc(tglID(x.fu))+')</span>'):'')+'</div>';}).join('')+'</details>';
+  return h;}
+try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Hasil / kemajuan':'Result / progress','Langkah berikutnya':'Next step','Follow-up berikutnya':'Next follow-up','Besok':'Tomorrow','2 hari lagi':'In 2 days','3 hari lagi':'In 3 days','Minggu depan':'Next week','Tanggal lain (isi di bawah)':'Another date (fill in below)','Tidak perlu follow-up lagi':'No further follow-up','Tanggal lain':'Another date','Tulis kemajuannya.':'Write the progress.'});}catch(e){}
 </script>
 <script>
 /* ================= APP ROVE — app kecil di HP, terpisah dari HUB (18 Des 2026) =================
