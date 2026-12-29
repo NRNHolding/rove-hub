@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261229-143420';
+const VERSI='20261229-144941';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -9599,7 +9599,7 @@ function opsiKlon(o,op){
   if(Array.isArray(op.biaya))oc.pricing.biaya=op.biaya;
   /* ongkir opsi: ditimpa tangan, atau otomatis dari berat opsi ini × tarif ekspedisi Opsi 1 */
   if(op.ship!=null)oc.pricing.ship=+op.ship||0;
-  else if(ongkirAda(o)&&o._shipKgAuto!==false){try{var e=shipEstimasi(oc);if(e.kg>0)oc.pricing.ship=shipPaket(o)?paxelRincian(oc).total:Math.round(e.kg*(+o.shipTarif||0));}catch(x){}}
+  else if(ongkirAda(o)&&!shipInstan(o)&&o._shipKgAuto!==false){try{var e=shipEstimasi(oc);if(e.kg>0)oc.pricing.ship=shipPaket(o)?paxelRincian(oc).total:Math.round(e.kg*(+o.shipTarif||0));}catch(x){}}
   return oc;}
 function opsiSemua(o){
   var out=[{id:'utama',nama:opsiNamaUtama(o),klon:opsiKlon(o,null),utama:true}];
@@ -9920,8 +9920,8 @@ function paxelRincian(o,r){r=r||shipBarisOrder(o);var H=null;try{H=hitungKardus(
     out.paket+=nb;out.total+=harga*nb;
     out.baris.push({produk:p.produk,nb:nb,box:box,kg:Math.round(w*100)/100,ukuran:k?U[k].label:'lebih besar dari BIG',harga:harga,jumlah:harga*nb});});
   return out;}
-function ongkirAuto(o,kg){return shipPaket(o)?paxelRincian(o).total:Math.round((+kg||0)*(+o.shipTarif||0));}
-function ongkirAda(o){return (+o.shipTarif||0)>0||shipPaket(o);}
+function ongkirAuto(o,kg){if(shipInstan(o))return +((o.pricing||{}).ship)||0;return shipPaket(o)?paxelRincian(o).total:Math.round((+kg||0)*(+o.shipTarif||0));}
+function ongkirAda(o){return (+o.shipTarif||0)>0||shipPaket(o)||(shipInstan(o)&&(+((o.pricing||{}).ship)||0)>0);}
 function paxelRincianBlok(o){var X=paxelRincian(o);if(!X.baris.length)return '<div style="font-size:10px;color:var(--warn);margin-top:6px">Ongkir Paxel dihitung per kardus — ukuran &amp; berat produk belum lengkap.</div>';
   return '<div data-f="paxelRincian" class="xscroll" style="margin-top:7px"><table class="rtable" style="font-size:10.5px"><thead><tr><th>Kardus</th><th>Ukuran · berat / kardus</th><th>Paket</th><th class="num">Tarif</th><th class="num">Jumlah</th></tr></thead><tbody>'+
     X.baris.map(function(b){var x=b.box||{};return '<tr><td>'+esc(b.produk||'')+' · '+b.nb+' kardus</td><td>'+[x.L,x.W,x.H].join('×')+' cm · '+b.kg+' kg</td>'+
@@ -9953,12 +9953,12 @@ function mPaketSet(i,k,v){var r=(ST.master.shipping||[])[i];if(!r)return;r.paket
 function shipLayananLabel(r){return [r.ekspedisi,r.layanan].filter(Boolean).join(' · ');}
 function shipTawarDaftar(o){
   var kota=o.shipKota||'';if(!kota)return [];
-  var rows=((ST.master||{}).shipping||[]).filter(function(s){return s.kota===kota&&((+s.tarif||0)>0||shipPaketRow(s));});
+  var rows=shipBarisKota(kota).filter(function(s){return (+s.tarif||0)>0||shipPaketRow(s)||shipInstanRow(s);});   /* patch344: + Grab / Gojek dalam kota */
   if(Array.isArray(o.shipTawar)){var T=rows.filter(function(s){return o.shipTawar.indexOf(shipLayananLabel(s))>=0;});if(T.length)return T;}
   /* belum diatur: yang sudah dipilih Sales saja (order biasa tetap pasti);
      kalau ekspedisi belum dipilih, semua layanan ke kota itu ditawarkan */
   if(o.shipEksp){var P=rows.filter(function(s){return s.ekspedisi===o.shipEksp&&(!o.shipLayanan||(s.layanan||'')===o.shipLayanan);});if(P.length)return P;}
-  return rows;}
+  return rows.filter(function(s){return !shipInstanRow(s);});}   // Grab / Gojek hanya kalau dipilih (harganya diisi tim shipping)
 function shipTawarSet(id,label,on){
   var o=ST.orders.find(function(x){return x.id===id;});if(!o)return;
   var T=shipTawarDaftar(o).map(shipLayananLabel).filter(function(x){return x!==label;});
@@ -9969,7 +9969,7 @@ function shipTawarSet(id,label,on){
 function shipOpsiUntuk(oc){
   var e={kg:0};try{e=shipEstimasi(oc);}catch(x){}
   var kg=(oc.shipKg>0&&oc._shipKgAuto===false)?oc.shipKg:(e.kg||oc.shipKg||0);
-  return shipTawarDaftar(oc).map(function(r){return {ekspedisi:r.ekspedisi,layanan:r.layanan||'',lama:r.lama||'',tarif:+r.tarif||0,kg:kg,amount:shipPaketRow(r)?paxelRincian(oc,r).total:Math.round(kg*(+r.tarif||0))};});}
+  return shipTawarDaftar(oc).map(function(r){if(shipInstanRow(r))return {ekspedisi:r.ekspedisi,layanan:r.layanan||'',lama:r.lama||'',tarif:0,kg:0,instan:true,amount:r.ekspedisi===oc.shipEksp?(+((oc.pricing||{}).ship)||0):0};return {ekspedisi:r.ekspedisi,layanan:r.layanan||'',lama:r.lama||'',tarif:+r.tarif||0,kg:kg,amount:shipPaketRow(r)?paxelRincian(oc,r).total:Math.round(kg*(+r.tarif||0))};});}
 function shipPilih(o,label){
   var r=shipTawarDaftar(o).find(function(x){return shipLayananLabel(x)===label;});if(!r)return false;
   o.shipEksp=r.ekspedisi;o.shipLayanan=r.layanan||'';o.shipTarif=+r.tarif||0;
@@ -9984,7 +9984,7 @@ function shipPilihSet(id,label){
   if(shipPilih(o,label)){logHist(o,'Ongkir dipakai: '+label+' — '+fmt0(o.pricing.ship));o._m=Date.now();save();render();}}
 function shipTawarBlok(o){
   if(!o.shipKota)return '';
-  var semua=((ST.master||{}).shipping||[]).filter(function(s){return s.kota===o.shipKota;}),tawar=shipTawarDaftar(o).map(shipLayananLabel);
+  var semua=shipBarisKota(o.shipKota),tawar=shipTawarDaftar(o).map(shipLayananLabel);
   var e={kg:0};try{e=shipEstimasi(o);}catch(x){}
   var kg=(o.shipKg>0)?o.shipKg:(e.kg||0),D=shipTawarDaftar(o);
   return '<div data-f="shipTawar" style="margin-top:8px">'+
@@ -9992,7 +9992,7 @@ function shipTawarBlok(o){
     (semua.length?semua.map(function(r){var lb=shipLayananLabel(r),on=tawar.indexOf(lb)>=0,dipakai=(o.shipEksp===r.ekspedisi&&(o.shipLayanan||'')===(r.layanan||''));
       return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:10.5px;padding:2px 0">'+
         '<label style="display:inline-flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" '+(on?'checked':'')+' onchange="shipTawarSet('+jsArg(o.id)+','+jsArg(lb)+',this.checked)" style="width:auto;accent-color:var(--brand)"><b>'+esc(lb)+'</b></label>'+
-        '<span style="color:var(--muted)">'+esc(r.lama||'lama kirim belum diisi')+' · '+(shipPaketRow(r)?(function(){var X=paxelRincian(o,r);return 'per paket · '+X.paket+' paket = <b>'+fmt0(X.total)+'</b>'+(X.big?(' · <span style="color:var(--warn)">'+X.big+' butuh BIG</span>'):'');})():(fmt0(+r.tarif||0)+'/kg'+(kg?(' × '+kg+' kg = <b>'+fmt0(Math.round(kg*(+r.tarif||0)))+'</b>'):'')))+'</span>'+
+        '<span style="color:var(--muted)">'+esc(r.lama||'lama kirim belum diisi')+' · '+(shipInstanRow(r)?('harga cek di aplikasi saat pesan, diisi tim shipping'+(dipakai&&(+((o.pricing||{}).ship)||0)>0?(' = <b>'+fmt0(+o.pricing.ship)+'</b>'):'')):shipPaketRow(r)?(function(){var X=paxelRincian(o,r);return 'per paket · '+X.paket+' paket = <b>'+fmt0(X.total)+'</b>'+(X.big?(' · <span style="color:var(--warn)">'+X.big+' butuh BIG</span>'):'');})():(fmt0(+r.tarif||0)+'/kg'+(kg?(' × '+kg+' kg = <b>'+fmt0(Math.round(kg*(+r.tarif||0)))+'</b>'):'')))+'</span>'+
         (dipakai?'<span style="color:var(--ok);font-weight:800">● dipakai invoice</span>':(on?('<button class="btn ghost sm" style="font-size:9px;padding:1px 7px" onclick="shipPilihSet('+jsArg(o.id)+','+jsArg(lb)+')">pakai ini</button>'):''))+'</div>';}).join('')
       :'<div style="font-size:10.5px;color:var(--warn)">Belum ada tarif ke '+esc(o.shipKota)+' di Master Shipping.</div>')+
     (D.length>1?'<div style="font-size:9.5px;color:var(--muted);margin-top:3px">'+D.length+' pilihan ditawarkan — quotation tanpa grand total sampai client memilih.</div>':'')+
@@ -25331,7 +25331,8 @@ function ongkirIsi(o){
     ((o.shipKg>0&&Math.abs(o.shipKg-e.kg)>0.005)?(' — <button class="btn ghost sm" style="padding:0 7px;font-size:9px" onclick="shipSet('+jsArg(o.id)+',\'kg\','+e.kg+')">pakai '+e.kg+' kg</button>'):'');
   if(e.kurang.length)ket+=(ket?' · ':'')+'<span style="color:var(--warn);font-weight:700">'+esc(e.kurang.slice(0,3).join(', '))+(e.kurang.length>3?(' +'+(e.kurang.length-3)):'')+' belum ada ukuran/berat (Master Product; collateral di Master Shipping)</span>';
   if((e.takMuat||[]).length)ket+=(ket?' · ':'')+'<span style="color:var(--warn);font-weight:700">'+esc(e.takMuat.slice(0,3).join(', '))+(e.takMuat.length>3?(' +'+(e.takMuat.length-3)):'')+' tak muat kardus mana pun — tambah ukuran kardus di Master Shipping</span>';
-  if(o.shipEksp&&o.shipKota&&!ongkirAda(o))ket+=(ket?' · ':'')+'<span style="color:var(--warn);font-weight:700">tarif '+esc(o.shipEksp)+' ke '+esc(o.shipKota)+' belum ada — isi sekali, tersimpan ke master</span>';
+  if(shipInstan(o)){var iz=shipInstanDaftar(o.shipKota).filter(function(r){return r.ekspedisi===o.shipEksp;})[0]||{};ket+=(ket?' · ':'')+'<span data-f="ongkirInstan" style="color:var(--warn);font-weight:700">'+esc(o.shipEksp)+': harga dicek di aplikasi saat pesan — tim shipping mengisi kolom Ongkir'+(iz.terakhir?(' (terakhir '+fmt0(iz.terakhir)+')'):'')+'</span>';}
+  if(o.shipEksp&&o.shipKota&&!ongkirAda(o)&&!shipInstan(o))ket+=(ket?' · ':'')+'<span style="color:var(--warn);font-weight:700">tarif '+esc(o.shipEksp)+' ke '+esc(o.shipKota)+' belum ada — isi sekali, tersimpan ke master</span>';
   if(!det.kota&&!o.shipKota)ket+=(ket?' · ':'')+'<span style="color:var(--warn);font-weight:700">'+
     (String(o.addr||'').trim()?'kota tak terbaca dari Alamat kirim — sebut kotanya di alamat (Brief) atau ketik di sini':'Alamat kirim di Brief masih kosong — kota tujuan dibaca dari situ')+'</span>';
   return '<div data-f="ongkirBlok" style="border:1px dashed var(--line);border-radius:9px;padding:9px 11px;margin-top:12px">'+
@@ -25340,7 +25341,7 @@ function ongkirIsi(o){
     '<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">'+
       '<label style="font-size:11px;font-weight:700;color:var(--muted)">Ekspedisi'+
         '<select class="pin" style="min-width:84px;margin-top:3px" onchange="shipSet('+jsArg(o.id)+',\'eksp\',this.value)"><option value="">—</option>'+
-        ekspSemua().map(function(e){return '<option '+(o.shipEksp===e?'selected':'')+'>'+esc(e)+'</option>';}).join('')+'</select></label>'+
+        ekspPilihan(o).map(function(e){return '<option '+(o.shipEksp===e?'selected':'')+'>'+esc(e)+'</option>';}).join('')+'</select></label>'+
       /* kota: dari alamat kirim — diketik hanya kalau alamatnya tak terbaca */
       ((o.shipKota&&(o._shipKotaAuto!==false||!det.kota))
         ? ('<div style="font-size:11px;font-weight:700;color:var(--muted)">Kota'+
@@ -25355,7 +25356,7 @@ function ongkirIsi(o){
               '<input class="pin" list="kotalist2" style="width:116px;margin-top:3px" value="" onchange="shipSet('+jsArg(o.id)+',\'kota\',this.value)" placeholder="tak terbaca — ketik"></label>'+
              '<datalist id="kotalist2">'+[].concat.apply([],[(ST.master.shipping||[]).map(function(x){return x.kota;})])
                .filter(function(k,i,a){return k&&a.indexOf(k)===i;}).map(function(k){return '<option value="'+esc(k)+'">';}).join('')+'</datalist>')))+
-      (shipPaket(o)?'<div style="font-size:11px;font-weight:700;color:var(--muted)">Tarif<div style="margin-top:3px;font-size:12px;font-weight:800;color:var(--ink)">per paket</div></div>':
+      (shipInstan(o)?'<div style="font-size:11px;font-weight:700;color:var(--muted)">Tarif<div style="margin-top:3px;font-size:12px;font-weight:800;color:var(--ink)">cek di aplikasi</div></div>':shipPaket(o)?'<div style="font-size:11px;font-weight:700;color:var(--muted)">Tarif<div style="margin-top:3px;font-size:12px;font-weight:800;color:var(--ink)">per paket</div></div>':
       ('<label style="font-size:11px;font-weight:700;color:var(--muted)">Tarif/kg'+
         '<input class="pin n money" style="width:92px;margin-top:3px" inputmode="numeric" value="'+moneyInp(o.shipTarif)+'" onchange="shipSet('+jsArg(o.id)+',\'tarif\',this.value)"></label>'))+
       '<label style="font-size:11px;font-weight:700;color:var(--muted)">Berat kg'+
@@ -29838,7 +29839,7 @@ function genDoc(id,type){
    ${(Tc.disc>0&&!pasti)?`<div class="dtot"><span>Discount${P.discType==='pct'?(' ('+(P.disc||0)+'%)'):''}</span><span>${idr(Tc.disc)}</span></div>`:''}
    ${isInv?'':((ships.length||lain.length)?`<div class="djt">${judul}SHIPPING INFORMATION</div>
    <table class="dtable grid"><thead><tr><th class="num wno">No.</th><th>Destination</th><th>Expedition</th><th>Service</th><th>Delivery Time</th><th class="num">Price / kg</th><th class="num">Weight</th><th class="num">Amount</th></tr></thead><tbody>
-   ${ships.map((x,i)=>`<tr><td class="num">${i+1}</td><td>${esc(oc.shipKota||'-')}</td><td>${esc(x.ekspedisi)}</td><td>${esc(x.layanan)||'-'}</td><td>${esc(x.lama)||'-'}</td><td class="num">${idr(x.tarif)}</td><td class="num">${x.kg?String(x.kg).replace('.',','):'-'}</td><td class="num">${idr(x.amount)}</td></tr>`).join('')}
+   ${ships.map((x,i)=>`<tr><td class="num">${i+1}</td><td>${esc(oc.shipKota||'-')}</td><td>${esc(x.ekspedisi)}</td><td>${esc(x.layanan)||'-'}</td><td>${esc(x.lama)||'-'}</td><td class="num">${x.instan?'-':idr(x.tarif)}</td><td class="num">${x.kg?String(x.kg).replace('.',','):'-'}</td><td class="num">${idr(x.amount)}</td></tr>`).join('')}
    ${lain.map((r,i)=>`<tr><td class="num">${ships.length+i+1}</td><td>${esc(r.kota)}${r.ket?('<div class="dket">'+esc(r.ket)+'</div>'):''}</td><td>${esc(r.eksp)||'-'}</td><td>${esc(r.layanan)||'-'}</td><td>${esc(r.lama)||'-'}</td><td class="num">${idr(r.tarif)}</td><td class="num">${String(r.kg).replace('.',',')}</td><td class="num">${idr(shipLainJumlah(r))}</td></tr>`).join('')}</tbody></table>`
    :`<div class="dket" style="margin:2px 0 8px">Shipping cost: optional — quoted separately.</div>`)}`;}).join('');
   const totalPasti=pasti?`<div class="dtotwrap">
@@ -34901,6 +34902,23 @@ try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});
    Satu data: diubah di salah satu tempat, keduanya berubah. Grab / Gojek ada di sini. */
 function eksMaster(){try{auCss();}catch(e){}try{gdCss();}catch(e){}var h='';try{h=eksHal();}catch(e){h='<p>'+esc(e.message||e)+'</p>';}
   return '<div class="mejaS eks-ms" data-f="eksMaster" style="background:none">'+h+'</div>';}
+/* ================= GRAB / GOJEK DI ONGKIR QUOTATION (patch344, 29 Des 2026) =================
+   User: "nanti juga grab gojek ini bisa muncul disini juga kan?" → pilihan: hanya tujuan Surabaya; harga "di isi manual oleh tim shipping, karena dia yang cek".
+   Ekspedisi bertarif "cek di aplikasi" (daftar Ekspedisi, ST.gd eks, sat cek, tak dijeda) jadi pilihan Ekspedisi di Ongkir bila kota tujuan Surabaya.
+   Tarifnya tak tetap: kolom Ongkir diisi tangan oleh tim shipping (tugas ongkir memang milik Packing & Shipping), tak dihitung ulang dari berat.
+   Di quotation (Shipping Information) tarif per kg = "-", jumlah = ongkir yang diisi. Tidak ditawarkan otomatis kalau tidak dipilih. */
+function shipInstanDaftar(kota){if(String(kota||'').trim().toLowerCase()!=='surabaya')return [];var L=[];try{L=eksBaris();}catch(e){}
+  return L.filter(function(e){return e&&e.sat==='cek'&&e.status!=='jeda'&&String(e.nama||'').trim();}).map(function(e){return {ekspedisi:String(e.nama).trim(),layanan:'Instan',kota:kota,lama:'hari ini',tarif:0,hitung:'instan',terakhir:+e.harga||0};});}
+function shipInstanRow(r){return !!(r&&r.hitung==='instan');}
+function shipInstan(o){return !!(o&&o.shipEksp&&shipInstanDaftar(o.shipKota).some(function(r){return r.ekspedisi===o.shipEksp;}));}
+function shipBarisKota(kota){return ((ST.master||{}).shipping||[]).filter(function(s){return s.kota===kota;}).concat(shipInstanDaftar(kota));}
+function ekspPilihan(o){var A=ekspSemua();shipInstanDaftar((o||{}).shipKota).forEach(function(r){if(A.indexOf(r.ekspedisi)<0)A.push(r.ekspedisi);});if(o&&o.shipEksp&&A.indexOf(o.shipEksp)<0)A.push(o.shipEksp);return A;}
+(function(){if(typeof shipSet!=='function')return;var sS=shipSet;
+  shipSet=function(id,f,v){var o=(ST.orders||[]).find(function(x){return x.id===id;}),dulu=o?shipInstan(o):false;
+    if(o&&f==='eksp'&&dulu){if(o.pricing)o.pricing.ship=0;o.shipLayanan='';}   // keluar dari Grab / Gojek: ongkir isian tangan tak dibawa ke ekspedisi lain
+    var r=sS.apply(this,arguments);
+    if(o&&(f==='eksp'||f==='kota')&&shipInstan(o)){o.shipTarif=0;o.shipLayanan='Instan';if(!dulu){if(!o.pricing)o.pricing={lines:[],margin:30};o.pricing.ship=0;}try{save();render();}catch(e){}}
+    return r;};})();
 </script>
 <script>
 /* ================= APP ROVE — app kecil di HP, terpisah dari HUB (18 Des 2026) =================
