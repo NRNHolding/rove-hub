@@ -1,1 +1,1 @@
-live|Logbook tugas meeting, produksi vendor luar, Grab / Gojek
+proses|Perbaikan: tombol filter Tugas meeting, Stok & Agency bisa diklik
