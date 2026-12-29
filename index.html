@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261229-141138';
+const VERSI='20261229-143420';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -12958,7 +12958,7 @@ const MASTER_TAB={
     ['font','Font & letak','Opsi form → Pengerjaan'],['operator','Operator','Tim live service'],['alat','Alat & wardrobe','Tim live service → Alat deboss; Opsi form → Pengerjaan']],
   customers:[['cust','Customer','Customers'],['wo','WO / EO','Customers, kartu paling bawah'],['tipe','Customer type','Opsi form → Order → Jenis order']],
   vendors:[['vendor','Vendor','Vendors'],['tipe','Tipe & COGS type','Opsi form → Mitra & keuangan']],
-  shipping:[['kg','Tarif per kg','Pengiriman'],['paket','Tarif per paket','Pengiriman'],['kardus','Kardus','Pengiriman → Ukuran kardus']],
+  shipping:[['kg','Tarif per kg','Pengiriman'],['paket','Tarif per paket','Pengiriman'],['kardus','Kardus','Pengiriman → Ukuran kardus'],['eks','Ekspedisi','Stok & pinjam → Ekspedisi (data yang sama)']],
   finance:[['kurs','Kurs','Pengiriman → Kurs'],['komisi','Komisi & royalti','Pengiriman → Kurs, bagian bawah; Master Product → Markup HPP Rove AU'],['bank','Bank','Opsi form → Mitra & keuangan']],
   users:[['akun','Akun','Users / Akun'],['akses','Hak akses','Hak akses'],['discord','Role Discord','Hak akses, kotak atas']]};
 /* ---- hak akses: bagian baru mengikuti centang bagian lamanya sampai Holding mengubahnya sendiri.
@@ -13537,7 +13537,7 @@ function renderMaster(){
      alat:()=>(opsiSemai('wardrobe'),mkKartu('Alat deboss ('+kitAlatDaftar().length+')','',alatDebossPanel(tbl))+opsiKartu('wardrobe',tbl,'Wardrobe'))},
    customers:{cust:()=>SEC.customers(),wo:()=>woMasterKartu(tbl),tipe:()=>opsiKartu('jenis',tbl,'Customer type')},
    vendors:{vendor:()=>SEC.vendors(),tipe:()=>mkDua([venTipeKartu(tbl),opsiKartu('cogs',tbl,'COGS type')])},
-   shipping:{kg:()=>SEC.shipping(),paket:()=>SEC.shipping(),kardus:()=>SEC.shipping()},
+   shipping:{kg:()=>SEC.shipping(),paket:()=>SEC.shipping(),kardus:()=>SEC.shipping(),eks:()=>eksMaster()},
    finance:{kurs:()=>mkKartu('Kurs','Dipakai untuk order <b>Australia (AU)</b> dan tampilan mata uang asing.','<div class="xscroll">'+tbl('kurs',[['kode','Mata uang'],['nilai','Nilai (Rp)','money']],M.kurs||[])+'</div><button class="btn ghost sm" style="margin-top:9px" onclick="mAdd(\'kurs\')">＋ Tambah kurs</button>'),
      komisi:()=>mkKartu('Komisi & royalti','Persentase bawaan. Di tiap order masih bisa diganti.','<div class="mk-fl" data-f="komisiKartu">'+
        pct('Komisi Sales (%)',komisiDef('sales'),"komisiDefSet('sales',this.value)",'Dari total project sesudah diskon, tanpa ongkir &amp; PPN. Memotong profit dan masuk Cashflow.')+
@@ -34895,6 +34895,11 @@ try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});
   if(typeof mjHal==='function'){var mH=mjHal;mjHal=function(o){return tambah(mH.apply(this,arguments),o);};}
   if(typeof pfHal==='function'){var pH=pfHal;pfHal=function(o){return tambah(pH.apply(this,arguments),o);};}
 })();
+/* ================= EKSPEDISI DI MASTER SHIPPING (patch343, 29 Des 2026) =================
+   User: "lho harusnya di master shipping" → pilihan: tab Ekspedisi di Master Shipping, data sama dengan Stok & pinjam → Ekspedisi (ST.gd tipe eks).
+   Satu data: diubah di salah satu tempat, keduanya berubah. Grab / Gojek ada di sini. */
+function eksMaster(){try{auCss();}catch(e){}try{gdCss();}catch(e){}var h='';try{h=eksHal();}catch(e){h='<p>'+esc(e.message||e)+'</p>';}
+  return '<div class="mejaS eks-ms" data-f="eksMaster" style="background:none">'+h+'</div>';}
 </script>
 </body>
 </html>
