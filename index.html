@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261229-134413';
+const VERSI='20261229-141138';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -6320,6 +6320,8 @@ function stkPanel(o){
     '<div class="xscroll"><table class="rtable mstack"><thead><tr><th style="min-width:170px">Barang</th>'+th+'Diterima</th>'+th+'QC</th>'+th+'Lolos (siap)</th>'+th+'Reject</th>'+th+'Di vendor</th>'+th+'Dikemas</th>'+th+'Terkirim</th>'+
       (live?(th+'Di acara</th>'+th+'Terpakai</th>'):'')+th+'Sample</th>'+th+'Ke Gudang</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
     (M.length?('<div data-f="stkMasalah" style="margin-top:9px;font-size:10.5px;color:var(--warn);line-height:1.6">'+M.map(function(x){return '⚠ '+esc(x);}).join('<br>')+'</div>'):'')+
+    /* patch341 (user: "disini tidak ada fitur untuk unggah fotonya"): panel QC lama disembunyikan saat buku mutasi aktif, kotak foto penerimaan ikut hilang */
+    ((o.phase||0)>=12?('<div style="margin-top:11px">'+lampiranBlok(o,'terimaFiles','Foto barang saat diterima di Rove')+'</div>'):'')+
     (nB?('<div style="margin-top:9px;font-size:10.5px;line-height:1.6"><b>Retur di vendor:</b> '+Object.keys(B).map(function(no){var r=(s.retur||{})[no]||{},q=Object.keys(B[no]).reduce(function(a,k){return a+B[no][k];},0),tl=r.janji?dLeft(r.janji):null;
       return esc(no)+' · '+q+' pcs · '+(r.jenis==='ganti'?'ganti baru':'perbaikan')+(r.janji?(' · janji '+tglID(r.janji)+(tl!==null&&tl<0?' <b style="color:var(--red)">telat '+(-tl)+' hari</b>':'')):'');}).join(' &nbsp;|&nbsp; ')+'</div>'):'')+
     (lebih>0?('<div data-f="stkLebih" style="margin-top:9px;font-size:10.5px;color:var(--brand-dark);font-weight:700">💰 Terkirim + terpakai melebihi qty client '+lebih+' pcs — kemungkinan tagihan tambahan ke client.</div>'):'')+
@@ -34879,6 +34881,20 @@ function nbTempel(h){if(typeof h!=='string'||h.indexOf('data-f="mjNav_')<0)retur
   if(typeof mjNav==='function'){var mN=mjNav;mjNav=function(){return nbTempel(mN.apply(this,arguments));};}
 })();
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'menunggu dikerjakan':'waiting to be done'});}catch(e){}
+/* ================= SALES & PM MENGINGATKAN PEMEGANG LANGKAH (patch342, 29 Des 2026; Code.gs 5.6) =================
+   User: "sales bisa mengingatkan tiap pic tergantung step productnya ada dimana, baik di PM, creative, maupun di pengiriman. begitu juga dengan PM."
+   Sales kini boleh mengingatkan (server 5.6 menerima push.ingat dari Sales). Tombol Ingatkan: di Kerjaan / Semua order untuk order yang sedang
+   dipegang tim, dan di halaman order (Sales & PM) selama ada orang lain yang memegang langkahnya — walau sebagian langkahnya milik sendiri.
+   Penerimanya dihitung dari tahap order saat itu (ingatPemegang: PM, Creative, Packing / pengiriman, Direktur), dipilih lewat centang. */
+(function(){
+  if(typeof ingatBoleh==='function'){var iB=ingatBoleh;ingatBoleh=function(){if(iB.apply(this,arguments))return true;return myRoles().indexOf('Sales')>=0&&parseFloat(ST._rilis||'0')>=5.6;};}
+  if(typeof mjBtn==='function'){var mB=mjBtn;mjBtn=function(x){if(x&&x.kel==='tim'&&x.o&&ingatBoleh())return '<button type="button" class="mj-t2" data-f="ingatkan" onclick="ingatkan('+jsArg(x.id)+')">Ingatkan</button>';return mB.apply(this,arguments);};}
+  var tambah=function(h,o){try{if(typeof h!=='string'||!o||h.indexOf('data-f="ingatkan"')>=0||!ingatBoleh()||!ingatPemegang(o).length)return h;
+      var k='← Kembali</button>',i=h.indexOf(k);if(i<0)return h;i+=k.length;
+      return h.slice(0,i)+'<button type="button" class="mj-a" data-f="ingatkan" onclick="ingatkan('+jsArg(o.id)+')">🔔 Ingatkan</button>'+h.slice(i);}catch(e){return h;}};
+  if(typeof mjHal==='function'){var mH=mjHal;mjHal=function(o){return tambah(mH.apply(this,arguments),o);};}
+  if(typeof pfHal==='function'){var pH=pfHal;pfHal=function(o){return tambah(pH.apply(this,arguments),o);};}
+})();
 </script>
 </body>
 </html>
