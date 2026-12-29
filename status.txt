@@ -1,1 +1,1 @@
-proses|Perbaikan: tombol filter Tugas meeting, Stok & Agency bisa diklik
+proses|Tombol filter bisa diklik & deadline di Catat kemajuan
