@@ -1,1 +1,1 @@
-proses|Agenda di dashboard, filter bisa diklik, deadline di Catat kemajuan
+proses|Agenda: Holding mengingatkan, filter bisa diklik, deadline di Catat kemajuan
