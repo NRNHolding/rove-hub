@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261229-115018';
+const VERSI='20261229-122429';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -14469,18 +14469,18 @@ function lhMuat(paksa){var D=ST._lh||(ST._lh={L:[],w:0});if(!lhBisa()||D.sibuk||
     .then(function(n){var b=JSON.stringify([D.L,D.ok,D.galat])!==JSON.stringify([n.L,n.ok,n.galat]);ST._lh=n;if(b&&ST.user&&!ST.cur&&(ST.view==='meja'||ST.view==='app'||ST.view==='dash'))render();return true;});}
 function lhPunya(u,t){return ((ST._lh||{}).L||[]).filter(function(x){return x.u===u&&x.t===t;})[0]||null;}
 function lhKunci(){return 'rovehub_lh|'+lhAku()+'|'+hariIni();}
-function lhTulis(v){ST._lhK={k:lhKunci(),v:v};try{LS.setItem('rovehub_lh',JSON.stringify(ST._lhK));}catch(e){}}
-function lhDraf(){var x=ST._lhK;if(!x)try{x=JSON.parse(LS.getItem('rovehub_lh')||'null');}catch(e){}return x&&x.k===lhKunci()?String(x.v||''):null;}
+function lhTulis(v){ST._lhK=Object.assign({},lhDrafO(),{k:lhKunci(),v:v});try{LS.setItem('rovehub_lh',JSON.stringify(ST._lhK));}catch(e){}}
+function lhDraf(){var x=ST._lhK;if(!x)try{x=JSON.parse(LS.getItem('rovehub_lh')||'null');}catch(e){}return (x&&x.k===lhKunci()&&x.v!=null)?String(x.v):null;}
 function lhDaftar(B){return '<ul class="lh-l">'+B.map(function(x){return '<li><b>'+esc(x.n)+'</b>'+timLama(+x.h||0)+'<span>'+esc(x.t)+'</span></li>';}).join('')+'</ul>';}
 function lhHtml(){var j='<h1>Laporan harian</h1><p class="mj-m">'+esc(lhHariTeks(hariIni()))+'</p>';if(!lhWajib())return j+'<div class="mj-kt"><p class="mj-m">Laporan tim ada di Pekerjaan tim.</p></div>';
   if(!lhBisa())return j+'<div class="mj-kt"><p class="mj-m">Laporan harian butuh sambungan ke server. Coba muat ulang.</p></div>';lhMuat();
   var u=lhAku(),r=lhPunya(u,hariIni()),dr=lhDraf(),k=dr!==null?dr:(r?r.k:''),B=lhBesok(u),t=lhBesokTgl();
-  return j+(r?('<p class="lh-ok" role="status" data-f="lhOk"><b>'+(lang()==='en'?'Sent at ':'Terkirim jam ')+lhJam(r.w)+'</b> <span>Masih bisa diubah hari ini.</span></p>'):'')+(ST._lhG?('<p class="lh-no" role="alert">'+esc(ST._lhG)+'</p>'):'')+
+  return j+(r?('<p class="lh-ok" role="status" data-f="lhOk"><b>'+(lang()==='en'?'Sent at ':'Terkirim jam ')+lhJam(r.w)+'</b> <span>Masih bisa diubah hari ini.</span></p>'):'')+(ST._lhG?('<p class="lh-no" role="alert">'+esc(ST._lhG)+'</p>'):'')+lhHariIniBlok(u,r)+
     '<div class="mj-kt"><label class="mj-i lb"><span>Ada kendala apa hari ini?</span><textarea id="lhK" data-f="lhK" rows="4" maxlength="1500" placeholder="mis. Radja bilang kulit coklat baru ada Kamis" oninput="lhTulis(this.value)">'+esc(k)+'</textarea></label><p class="mj-m">Kosongkan kalau tidak ada kendala.</p></div>'+
     '<div class="mj-kt" data-f="lhBesok"><h3>'+(lang()==='en'?'To do on ':'Dikerjakan ')+esc(lhHariTeks(t))+' ('+B.length+')</h3><p class="mj-m">Terisi otomatis dari HUB.</p>'+(B.length?lhDaftar(B.slice(0,40)):'<p>Tidak ada tugas yang menunggu.</p>')+'</div>'+
     '<div class="mj-ak"><button type="button" class="mj-t1" data-f="lhKirim" onclick="lhKirim()"'+(ST._lhS?' disabled':'')+'>'+(ST._lhS?'Mengirim…':r?'Kirim perubahan':'Kirim laporan')+'</button></div>';}
-function lhKirim(){if(ST._lhS||!lhBisa())return Promise.resolve(false);var e=document.getElementById('lhK'),k=String(e&&e.value!=null?e.value:(lhDraf()||'')).trim();lhTulis(k);ST._lhS=1;ST._lhG='';render();
-  return backendTanya('lapor.kirim',{k:k,bt:lhBesokTgl(),b:lhBesok(lhAku())}).then(function(d){if(!d||!d.ok||!d.r)throw new Error((d&&d.error)||'server belum siap');
+function lhKirim(){if(ST._lhS||!lhBisa())return Promise.resolve(false);var e=document.getElementById('lhK'),k=String(e&&e.value!=null?e.value:(lhDraf()||'')).trim();lhTulis(k);var HL=lhHariIniKumpul();if(!HL.h.length&&!HL.l){ST._lhG='Isi dulu yang dikerjakan hari ini: sampai mana salah satu pekerjaan, atau pekerjaan lain di luar itu.';render();return Promise.resolve(false);}ST._lhS=1;ST._lhG='';render();
+  return backendTanya('lapor.kirim',{k:k,bt:lhBesokTgl(),b:lhBesok(lhAku()),h:HL.h,l:HL.l}).then(function(d){if(!d||!d.ok||!d.r)throw new Error((d&&d.error)||'server belum siap');
       var D=ST._lh||(ST._lh={L:[],w:0});D.L=D.L.filter(function(x){return !(x.u===d.r.u&&x.t===d.r.t);}).concat([d.r]);D.ok=1;ST._lhK=null;try{LS.removeItem('rovehub_lh');}catch(x){}
       try{if(_swReg&&_swReg.getNotifications)_swReg.getNotifications({tag:'rovehub-lapor'}).then(function(N){N.forEach(function(n){n.close();});}).catch(function(){});}catch(x){}
       ST._lhS=0;kilat('✓ Laporan terkirim');render();return true;})
@@ -14488,16 +14488,16 @@ function lhKirim(){if(ST._lhS||!lhBisa())return Promise.resolve(false);var e=doc
 function lhNav(P){return lhWajib()?('<button type="button" data-f="mjNav_lapor"'+(P==='lapor'?' aria-current="page"':'')+' onclick="mjKe(\'lapor\')">Laporan harian</button>'):'';}
 function lhBuka(){if(!lhWajib()){timBuka();return;}mjKe('lapor');}
 /* mulai jam 17.00, selama belum dikirim: ajakan di halaman depan */
-function lhAjak(){if(!lhWajib()||!lhBisa()||new Date().getHours()<17||new Date().getDay()===0)return '';lhMuat();var D=ST._lh||{};if(!D.ok||lhPunya(lhAku(),hariIni()))return '';
-  return '<div class="mj-kt mj-b nf" data-f="lhAjak"><div><b>Laporan harian belum dikirim</b><small>Tulis kendalanya kalau ada. Daftar kerja besok sudah terisi.</small></div><button type="button" class="mj-t1" onclick="lhBuka()">Isi laporan</button></div>';}
+function lhAjak(){if(!lhWajib()||!lhBisa()||new Date().getHours()<16||new Date().getDay()===0)return '';lhMuat();var D=ST._lh||{};if(!D.ok||lhPunya(lhAku(),hariIni()))return '';
+  return '<div class="mj-kt mj-b nf" data-f="lhAjak"><div><b>Laporan harian belum dikirim</b><small>Tulis sampai mana pekerjaanmu hari ini dan pekerjaan lain di luar itu.</small></div><button type="button" class="mj-t1" onclick="lhBuka()">Isi laporan</button></div>';}
 /* Holding & Direktur Utama: di Pekerjaan tim */
-function lhTim(){if(!timBoleh()||!lhBisa())return '';lhMuat();var D=ST._lh||{L:[]},hi=hariIni(),T={};D.L.forEach(function(x){T[x.t]=1;});if(new Date().getHours()>=17&&new Date().getDay()!==0)T[hi]=1;
+function lhTim(){if(!timBoleh()||!lhBisa())return '';lhMuat();var D=ST._lh||{L:[]},hi=hariIni(),T={};D.L.forEach(function(x){T[x.t]=1;});if(new Date().getHours()>=16&&new Date().getDay()!==0)T[hi]=1;
   var H=Object.keys(T).sort().reverse(),t=T[ST._lhT]?ST._lhT:H[0],kp='<h2>Laporan harian</h2>';
-  if(!D.ok)return kp+'<p>'+(D.galat?('Laporan belum bisa dimuat: '+esc(D.galat)):'Memuat…')+'</p>';if(!t)return kp+'<p>Belum ada laporan. Tim diingatkan tiap hari kerja jam 17.00.</p>';
+  if(!D.ok)return kp+'<p>'+(D.galat?('Laporan belum bisa dimuat: '+esc(D.galat)):'Memuat…')+'</p>';if(!t)return kp+'<p>Belum ada laporan. Tim diingatkan tiap hari kerja mulai jam 16.00.</p>';
   var U=timOrang().filter(function(u){return jabatanList(u).indexOf('Direktur Utama')<0;}).map(function(u){return String(u.username).trim().toLowerCase();});D.L.forEach(function(x){if(x.t===t&&U.indexOf(x.u)<0)U.push(x.u);});
   var K=U.map(function(u){return {u:u,r:lhPunya(u,t)};}),n=K.filter(function(x){return x.r;}).length,kd=K.filter(function(x){return x.r&&x.r.k;}).length,s=function(x){return x.r?(x.r.k?0:1):2;};K.sort(function(a,b){return s(a)-s(b);});
   return kp+'<div class="lh-t"><label><span class="lh-sr">Tanggal laporan</span><select data-f="lhTgl" onchange="ST._lhT=this.value;render()">'+H.slice(0,31).map(function(x){return '<option value="'+x+'"'+(x===t?' selected':'')+'>'+esc(lhHariTeks(x))+'</option>';}).join('')+'</select></label><span>'+(lang()==='en'?(n+' of '+K.length+' sent, '+kd+' with obstacles'):(n+' dari '+K.length+' sudah mengirim, '+kd+' ada kendala'))+'</span></div>'+
-    '<div class="tim-g">'+K.map(function(x){var r=x.r,B=(r&&r.b)||[];return '<section class="tim-o" data-f="lhOrang"><h3>'+esc(timBesar(x.u))+'</h3>'+(r?('<small>'+(lang()==='en'?'Sent at ':'Terkirim jam ')+lhJam(r.w)+'</small>'+(r.k?('<div class="lh-k"><b>Kendala</b><span>'+esc(r.k)+'</span></div>'):'<p class="lh-o">Tidak ada kendala.</p>')+
+    '<div class="tim-g">'+K.map(function(x){var r=x.r,B=(r&&r.b)||[];return '<section class="tim-o" data-f="lhOrang"><h3>'+esc(timBesar(x.u))+'</h3>'+(r?('<small>'+(lang()==='en'?'Sent at ':'Terkirim jam ')+lhJam(r.w)+'</small>'+lhTimHari(r)+(r.k?('<div class="lh-k"><b>Kendala</b><span>'+esc(r.k)+'</span></div>'):'<p class="lh-o">Tidak ada kendala.</p>')+
       (B.length?('<details><summary>'+(lang()==='en'?'Next: ':'Besok: ')+B.length+(lang()==='en'?' tasks':' tugas')+'</summary>'+lhDaftar(B)+'</details>'):'<small>Tidak ada tugas untuk besok.</small>')):'<small class="lh-b">Belum mengirim</small>')+'</section>';}).join('')+'</div>';}
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Laporan harian':'Daily report','Isian lengkap, tinggal tekan Selesai':'All filled in, just press Done','Hanya live service.':'Live service only.','Tidak ada barang yang dikirim, jadi ongkir tidak perlu diisi.':'Nothing is shipped, so no shipping cost is needed.','Order ini belum punya barang. Kalau client hanya memesan live service, ongkir tidak perlu.':'This order has no items yet. If the client only ordered live service, no shipping cost is needed.','Hanya live service, tanpa ongkir':'Live service only, no shipping','Kamu sedang di HUB lengkap.':'You are in the full HUB.','Kembali ke Meja kerja':'Back to My desk','‹ Kembali ke Meja kerja':'‹ Back to My desk','Laporan tim ada di Pekerjaan tim.':'Team reports are in Team work.','Laporan harian butuh sambungan ke server. Coba muat ulang.':'The daily report needs a server connection. Try reloading.','Masih bisa diubah hari ini.':'You can still change it today.','Ada kendala apa hari ini?':'Any obstacles today?','mis. Radja bilang kulit coklat baru ada Kamis':'e.g. Radja says brown leather only arrives on Thursday','Kosongkan kalau tidak ada kendala.':'Leave empty if there are none.','Terisi otomatis dari HUB.':'Filled in automatically from HUB.','Tidak ada tugas yang menunggu.':'No tasks are waiting.','Kirim laporan':'Send report','Kirim perubahan':'Send changes','Mengirim…':'Sending…','Laporan harian belum dikirim':'Daily report not sent yet','Tulis kendalanya kalau ada. Daftar kerja besok sudah terisi.':'Write down any obstacles. Tomorrow’s to-do list is already filled in.','Isi laporan':'Fill in report','Belum ada laporan. Tim diingatkan tiap hari kerja jam 17.00.':'No reports yet. The team is reminded every working day at 17:00.','Tanggal laporan':'Report date','Tidak ada kendala.':'No obstacles.','Tidak ada tugas untuk besok.':'No tasks for tomorrow.','Belum mengirim':'Not sent yet','Kendala':'Obstacles','✓ Laporan terkirim':'✓ Report sent'});}catch(e){}
 function mjKaki(k){return '<button type="button"'+k+' title="tampilan HUB yang lama, semua menu" onclick="ST._mj=null;ST.view=\'tasks\';render()">HUB lengkap</button><button type="button"'+k+' onclick="logout()">Keluar</button>';}
@@ -34823,6 +34823,32 @@ function gdTmTanggap(id){var t=gdCari(id);if(!t||!gdHolding())return;var U=[t.pi
       else if((d.ditahan||[]).length)kilat('Tanggapan tersimpan. '+d.ditahan.map(gdNama).join(', ')+' baru saja diberi notifikasi — tanggapan ini terlihat di HUB.','',6000);
       else if((d.tanpaAlat||[]).length)kilat('Tanggapan tersimpan. '+d.tanpaAlat.map(gdNama).join(', ')+' belum menyalakan notifikasi.','',6000);}).catch(function(){});}});}
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Tanggapi':'Respond','Tulis tanggapannya.':'Write your response.'});}catch(e){}
+
+/* ===== patch339 (user: "untuk laporan harian, tiap jam 4 wajib di notifikasi untuk isi laporan harian. baik berdasarkan yang sedang berjalan ataupun di luar itu";
+   pilihan user: per pekerjaan + kotak lain, diulang tiap 30 menit, wajib diisi) =====
+   Laporan: Pekerjaan berjalan (otomatis dari HUB: yang menunggumu + Agenda) masing-masing "hari ini sampai mana", lalu Pekerjaan lain di luar itu.
+   Minimal satu terisi sebelum bisa dikirim. Server (Code.gs 5.5) menyimpan h & l, mengingatkan mulai 16.00 tiap 30 menit. */
+function lhDrafO(){var x=ST._lhK;if(!x)try{x=JSON.parse(LS.getItem('rovehub_lh')||'null');}catch(e){}return (x&&x.k===lhKunci())?x:{};}
+function lhSimpanO(d){d.k=lhKunci();ST._lhK=d;try{LS.setItem('rovehub_lh',JSON.stringify(d));}catch(e){}}
+function lhHk(x){return (x.o||'')+'|'+x.n;}
+function lhJalan(u){var out=[],ada={},tambah=function(x){var k=lhHk(x);if(ada[k])return;ada[k]=1;out.push(x);};
+  try{var p=timData().orang.filter(function(x){return x.nama.toLowerCase()===u;})[0];(p?p.L:[]).forEach(function(x){tambah({o:x.id||'',n:String(x.n||''),t:String(x.t||'')});});}catch(e){}
+  try{lhBesok(u).forEach(function(x){tambah({o:x.o||'',n:String(x.n||''),t:String(x.t||'')});});}catch(e){}
+  try{gdTm().filter(function(t){return !t.done&&(t.pic===u||gdIkut(t).indexOf(u)>=0);}).forEach(function(t){tambah({o:t.id,n:'Agenda: '+t.judul,t:(t.fu&&t.fu.x)||''});});}catch(e){}
+  return out.slice(0,30);}
+function lhHariIniBlok(u,r){var J=lhJalan(u),d=lhDrafO(),H=d.h||{},rh={};ST._lhJ=J;((r&&r.h)||[]).forEach(function(x){rh[(x.o||'')+'|'+x.n]=x.x;});
+  var val=function(x){var k=lhHk(x);return H[k]!=null?H[k]:(rh[k]||'');};
+  return '<div class="mj-kt" data-f="lhHariIni"><h3>Pekerjaan berjalan ('+J.length+')</h3><p class="mj-m">Terisi otomatis dari HUB. Tulis singkat sampai mana hari ini; kosongkan yang hari ini tidak disentuh.</p>'+
+    (J.length?J.map(function(x,i){return '<label class="mj-i lb" style="display:block;margin-top:8px"><span><b>'+esc(x.n)+'</b>'+(x.t?(' · '+esc(x.t)):'')+'</span><input class="pin" data-lhh="'+i+'" data-f="lhH_'+i+'" maxlength="300" style="width:100%;margin-top:3px" placeholder="hari ini sampai mana" value="'+esc(val(x))+'" oninput="lhTulisH('+i+',this.value)"></label>';}).join(''):'<p>Tidak ada pekerjaan yang sedang menunggumu di HUB.</p>')+'</div>'+
+    '<div class="mj-kt"><label class="mj-i lb"><span>Pekerjaan lain di luar itu</span><textarea id="lhL" data-f="lhL" rows="3" maxlength="1500" placeholder="mis. rapat dengan vendor kayu, merapikan gudang" oninput="lhTulisL(this.value)">'+esc(d.l!=null?d.l:((r&&r.l)||''))+'</textarea></label><p class="mj-m">Wajib diisi salah satu: sampai mana pekerjaan di atas, atau pekerjaan lain ini.</p></div>';}
+function lhTulisH(i,v){var x=(ST._lhJ||[])[i];if(!x)return;var d=lhDrafO();d.h=Object.assign({},d.h||{});d.h[lhHk(x)]=v;lhSimpanO(d);}
+function lhTulisL(v){var d=lhDrafO();d.l=v;lhSimpanO(d);}
+function lhHariIniKumpul(){var J=ST._lhJ||[],d=lhDrafO(),H=d.h||{},h=[];
+  J.forEach(function(x,i){var e=null;try{e=document.querySelector('[data-lhh="'+i+'"]');}catch(z){}var v=String(H[lhHk(x)]!=null?H[lhHk(x)]:((e&&e.value)||'')).trim();if(v)h.push({o:x.o,n:x.n.slice(0,80),x:v.slice(0,300)});});
+  var el=document.getElementById('lhL'),l=String(d.l!=null?d.l:((el&&el.value)||'')).trim();return {h:h,l:l.slice(0,1500)};}
+function lhTimHari(r){var H=(r&&r.h)||[];return (H.length?('<div class="lh-k" data-f="lhTimHari" style="background:transparent"><b>Hari ini</b><ul class="lh-l">'+H.map(function(x){return '<li><b>'+esc(x.n)+'</b> — '+esc(x.x)+'</li>';}).join('')+'</ul></div>'):'')+
+  (r&&r.l?('<div class="lh-k" data-f="lhTimLain" style="background:transparent"><b>Pekerjaan lain</b><span>'+esc(r.l)+'</span></div>'):'');}
+try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Pekerjaan berjalan':'Ongoing work','Pekerjaan lain di luar itu':'Other work outside that','Pekerjaan lain':'Other work','Hari ini':'Today','hari ini sampai mana':'how far today','Belum ada laporan. Tim diingatkan tiap hari kerja mulai jam 16.00.':'No reports yet. The team is reminded every working day from 16:00.'});}catch(e){}
 </script>
 </body>
 </html>
