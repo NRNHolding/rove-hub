@@ -1,1 +1,1 @@
-proses|Tombol filter bisa diklik & deadline di Catat kemajuan
+proses|Agenda di dashboard, filter bisa diklik, deadline di Catat kemajuan
