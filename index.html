@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261229-174926';
+const VERSI='20261229-182746';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -31858,7 +31858,7 @@ function dzKotak(panggil,opsi){opsi=opsi||{};
   return '<div class="dzKotak'+(opsi.kecil?' kecil':'')+'" onclick="'+panggil+'"><span class="dzIkon">'+(opsi.ikon||'📷')+'</span><span class="dzTeks">'+
     '<b>'+esc(opsi.judul||'Tarik foto ke sini, atau klik untuk memilih')+'</b>'+
     '<small>'+esc(opsi.ket||'jpg / png / pdf · bisa banyak sekaligus · Ctrl+V untuk menempel')+
-      (opsi.tautan?('<a href="#" onclick="var ev=window.event;if(ev){ev.stopPropagation();ev.preventDefault();}'+opsi.tautan+'"> · 🔗 '+esc(opsi.tautanLabel||'tempel tautan Drive untuk berkas besar')+'</a>'):'')+'</small></span></div>';}
+      '</small></span></div>';}   /* patch348 (user: "kotak tempel tautan itu hilangkan aja"): tak ada lagi tautan "tempel tautan Drive" — berkas besar dikirim HUB sendiri ke Drive */
 /* ---- TAUTAN sebagai lampiran (Google Drive / Dropbox / lainnya) — untuk berkas ratusan MB ---- */
 function tautanNama(url){
   var sisa=String(url||'').split('//')[1]||'',host=sisa.split('/')[0].split('?')[0].toLowerCase();
@@ -31870,7 +31870,8 @@ function tautanNama(url){
 function tautanEntri(url,nama){url=String(url||'').trim();
   return {nama:String(nama||'').trim()||tautanNama(url),tipe:'link',link:url,
     drive:(/drive[.]google[.]com|docs[.]google[.]com/.test(url)?(driveId(url)||''):''),kb:0,t:nowStr(),by:(ST.userName||ST.user||'-')};}
-function tautanTambah(ket,simpan){ // simpan(entri) — entri {nama,tipe:'link',link,drive,kb,t,by}
+function tautanTambah(ket,simpan){return;}   // patch348: kotak "Tempel tautan berkas" dihapus; tautan lama tetap tampil & bisa dibuka
+function tautanTambahLama(ket,simpan){ // simpan(entri) — entri {nama,tipe:'link',link,drive,kb,t,by}
   askForm({judul:'Tempel tautan berkas',sub:(ket?ket+' — ':'')+'untuk berkas besar (ratusan MB): unggah ke Google Drive dulu, atur "Siapa saja yang punya link", lalu tempel tautannya',
     fields:[{k:'url',label:'Tautan (Google Drive / Dropbox / lainnya)',type:'text',req:true,ph:'https://drive.google.com/file/d/…/view'},
             {k:'nama',label:'Nama berkas / keterangan',type:'text',ph:'mis. Final artwork box (AI, 320 MB)'}],
@@ -31884,9 +31885,7 @@ function ukuranBerkas(b){b=+b||0;return b>=1024*1024?((Math.round(b/1024/1024*10
 function driveAktif(){var c=ST.cfg||{};return !!(c.drive&&c.url);}
 function berkasBesarTangani(f,folder,tautanFn,simpanDrive){
   if(driveAktif()&&simpanDrive){driveUnggah(f,folder,simpanDrive,tautanFn);return;}
-  if(confirm('"'+f.name+'" ('+ukuranBerkas(f.size)+') terlalu besar untuk disimpan di HUB (maks 4 MB) — dan Discord pun menolak berkas di atas 10 MB.\n\nUnggah ke Google Drive (atur "Siapa saja yang punya link"), lalu tempel tautannya di kotak ini. Vendor membukanya lewat tautan itu.\n\nBuka Google Drive sekarang?'))
-    window.open('https://drive.google.com/drive/my-drive','_blank');
-  if(tautanFn)tautanFn();}
+  alert('"'+f.name+'" ('+ukuranBerkas(f.size)+') terlalu besar untuk disimpan di HUB (maks 4 MB), dan penyimpanan Drive HUB belum tersambung. Minta Holding mengecek Drive di Panel Holding, atau perkecil berkasnya.');}
 /* 13 Okt: dua tangkapan layar PNG (2 MB) di satu prospek — tersalin ke ordernya — memenuhi kuota browser (±5 MB).
    Sejak itu foto / tangkapan layar di atas 300 KB diperkecil (maks 1600 px) sebelum disimpan. */
 var GAMBAR_INLINE_MAKS=300*1024;
@@ -31957,7 +31956,7 @@ function driveUnggah(f,folder,cb,tautanFn,cadangan){
     .then(function(h){return backendTanya('drive.selesai',{id:h&&h.id});})
     .then(function(r){dzProgres('');if(!r||!r.ok||!r.link)throw new Error((r&&(r.pesan||r.error))||'gagal membagikan berkas');
       cb({nama:r.nama||nama,tipe:'link',link:r.link,drive:r.id||'',kb:Math.round(f.size/1024),t:nowStr(),by:(ST.userName||ST.user||'-'),mime:r.tipe||f.type||''});})
-    .catch(function(e){dzProgres('');if(cadangan){try{console.warn('drive gagal, foto diperkecil',e);kilat('Unggah ke Drive gagal — foto diperkecil dan disimpan di HUB','',6000);}catch(x){}cadangan();return;}alert('Unggah ke Drive gagal: '+e.message+'\n\nUnggah manual ke Google Drive lalu tempel tautannya (🔗).');if(tautanFn)tautanFn();});}
+    .catch(function(e){dzProgres('');if(cadangan){try{console.warn('drive gagal, foto diperkecil',e);kilat('Unggah ke Drive gagal — foto diperkecil dan disimpan di HUB','',6000);}catch(x){}cadangan();return;}alert('Berkas belum tersimpan — unggah ke Drive gagal: '+e.message+'\n\nCoba unggah lagi.');});}
 function driveUji(){
   backendTanya('drive.ping').then(function(r){
     if(r&&r.perluLogin){alert('Server tidak mengenali sesi login perangkat ini.\n\nKlik ↩ Keluar di kiri bawah, masuk lagi, lalu ulangi uji Drive.');return;}
