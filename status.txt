@@ -1,1 +1,1 @@
-proses|Retail: harga, stok produk jadi, penjualan, pre-order
+live|Retail

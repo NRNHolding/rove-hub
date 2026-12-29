@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261229-144941';
+const VERSI='20261229-163833';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -12952,7 +12952,7 @@ function mSeretJatuh(sec,i,ev){ev.preventDefault();
    vendors[].kerja, warnaKatalog[].kat, dan jasa(Teknik).{jualFix,jualPc,warna,catatan,img}. */
 const MASTER_TAB={
   produk:[['produk','Produk','Master Product → Produk'],['kategori','Kategori','Master Product → Produk → ⚙ Kelola kategori'],
-    ['coll','Collaterals','Master Product → Collateral, Kombinasi harga, dan Non-produk; Pengiriman → Ukuran & berat collateral; Opsi form → Warna kemasan']],
+    ['coll','Collaterals','Master Product → Collateral, Kombinasi harga, dan Non-produk; Pengiriman → Ukuran & berat collateral; Opsi form → Warna kemasan'],['retail','Retail','']],
   material:[['material','Material','Opsi form → Bahan & warna'],['warna','Warna','Opsi form → Bahan & warna; Master Product → Warna katalog Rove'],
     ['aks','Accessories','Opsi form → Bahan & warna'],['finishing','Finishing & jahitan','Opsi form → Pengerjaan']],
   service:[['live','Live service','Master Product → Jasa → Live service, Teknik live, dan Peta teknik'],['addon','Add-on','Master Product → Jasa → Add-on, Teknik add-on, dan Peta teknik'],
@@ -12993,7 +12993,7 @@ function masterAlih(){var t=ST.masterTab,S=ST._mt=ST._mt||{};
     if(h==='kardus'){S.shipping='kardus';ST._shipTab='';}else if(h==='kurs'){t='finance';S.finance='kurs';ST._shipTab='';}else if(h==='collDim'){t='produk';S.produk='coll';ST._shipTab='';}}
   ST.masterTab=t;}
 /* ---- keterangan letak lama (bisa disembunyikan per perangkat) ---- */
-function masterDulu(teks){if(LS.getItem('rovehub_dulu')==='0')return '';
+function masterDulu(teks){if(!teks||LS.getItem('rovehub_dulu')==='0')return '';
   return '<div class="mk-dulu" data-f="masterDulu"><span>Dulu di:</span> <b>'+esc(teks)+'</b><button type="button" class="xrow" title="sembunyikan keterangan letak lama" onclick="masterDuluTutup()">✕</button></div>';}
 function masterDuluTutup(){try{LS.setItem('rovehub_dulu','0');}catch(e){}render();}
 /* ---- cari di semua master ---- */
@@ -13532,7 +13532,7 @@ function renderMaster(){
   var T={};MSEC.forEach(function(x){T[x[0]]=x[1];});
   const pct=(lbl,val,js,ket)=>`<label class="nlbl" style="flex:1 1 230px;max-width:320px">${lbl}<input class="pin n" style="width:90px;margin-top:3px;display:block" value="${val}" onchange="${js}"><span style="font-weight:400;text-transform:none;color:var(--muted);font-size:10px;line-height:1.5;display:block;margin-top:3px">${ket}</span></label>`;
   const ISI={
-   produk:{produk:()=>SEC.produk(),kategori:()=>mkKartu('Kategori produk','Urutan di sini menentukan urutan di daftar produk. Produk yang kategorinya kosong dikelompokkan dari namanya.',katKelolaBlok(M.catalog||[])),coll:()=>collateralsPanel(actCell)},
+   produk:{retail:()=>rtMasterHal(),produk:()=>SEC.produk(),kategori:()=>mkKartu('Kategori produk','Urutan di sini menentukan urutan di daftar produk. Produk yang kategorinya kosong dikelompokkan dari namanya.',katKelolaBlok(M.catalog||[])),coll:()=>collateralsPanel(actCell)},
    material:{material:()=>mkDua([opsiKartu('mainmat',tbl),opsiKartu('lining',tbl),opsiKartu('filler',tbl)]),warna:()=>warnaPanel(actCell),aks:()=>(aksWarnaSemai(),opsiSemai('aksesoris'),opsiKartu('aksesoris',tbl)),finishing:()=>mkDua([opsiKartu('finreq',tbl,'Finishing'),opsiKartu('stitch',tbl,'Teknik jahitan')])},
    service:{live:()=>jasaPanel('Live service',actCell),addon:()=>jasaPanel('Service',actCell),font:()=>(opsiSemai('font'),opsiSemai('letak'),mkDua([opsiKartu('font',tbl,'Font'),opsiKartu('letak',tbl,'Letak logo & personalisasi')])),operator:()=>SEC.operator(),
      alat:()=>(opsiSemai('wardrobe'),mkKartu('Alat deboss ('+kitAlatDaftar().length+')','',alatDebossPanel(tbl))+opsiKartu('wardrobe',tbl,'Wardrobe'))},
@@ -34160,7 +34160,7 @@ function gdNavL(){var L=[['brg','Barang'],['pjm','Pinjam barang']];if(gdPengurus
 function gdKe(p){var tm=p==='tm';ST._gdH=tm?ST._gdH:(p||'brg');ST._mj=null;ST._mjP=tm?'tm':'stok';ST.cur=null;ST._mjAtas=1;
   if(ST.view==='app'){ST._ap={a:tm?'tm':'stok'};}else{ST.view='meja';if(ST.user==='Holding'&&!MJ_ORANG[ST._mjSiapa])ST._mjSiapa='hd';}render();}
 function gdHal(){gdCss();var L=gdNavL(),H=ST._gdH&&L.some(function(x){return x[0]===ST._gdH;})?ST._gdH:'brg',h='';
-  try{h=H==='opn'?gdOpnHal():H==='pjm'?gdPinjamHal():H==='vc'?gdVcHal():H==='beli'?beliHal():H==='eks'?eksHal():H==='jual'?jualHal():gdBrgHal();}catch(e){console.warn('gd',e);h='<div class="mj-kt"><h3>Bagian ini gagal ditampilkan</h3><p class="mj-m">'+esc(e.message||e)+'</p></div>';}
+  try{h=H==='opn'?gdOpnHal():H==='pjm'?gdPinjamHal():H==='vc'?gdVcHal():H==='beli'?beliHal():H==='eks'?eksHal():H==='jual'?jualHal():H==='retail'?rtHal():gdBrgHal();}catch(e){console.warn('gd',e);h='<div class="mj-kt"><h3>Bagian ini gagal ditampilkan</h3><p class="mj-m">'+esc(e.message||e)+'</p></div>';}
   return '<h1>Stok &amp; pinjam</h1><div class="au-nv" role="navigation" aria-label="Bagian stok">'+L.map(function(x){return '<button type="button" data-f="gdNv_'+x[0]+'"'+(H===x[0]?' aria-current="page"':'')+' onclick="gdKe(\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div>'+h;}
 function gdTmHalPenuh(){gdCss();var h='';try{h=gdTmHal();}catch(e){h='<div class="mj-kt"><h3>Bagian ini gagal ditampilkan</h3><p class="mj-m">'+esc(e.message||e)+'</p></div>';}return '<h1>Tugas meeting</h1>'+h;}
 
@@ -34919,6 +34919,113 @@ function ekspPilihan(o){var A=ekspSemua();shipInstanDaftar((o||{}).shipKota).for
     var r=sS.apply(this,arguments);
     if(o&&(f==='eksp'||f==='kota')&&shipInstan(o)){o.shipTarif=0;o.shipLayanan='Instan';if(!dulu){if(!o.pricing)o.pricing={lines:[],margin:30};o.pricing.ship=0;}try{save();render();}catch(e){}}
     return r;};})();
+/* ================= RETAIL (patch345, 29 Des 2026) =================
+   User: "akan ada retail yang nantinya bisa membeli stock product baik satuan maupun mass" → mockup → keputusan:
+   1. harga khusus retail (bukan harga katalog), 2. dicatat Gudang, 3. "Bisa pre-order dan masuk ke order management".
+   - Master Product → tab Retail: produk yang dijual retail + harga per jumlah (3 jenjang, batasnya bisa diatur) + potongan reseller (%).
+     Disimpan di ST.master.retail = {tier:[1,10,50], reseller:15, p:{<nama produk>:{on, h:[h1,h2,h3]}}}.
+   - Stok & pinjam → Retail: stok produk jadi per varian (barang gudang jenis "Produk jadi (retail)", b.produk + b.warna),
+     pre-order yang masih menunggu, minimum (di bawah minimum otomatis masuk Purchasing list), dan penjualan retail.
+   - Penjualan retail: pembeli (Retail / Reseller) → jumlah per varian → harga otomatis dari Master → stok berkurang.
+     Jumlah melebihi stok (atau produk tanpa varian) = pre-order → satu order baru di pipeline (Inquiry, Katalog) dengan
+     harga retail terkunci (_jualManual); baris penjualan menyimpan orderId-nya. */
+const RT_TIPE=['Retail','Reseller'],RT_JENIS='Produk jadi (retail)';
+try{if(GD_JENIS.indexOf(RT_JENIS)<0)GD_JENIS.splice(Math.max(0,GD_JENIS.length-1),0,RT_JENIS);}catch(e){}
+function rtCfg(){var c=(ST.master&&ST.master.retail&&typeof ST.master.retail==='object')?ST.master.retail:{};
+  return {tier:(Array.isArray(c.tier)&&c.tier.length===3)?c.tier.map(function(x){return Math.max(1,Math.round(+x||1));}):[1,10,50],reseller:c.reseller==null?15:Math.max(0,Math.min(90,+c.reseller||0)),p:(c.p&&typeof c.p==='object')?c.p:{}};}
+function rtSimpan(c){ST.master.retail=c;saveMaster();}
+function rtProduk(){var c=rtCfg();return Object.keys(c.p).filter(function(n){return c.p[n]&&c.p[n].on;}).sort(function(a,b){return a.localeCompare(b);});}
+function rtTier(q){var T=rtCfg().tier,i=0;for(var k=0;k<3;k++)if(q>=T[k])i=k;return i;}
+function rtTierLabel(i){var T=rtCfg().tier;return i<2?(T[i]+'–'+Math.max(T[i],T[i+1]-1)+' pcs'):(T[2]+'+ pcs');}
+function rtHarga(nama,q,tipe){var c=rtCfg(),p=c.p[nama];if(!p||!p.on)return 0;var H=p.h||[],i=rtTier(Math.max(1,+q||1)),h=0,k;
+  for(k=i;k>=0&&!h;k--)h=+H[k]||0;for(k=i+1;k<3&&!h;k++)h=+H[k]||0;
+  if(h&&tipe==='Reseller'&&c.reseller>0)h=Math.round(h*(1-c.reseller/100)/100)*100;return h;}
+function rtSet(nama,k,v){var c=JSON.parse(JSON.stringify(rtCfg())),p=c.p[nama]=c.p[nama]||{on:false,h:[0,0,0]};if(!Array.isArray(p.h))p.h=[0,0,0];
+  if(k==='on')p.on=!!v;else p.h[+k]=Math.max(0,moneyVal(v));rtSimpan(c);render();}
+function rtAtur(k,i,v){var c=JSON.parse(JSON.stringify(rtCfg()));if(k==='tier'){c.tier[+i]=Math.max(1,Math.round(+v||1));c.tier=c.tier.map(function(x,j){return j&&x<=c.tier[j-1]?c.tier[j-1]+1:x;});}else c.reseller=Math.max(0,Math.min(90,+v||0));rtSimpan(c);render();}
+function rtMasterHal(){var c=rtCfg(),q=String(ST._rtQ||'').trim().toLowerCase(),L=[];try{L=(typeof pl26Urut==='function'?pl26Urut(catalog().slice()):catalog().slice());}catch(e){L=[];}
+  var N=L.map(function(x){return x.name;}).filter(function(n,i,a){return n&&a.indexOf(n)===i;});Object.keys(c.p).forEach(function(n){if(N.indexOf(n)<0)N.push(n);});
+  N=N.filter(function(n){return !q||n.toLowerCase().indexOf(q)>=0;}).sort(function(a,b){return (!!(c.p[b]||{}).on)-(!!(c.p[a]||{}).on);});
+  var inp=function(n,i){var p=c.p[n]||{},h=(p.h||[])[i]||0;return '<input class="pin n money" inputmode="numeric" style="width:110px" value="'+(h?moneyInp(h):'')+'" placeholder="Rp 0" onchange="rtSet('+jsArg(n)+','+i+',this.value)">';};
+  return '<div class="rcard" data-f="rtMaster"><h3>Harga retail</h3><div style="font-size:10.5px;color:var(--muted);margin-bottom:9px;line-height:1.6">Harga khusus pembeli retail, terpisah dari harga katalog untuk order custom. Dicatat Gudang di Stok &amp; pinjam → Retail; jumlah di atas stok jadi pre-order dan masuk order. Jenjang kosong mengikuti harga jenjang sebelumnya.</div>'+
+    '<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin-bottom:12px">'+[0,1,2].map(function(i){return '<label class="nlbl">Jenjang '+(i+1)+' mulai<input class="pin n" type="number" min="1" style="width:70px;margin-top:3px;display:block" value="'+c.tier[i]+'"'+(i===0?' disabled':'')+' onchange="rtAtur(\'tier\','+i+',this.value)"></label>';}).join('')+
+      '<label class="nlbl">Potongan reseller (%)<input class="pin n" type="number" min="0" max="90" style="width:70px;margin-top:3px;display:block" value="'+c.reseller+'" onchange="rtAtur(\'reseller\',0,this.value)"></label>'+
+      '<label class="nlbl" style="flex:1;min-width:180px">Cari produk<input class="pin" style="width:100%;margin-top:3px" value="'+esc(ST._rtQ||'')+'" placeholder="nama produk" onchange="ST._rtQ=this.value;render()"></label></div>'+
+    '<div class="xscroll"><table class="rtable"><thead><tr><th>Produk</th><th style="width:110px">Dijual retail</th>'+[0,1,2].map(function(i){return '<th class="num" style="width:130px">'+rtTierLabel(i)+'</th>';}).join('')+'</tr></thead><tbody>'+
+    (N.length?N.map(function(n){var on=!!(c.p[n]||{}).on;return '<tr'+(on?'':' style="opacity:.75"')+'><td><b>'+esc(n)+'</b></td><td><label style="display:inline-flex;gap:6px;align-items:center;cursor:pointer;font-size:11px"><input type="checkbox" '+(on?'checked':'')+' style="width:auto;accent-color:var(--brand)" onchange="rtSet('+jsArg(n)+',\'on\',this.checked)">'+(on?'dijual':'tidak')+'</label></td>'+[0,1,2].map(function(i){return '<td class="num">'+(on?inp(n,i):'<span style="color:var(--muted)">—</span>')+'</td>';}).join('')+'</tr>';}).join('')
+      :'<tr><td colspan="5" style="color:var(--muted)">Tidak ada produk yang cocok.</td></tr>')+'</tbody></table></div></div>';}
+/* ---------- stok produk jadi per varian ---------- */
+function rtVarian(){return gdBrg().filter(function(b){return b&&b.jenis===RT_JENIS;});}
+function rtOrderJalan(id){var o=(ST.orders||[]).find(function(x){return x&&x.id===id;});return !!(o&&!o.deleted&&!o.done&&o.status!=='Cancel'&&(+o.phase||0)<PH.length);}
+function rtPoTunggu(bid,produk){return jualBaris().filter(function(j){return j.rtl&&!j.batal&&+j.po>0&&(bid?j.brg===bid:(!j.brg&&j.produk===produk))&&rtOrderJalan(j.orderId);}).reduce(function(s,j){return s+(+j.po||0);},0);}
+function rtVarianBaru(){if(!gdPengurus()){alert('Varian produk jadi diisi Gudang atau Holding.');return;}var P=rtProduk();if(!P.length){alert('Belum ada produk yang dijual retail. Tandai dulu di Master Product → Retail.');return;}
+  askForm({judul:'Varian produk jadi',sub:'Satu baris stok per produk × warna.',tanpaDraf:true,fields:[{k:'produk',label:'Produk',type:'select',opts:P,val:P[0]},{k:'warna',label:'Warna / varian',val:'',ph:'mis. Coklat tua',req:true},
+      {k:'qty',label:'Stok sekarang',type:'number',val:0},{k:'min',label:'Batas minimum (di bawahnya masuk Purchasing list)',type:'number',val:''},{k:'lokasi',label:'Lokasi (rak / lemari)',val:''}],
+    ok:function(v){var w=String(v.warna||'').trim();if(!w){alert('Isi warna / varian.');return;}
+      if(rtVarian().some(function(b){return b.produk===v.produk&&String(b.warna||'').toLowerCase()===w.toLowerCase();})){alert('Varian '+v.produk+' · '+w+' sudah ada.');return;}
+      var b=gdBaru('brg',{kode:gdKodeBaru(),qty:Math.max(0,Math.round(+v.qty||0))});gdBrgIsi(b,{nama:v.produk+' · '+w,jenis:RT_JENIS,lokasi:v.lokasi,satuan:'pcs',min:v.min,pinjam:false});b.produk=v.produk;b.warna=w;gdLog(b,b.qty,'varian produk jadi baru');gdSimpan(b);}});}
+/* ---------- penjualan retail ---------- */
+function rtNoBaru(){var ym=hariIni().slice(2,7).replace('-',''),n=0;jualBaris().forEach(function(j){var m=String(j.rtl||'').match(/^RTL-(\d{4})-(\d+)$/);if(m&&m[1]===ym)n=Math.max(n,+m[2]);});return 'RTL-'+ym+'-'+String(n+1).padStart(3,'0');}
+function rtKeOrder(no,pembeli,tipe,items,hp){var K=catalog()||[];
+  var lines=items.map(function(it){var C=K.find(function(c){return c.name===it.produk;}),hpp=C?catPrice(C,it.qty||1):0;
+    return {produk:it.produk,bahan:(C&&C.material)||'',sumber:'Radja Leather',qty:+it.qty||0,hpp:hpp,jual:+it.harga||0,_jualManual:true,img:(C&&C.img)||'',imgs:[],detail:'Pre-order retail '+no+(it.warna?(' · warna '+it.warna):''),perso:'-',fixed:!!(C&&hpp>0)};});
+  var judul=lines.map(function(l){return l.produk;}).filter(function(x,i,a){return a.indexOf(x)===i;}).join(' + ');
+  var o=mk({prefix:'o',kategori:'Custom',type:'Katalog',customer:pembeli,product:judul,qty:lines.reduce(function(s,l){return s+l.qty;},0),date:today(),phone:hp||'',sales:ST.userName||ST.user||'',status:'Inquiry'});
+  o.pricing={margin:MARGIN_BAWAAN,lines:lines};o.brief=Object.assign({fitur:['','','']},o.brief||{});o.retail={no:no,tipe:tipe};o.dcTunda=true;o._faseSejak=Date.now();o.ingatOtomatis={};
+  try{barisVendorLengkapi(o);}catch(e){}
+  logHist(o,'Pre-order retail '+no+' ('+tipe+') dari Gudang: '+lines.map(function(l){return l.produk+' '+l.qty+' pcs × '+fmt0(l.jual);}).join(', '));
+  o._m=Date.now();ST.orders.unshift(o);try{save();}catch(e){}return o;}
+function rtJual(){if(!gdPengurus()){alert('Penjualan retail dicatat Gudang.');return;}var P=rtProduk();if(!P.length){alert('Belum ada produk yang dijual retail. Tandai dulu di Master Product → Retail.');return;}
+  var V=rtVarian().filter(function(b){return P.indexOf(b.produk)>=0;}),tanpa=P.filter(function(n){return !V.some(function(b){return b.produk===n;});}),c=rtCfg();
+  var F=[{k:'pembeli',label:'Pembeli',val:'',req:true,ph:'nama orang / toko'},{k:'hp',label:'No. HP (opsional)',val:''},{k:'tipe',label:'Tipe pembeli',type:'select',opts:RT_TIPE,val:'Retail'},
+    {k:'kanal',label:'Kanal',type:'select',opts:JUAL_KANAL,val:'WhatsApp'},{k:'kirim',label:'Kirim lewat',val:'',ph:'mis. GoSend / JNE / ambil sendiri'},{k:'bayar',label:'Pembayaran',type:'select',opts:['Lunas','Belum lunas'],val:'Lunas'},{k:'tgl',label:'Tanggal',type:'date',val:hariIni()}]
+    .concat(V.map(function(b,i){return {k:'v'+i,label:b.nama,type:'number',val:'',ph:'0',hint:'tersedia '+(+b.qty||0)+' · lebih dari itu jadi pre-order · '+rtTierLabel(0)+' '+fmt0(rtHarga(b.produk,c.tier[0],'Retail'))};}))
+    .concat(tanpa.map(function(n,i){return {k:'p'+i,label:n+' — belum ada stok (pre-order)',type:'number',val:'',ph:'0',hint:'warna tulis di Catatan'};}))
+    .concat([{k:'ket',label:'Catatan',type:'textarea',val:''}]);
+  askForm({judul:'Penjualan retail',sub:'Harga otomatis dari Master Product → Retail menurut jumlah per produk & tipe pembeli. Stok langsung berkurang.',tanpaDraf:true,lebar:'620px',fields:F,ok:function(v){rtJualSimpan(v,V,tanpa);}});}
+function rtJualSimpan(v,V,tanpa){var nama=String(v.pembeli||'').trim();if(!nama){alert('Isi nama pembeli.');return false;}var tipe=RT_TIPE.indexOf(v.tipe)>=0?v.tipe:'Retail';
+  var B=[];V.forEach(function(b,i){var q=Math.max(0,Math.round(+v['v'+i]||0));if(q)B.push({b:b,produk:b.produk,warna:b.warna||'',q:q});});
+  (tanpa||[]).forEach(function(n,i){var q=Math.max(0,Math.round(+v['p'+i]||0));if(q)B.push({b:null,produk:n,warna:'',q:q});});
+  if(!B.length){alert('Isi jumlah minimal satu barang.');return false;}
+  var perP={};B.forEach(function(x){perP[x.produk]=(perP[x.produk]||0)+x.q;});
+  var kosong=Object.keys(perP).filter(function(n){return !rtHarga(n,perP[n],tipe);});if(kosong.length){alert('Harga retail belum diisi: '+kosong.join(', ')+'. Isi di Master Product → Retail.');return false;}
+  var no=rtNoBaru(),tgl=/^\d{4}-\d\d-\d\d$/.test(String(v.tgl||''))?v.tgl:hariIni(),R=[],PO=[];
+  B.forEach(function(x){var h=rtHarga(x.produk,perP[x.produk],tipe),ada=x.b?Math.min(x.q,Math.max(0,+x.b.qty||0)):0,po=x.q-ada;
+    var j=gdBaru('jual',{tgl:tgl,kanal:v.kanal,no:no,rtl:no,tipeB:tipe,pembeli:nama,hp:String(v.hp||'').trim(),kirim:String(v.kirim||'').trim(),bayar:v.bayar==='Belum lunas'?'Belum lunas':'Lunas',ket:String(v.ket||'').trim(),
+      brg:x.b?x.b.id:'',produk:x.produk,warna:x.warna,nama:x.b?x.b.nama:(x.produk+' (pre-order)'),qty:x.q,po:po,harga:h,total:h*x.q,customer:'Retail · '+nama,by:gdAku()});R.push(j);
+    if(ada){x.b.qty=(+x.b.qty||0)-ada;gdLog(x.b,-ada,'retail '+no);x.b._m=Date.now();}
+    if(po)PO.push({j:j,produk:x.produk,warna:x.warna,qty:po,harga:h});});
+  var o=null;if(PO.length){o=rtKeOrder(no,nama,tipe,PO,v.hp);PO.forEach(function(p){p.j.orderId=o.id;});}
+  R.forEach(function(j){j._m=Date.now();});gdSimpan(R[0]);
+  var tot=R.reduce(function(s,j){return s+(+j.total||0);},0),nPo=PO.reduce(function(s,p){return s+p.qty;},0);
+  try{kilat('✓ '+no+' · '+fmt0(tot)+(nPo?(' · '+nPo+' pcs pre-order masuk order '+nama):''),'',7000);}catch(e){}
+  return {no:no,baris:R,order:o};}
+function rtBatal(no){if(!gdPengurus())return;var J=jualBaris().filter(function(j){return j.rtl===no&&!j.batal;});if(!J.length)return;
+  var oid=(J.find(function(j){return j.orderId;})||{}).orderId;if(!confirm('Batalkan penjualan '+no+'? Stok yang sudah keluar dikembalikan.'+(oid&&rtOrderJalan(oid)?' Order pre-order-nya batalkan sendiri di order management.':'')))return;
+  J.forEach(function(j){var b=j.brg?gdCari(j.brg):null,k=(+j.qty||0)-(+j.po||0);if(b&&k>0){b.qty=(+b.qty||0)+k;gdLog(b,k,'retail '+no+' dibatalkan');b._m=Date.now();}j.batal={tgl:hariIni(),by:gdAku()};j.done=true;j._m=Date.now();});gdSimpan(J[0]);}
+function rtStatus(b){var q=+b.qty||0,m=+b.min||0;return q<=0?['dg','habis']:(m&&q<m)?['wr','di bawah minimum']:['ok','aman'];}
+function rtHal(){var c=rtCfg(),P=rtProduk(),V=rtVarian(),boleh=gdPengurus(),ym=ST._rtB||hariIni().slice(0,7);
+  var J=jualBaris().filter(function(j){return j.rtl&&String(j.tgl).slice(0,7)===ym;}),G={};J.forEach(function(j){(G[j.rtl]=G[j.rtl]||[]).push(j);});
+  var nos=Object.keys(G).sort(function(a,b){return String(G[b][0].tgl).localeCompare(String(G[a][0].tgl))||b.localeCompare(a);}),sah=J.filter(function(j){return !j.batal;}),tot=sah.reduce(function(s,j){return s+(+j.total||0);},0);
+  var pill=function(x){return '<span class="gd-p '+({ok:'o',wr:'w',dg:'w'}[x[0]])+'">'+esc(x[1])+'</span>';};
+  var tanpa=P.filter(function(n){return !V.some(function(b){return b.produk===n;});}).map(function(n){return {n:n,po:rtPoTunggu('',n)};}).filter(function(x){return x.po>0;});
+  var bl=[];for(var i=0;i<4;i++){var d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);bl.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'));}
+  return '<div class="mj-kt" data-f="rtStok"><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><h3 style="margin:0">Stok produk jadi</h3><div class="gd-ak">'+(boleh?(auBtn('＋ Varian','rtVarianBaru()','mj-a','rtVarianBaru')+auBtn('＋ Penjualan retail','rtJual()','mj-t1','rtJual')):'')+'</div></div>'+
+    '<p class="mj-m">Stok per produk × warna. Harga dari Master Product → Retail'+(c.reseller?(' (reseller −'+c.reseller+'%)'):'')+'. Varian di bawah minimum otomatis masuk Purchasing list.</p>'+
+    (!P.length?'<p class="mj-m">Belum ada produk yang dijual retail. Tandai di Master Product → Retail.</p>':
+    (V.length||tanpa.length)?('<div class="au-x"><table class="au-t"><thead><tr><th>Varian</th><th class="n">Stok</th><th class="n">Pre-order</th><th class="n">Min</th><th>Status</th><th class="n">'+esc(rtTierLabel(0))+'</th><th></th></tr></thead><tbody>'+
+      V.map(function(b){var po=rtPoTunggu(b.id);return '<tr><td><b>'+esc(b.nama)+'</b><div class="mj-m" style="font-size:12.5px">'+esc([b.kode,b.lokasi].filter(Boolean).join(' · '))+'</div></td><td class="n">'+(+b.qty||0)+'</td><td class="n">'+(po||'—')+'</td><td class="n">'+(b.min||'—')+'</td><td>'+pill(rtStatus(b))+'</td><td class="n">'+fmt0(rtHarga(b.produk,c.tier[0],'Retail'))+'</td><td>'+(boleh?('<div class="gd-ak"><button type="button" class="mj-a" onclick="gdMutasi('+jsArg(b.id)+')">Masuk / keluar</button></div>'):'')+'</td></tr>';}).join('')+
+      tanpa.map(function(x){return '<tr><td><b>'+esc(x.n)+'</b><div class="mj-m" style="font-size:12.5px">belum ada varian di gudang</div></td><td class="n">0</td><td class="n">'+x.po+'</td><td class="n">—</td><td>'+pill(['dg','pre-order'])+'</td><td class="n">'+fmt0(rtHarga(x.n,c.tier[0],'Retail'))+'</td><td></td></tr>';}).join('')+'</tbody></table></div>')
+      :'<p class="mj-m">Belum ada varian. Tambahkan lewat ＋ Varian (produk × warna).</p>')+'</div>'+
+    '<div class="mj-kt" data-f="rtJualan"><h3 style="margin:0">Penjualan retail</h3><div class="au-nv" style="margin-top:10px" role="group" aria-label="Bulan">'+bl.map(function(b){return '<button type="button"'+(b===ym?' aria-current="page"':'')+' onclick="ST._rtB=\''+b+'\';render()">'+esc(bulanNama(b))+'</button>';}).join('')+'</div>'+
+    '<div class="au-ks"><div><span>Retail '+esc(bulanNama(ym))+'</span><b>'+fmt0(tot)+'</b><small>'+Object.keys(G).filter(function(n){return G[n].some(function(j){return !j.batal;});}).length+' penjualan</small></div><div><span>Pre-order</span><b>'+sah.reduce(function(s,j){return s+(+j.po||0);},0)+'</b><small>pcs masuk order</small></div></div>'+
+    (nos.length?('<div class="au-x" style="margin-top:10px"><table class="au-t"><thead><tr><th>No.</th><th>Pembeli</th><th>Barang</th><th class="n">Total</th><th>Bayar · kirim</th><th></th></tr></thead><tbody>'+nos.map(function(n){var L=G[n],j0=L[0],bt=!!j0.batal,t=L.reduce(function(s,j){return s+(+j.total||0);},0),oid=(L.find(function(j){return j.orderId;})||{}).orderId;
+      return '<tr'+(bt?' style="opacity:.55;text-decoration:line-through"':'')+'><td><b>'+esc(n)+'</b><div class="mj-m" style="font-size:12.5px">'+esc(tglID(j0.tgl))+' · '+esc(j0.kanal||'')+'</div></td><td>'+esc(j0.pembeli||'')+' <span class="gd-p b">'+esc(j0.tipeB||'Retail')+'</span></td><td>'+L.map(function(j){return esc(j.nama)+' × '+(+j.qty||0)+(+j.po>0?(' <span class="gd-p w">'+j.po+' pre-order</span>'):'');}).join('<br>')+'</td><td class="n">'+fmt0(t)+'</td><td>'+esc([j0.bayar,j0.kirim].filter(Boolean).join(' · ')||'—')+'</td><td><div class="gd-ak">'+(oid&&mjOrder(oid)?('<button type="button" class="mj-a" onclick="bukaTugas('+jsArg(oid)+')">Order pre-order</button>'):'')+(boleh&&!bt?('<button type="button" class="mj-a" onclick="rtBatal('+jsArg(n)+')">Batalkan</button>'):'')+'</div></td></tr>';}).join('')+'</tbody></table></div>'):'<p class="mj-m">Belum ada penjualan retail bulan ini.</p>')+'</div>';}
+(function(){
+  if(typeof gdNavL==='function'){var gN=gdNavL;gdNavL=function(){var L=gN.apply(this,arguments);if(!L.some(function(x){return x[0]==='retail';})&&(gdPengurus()||jualBoleh()))L.push(['retail','Retail']);return L;};}
+  if(typeof jualBatal==='function'){var jB=jualBatal;jualBatal=function(id){var j=gdCari(id);if(j&&j.rtl){rtBatal(j.rtl);return;}return jB.apply(this,arguments);};}
+})();
+try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Retail':'Retail','Harga retail':'Retail prices','Stok produk jadi':'Finished-goods stock','Penjualan retail':'Retail sales','＋ Penjualan retail':'＋ Retail sale','＋ Varian':'＋ Variant','Varian produk jadi':'Finished-goods variant','Dijual retail':'Sold retail','Pre-order':'Pre-order','Order pre-order':'Pre-order order','Potongan reseller (%)':'Reseller discount (%)','Cari produk':'Search products'});}catch(e){}
 </script>
 <script>
 /* ================= APP ROVE — app kecil di HP, terpisah dari HUB (18 Des 2026) =================
