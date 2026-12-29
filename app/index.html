@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261229-110829';
+const VERSI='20261229-111839';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -34059,15 +34059,15 @@ function gdPinjamHal(){var A=gdPinjamAktif().sort(function(a,b){return String(a.
 /* ================= TUGAS HASIL MEETING ================= */
 function gdTm(){return gdBaris('tm');}
 function gdTmUrut(L){return L.slice().sort(function(a,b){return (a.done?1:0)-(b.done?1:0)||String(a.target||'9').localeCompare(String(b.target||'9'))||String(a.judul).localeCompare(String(b.judul));});}
-function gdIkut(t){return Array.isArray(t&&t.ikut)?t.ikut:[];}
+function gdIkut(t){var P=gdPimpinan();return Array.isArray(t&&t.ikut)?t.ikut.filter(function(u){return P.indexOf(u)<0;}):[];}
 function gdTmSaya(){var a=gdAku();return gdTm().filter(function(t){return !t.done&&(t.pic===a||gdIkut(t).indexOf(a)>=0||(t.usulan&&t.usulan.ingat===a&&!t.usulan.kirim));});}
 function gdTmStatus(t){if(t.done)return ['o','selesai'];if(t.usulan&&t.usulan.kirim&&!t.usulan.putus)return ['b','menunggu Direktur'];if(t.usulan&&!t.usulan.kirim)return ['b','usulan diminta'];
   if(!t.target)return ['','tanpa tenggat'];var h=gdHari(t.target);return h<0?['w','lewat '+(-h)+' hari']:h===0?['k','hari ini']:h<=2?['k',h+' hari lagi']:['',h+' hari lagi'];}
 
 function gdTmForm(t){t=t||{};return [{k:'judul',label:'Tugas',val:t.judul||'',req:true},{k:'pic',label:'PIC',type:'select',opts:[{v:'',l:'— pilih —'}].concat(gdOrangOpts()),val:t.pic||''},{k:'target',label:'Target (kosongkan kalau belum ada)',type:'date',val:t.target||''},
-  {k:'ket',label:'Keterangan',type:'textarea',val:t.ket||''},{k:'rapat',label:'Asal tugas (dikelompokkan di Rekap mingguan)',type:'select',opts:gdRapatOpts(t),val:t.rapat||gdRapatHariIni()}].concat(gdOrang().map(function(u,i){return {k:'ik_'+i,label:i?'':'Ikut diingatkan',type:'checkbox',val:gdIkut(t).indexOf(u)>=0,cbLabel:gdNama(u)};})).concat([
+  {k:'ket',label:'Keterangan',type:'textarea',val:t.ket||''},{k:'rapat',label:'Asal tugas (dikelompokkan di Rekap mingguan)',type:'select',opts:gdRapatOpts(t),val:t.rapat||gdRapatHariIni()}].concat(gdOrangIkut().map(function(u,i){return {k:'ik_'+i,label:i?'':'Ikut diingatkan (Holding & Direktur selalu melihat semua tugas)',type:'checkbox',val:gdIkut(t).indexOf(u)>=0,cbLabel:gdNama(u)};})).concat([
   {k:'us',label:'',type:'checkbox',val:!!t.usulan,cbLabel:'PIC menyiapkan usulan keputusan untuk Direktur'},{k:'ingat',label:'Yang wajib mengingatkan (untuk usulan)',type:'select',opts:[{v:'',l:'—'}].concat(gdOrangOpts()),val:(t.usulan||{}).ingat||''}]);}
-function gdTmIsi(t,v){t.judul=String(v.judul||'').trim();t.customer=t.judul;t.pic=String(v.pic||'').trim().toLowerCase();t.target=/^\d{4}-\d\d-\d\d$/.test(String(v.target||''))?v.target:'';t.ket=String(v.ket||'').trim();t.rapat=String(v.rapat||'').trim();t.ikut=gdOrang().filter(function(u,i){return v['ik_'+i]&&u!==t.pic;});
+function gdTmIsi(t,v){t.judul=String(v.judul||'').trim();t.customer=t.judul;t.pic=String(v.pic||'').trim().toLowerCase();t.target=/^\d{4}-\d\d-\d\d$/.test(String(v.target||''))?v.target:'';t.ket=String(v.ket||'').trim();t.rapat=String(v.rapat||'').trim();t.ikut=gdOrangIkut().filter(function(u,i){return v['ik_'+i]&&u!==t.pic;});
   if(v.us){if(!t.usulan)t.usulan={};t.usulan.ingat=String(v.ingat||'').trim().toLowerCase();}else if(t.usulan&&!t.usulan.kirim)delete t.usulan;}
 function gdTmBaru(){if(!gdHolding()){alert('Tugas hasil meeting dimasukkan Holding.');return;}
   askForm({judul:'Tugas baru',tanpaDraf:true,fields:gdTmForm(null),ok:function(v){if(!String(v.judul||'').trim()){alert('Tulis tugasnya.');return;}var t=gdBaru('tm',{log:[],tglRapat:hariIni()});gdTmIsi(t,v);gdSimpan(t);}});}
@@ -34798,6 +34798,12 @@ function gdTmIngat(id){var t=gdCari(id);if(!t||!t.pic)return;if(parseFloat(ST._r
     var ok=d.terkirim||[];if(ok.length){t.ingat={tgl:hariIni(),by:a,u:ok};gdSimpan(t);kilat('✓ '+ok.map(gdNama).join(', ')+' sudah diingatkan','',5000);}
     else if((d.tanpaAlat||[]).length)alert(U.map(gdNama).join(', ')+' belum menyalakan notifikasi.');else if((d.ditahan||[]).length)alert('Baru saja diingatkan. Tunggu 15 menit.');}).catch(function(e){alert('Belum terkirim: '+e.message);});}
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Ingatkan':'Remind','Detail':'Details','Tutup detail':'Close details','Catat catatan':'Add note','Tandai selesai':'Mark done'});}catch(e){}
+
+/* ===== patch336 (user: "tiap tugas, itu pasti direktur, holding terinfo. jadi yang menjabat posisi itu bukan lagi opsi untuk ikut di ingatkan") =====
+   Akun berjabatan Holding / Direktur Utama tak muncul di pilihan Ikut diingatkan, dan nama mereka di t.ikut lama diabaikan (gdIkut). */
+function gdPimpinan(){try{return ((ST.master||{}).users||[]).filter(function(u){return u&&u.username&&(u.jabatans||[]).some(function(j){return j==='Holding'||j==='Direktur Utama';});}).map(function(u){return String(u.username).trim().toLowerCase();});}catch(e){return [];}}
+function gdOrangIkut(){var P=gdPimpinan();return gdOrang().filter(function(u){return P.indexOf(u)<0;});}
+try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Ikut diingatkan (Holding & Direktur selalu melihat semua tugas)':'Also remind (Holding & Director always see every task)'});}catch(e){}
 </script>
 <script>
 /* ================= APP ROVE — app kecil di HP, terpisah dari HUB (18 Des 2026) =================
