@@ -1,1 +1,1 @@
-proses|Unggah foto barang diterima di Barang order
+proses|Foto penerimaan di Barang order + Sales ikut mengingatkan
