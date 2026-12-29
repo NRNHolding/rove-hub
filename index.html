@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261229-111839';
+const VERSI='20261229-113349';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -34074,9 +34074,9 @@ function gdTmUbah(id){var t=gdCari(id);if(!t||!gdHolding())return;askForm({judul
 function gdTmHapus(id){var t=gdCari(id);if(!t||!gdHolding())return;if(!confirm('Hapus tugas "'+t.judul+'"?'))return;t.deleted=true;gdSimpan(t);}
 function gdTmBoleh(t){return gdHolding()||t.pic===gdAku()||gdIkut(t).indexOf(gdAku())>=0;}
 function gdTmCatat(id){var t=gdCari(id);if(!t||!gdTmBoleh(t))return;askForm({judul:'Catat kemajuan',sub:t.judul,tanpaDraf:true,fields:gdTmCatatForm(t),
-  ok:function(v){var x=String(v.x||'').trim();if(!x){alert('Tulis kemajuannya.');return;}var e=gdTmCatatIsi(t,v,x);if(!Array.isArray(t.log))t.log=[];t.log.push(e);t.jalan=1;gdSimpan(t);}});}
+  ok:function(v){var x=String(v.x||'').trim();if(!x){alert('Tulis kemajuannya.');return;}var e=gdTmCatatIsi(t,v,x);if(!Array.isArray(t.log))t.log=[];t.log.push(e);t.jalan=1;gdSimpan(t);gdTmKabarCatat(t,e);}});}
 function gdTmSelesai(id){var t=gdCari(id);if(!t||!gdTmBoleh(t))return;if(t.usulan&&!t.usulan.putus&&!confirm('Usulan keputusannya belum diputuskan Direktur. Tetap tandai selesai?'))return;
-  t.done=true;t.selesai={tgl:hariIni(),by:gdAku()};delete t.fu;gdSimpan(t);}
+  t.done=true;t.selesai={tgl:hariIni(),by:gdAku()};delete t.fu;gdSimpan(t);gdTmKabar(t,'✓ '+timBesar(ST.userName||ST.user||'')+' menyelesaikan: '+t.judul,((t.log||[]).slice(-1)[0]||{}).x||'');}
 function gdTmBuka(id){var t=gdCari(id);if(!t||!gdHolding())return;delete t.done;delete t.selesai;gdSimpan(t);}
 /* usulan keputusan (vendor yang sulit dihubungi, dsb.): PIC menulis, yang ditunjuk mengingatkan, Direktur memutuskan */
 function gdUsulTulis(id){var t=gdCari(id);if(!t||!t.usulan||!gdTmBoleh(t))return;var u=t.usulan;
@@ -34803,6 +34803,12 @@ try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});
 function gdPimpinan(){try{return ((ST.master||{}).users||[]).filter(function(u){return u&&u.username&&(u.jabatans||[]).some(function(j){return j==='Holding'||j==='Direktur Utama';});}).map(function(u){return String(u.username).trim().toLowerCase();});}catch(e){return [];}}
 function gdOrangIkut(){var P=gdPimpinan();return gdOrang().filter(function(u){return P.indexOf(u)<0;});}
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Ikut diingatkan (Holding & Direktur selalu melihat semua tugas)':'Also remind (Holding & Director always see every task)'});}catch(e){}
+
+/* ===== patch337 (user: "disini mas andhika kan input, harusnya muncul notif di timo") =====
+   Catatan kemajuan & Selesai di Agenda langsung dikabarkan ke Holding & Direktur lewat push.kabar (Code.gs 5.4; penerima ditentukan server). */
+function gdTmKabar(t,j,i){try{if(!t||parseFloat(ST._rilis||'0')<5.4||!ST.cfg||!ST.cfg.url)return;backendTanya('push.kabar',{o:t.id,j:String(j||'').slice(0,80),i:String(i||'').slice(0,240)}).catch(function(){});}catch(e){}}
+function gdTmKabarCatat(t,e){var i=e.x+(e.nx?(' → '+e.nx):'')+(e.fu?(' · follow-up '+tglID(e.fu)):'')+(e.tgt?(' · target '+(e.tgtLama?tglID(e.tgtLama):'—')+' → '+tglID(e.tgt)):'');
+  gdTmKabar(t,'📝 '+timBesar(ST.userName||ST.user||'')+': '+t.judul,i);}
 </script>
 </body>
 </html>
