@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261229-122429';
+const VERSI='20261229-134414';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -34850,6 +34850,36 @@ function lhHariIniKumpul(){var J=ST._lhJ||[],d=lhDrafO(),H=d.h||{},h=[];
 function lhTimHari(r){var H=(r&&r.h)||[];return (H.length?('<div class="lh-k" data-f="lhTimHari" style="background:transparent"><b>Hari ini</b><ul class="lh-l">'+H.map(function(x){return '<li><b>'+esc(x.n)+'</b> — '+esc(x.x)+'</li>';}).join('')+'</ul></div>'):'')+
   (r&&r.l?('<div class="lh-k" data-f="lhTimLain" style="background:transparent"><b>Pekerjaan lain</b><span>'+esc(r.l)+'</span></div>'):'');}
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Pekerjaan berjalan':'Ongoing work','Pekerjaan lain di luar itu':'Other work outside that','Pekerjaan lain':'Other work','Hari ini':'Today','hari ini sampai mana':'how far today','Belum ada laporan. Tim diingatkan tiap hari kerja mulai jam 16.00.':'No reports yet. The team is reminded every working day from 16:00.'});}catch(e){}
+/* ================= ANGKA DI MENU ATAS (patch340, 29 Des 2026) =================
+   User: "ketika ada notif, harusnya muncul angka disini untuk di kerjakan, jika 1 notif ya 1, 2 notif ya 2 begitu seterusnya".
+   Angka di tiap menu = yang menunggu dikerjakan orang yang login, aturannya sama dengan notifikasinya:
+   Kerjaan (order / prospek yang giliranmu), Keputusan (yang menunggu persetujuan Direktur, Holding ikut melihat),
+   Tugas meeting (follow-up jatuh tempo / target <= 2 hari / usulan belum ditulis, untuk PIC & yang ikut diingatkan),
+   Stok & pinjam (barang pinjamanmu harus kembali; Holding: opname menunggu persetujuan), Agency, Rove AU, Laporan harian.
+   Menu tanpa pekerjaan tak diberi angka. */
+function nbAman(f){try{return Math.max(0,+f()||0);}catch(e){return 0;}}
+function nbKep(){var S=ST._mjSiapa,n=0;ST._mjSiapa='dr';try{n=nbAman(function(){return drData().n;});}finally{ST._mjSiapa=S;}return n+nbAman(function(){return gdPutusan().length;});}
+function nbTm(){var a=gdAku(),k=hariIni();return gdTm().filter(function(t){if(!t||t.done||!t.pic)return false;var aku=t.pic===a;if(!aku&&gdIkut(t).indexOf(a)<0)return false;
+  var fd=(t.fu&&t.fu.tgl)?gdHari(t.fu.tgl,k):null;if(fd!=null&&fd<=0)return true;if(t.target&&gdHari(t.target,k)<=2)return true;return !!(aku&&t.usulan&&!t.usulan.kirim);}).length;}
+function nbStok(){var a=gdAku(),k=hariIni(),n=gdPinjamAktif().filter(function(p){return p.u===a&&gdHari(p.batas,k)<=1;}).length;
+  if(gdHolding())n+=gdBaris('opn').filter(function(o){return o.status==='ajukan';}).length;return n;}
+function nbAg(){var a=gdAku(),k=hariIni();return agKerja().filter(function(o){return o&&(o.pic===a||gdIkut(o).indexOf(a)>=0)&&agPush(o,k).length>0;}).length;}
+function nbAu(){if(gdHolding())return 0;var S={};auTugasSaya().forEach(function(x){if(x&&x.o)S[x.o.id]=1;});return Object.keys(S).length;}
+function nbAngka(){var md=pfMode(),A={};if(!ST.user)return A;
+  if(md==='hd')A.putus=nbKep();
+  else if(md==='dr')A.kerja=nbKep();
+  else if(md)A.kerja=nbAman(function(){return pfSemua().filter(function(x){return x.kel==='kerja';}).length;});
+  else A.kerja=nbAman(function(){return mjSemua().filter(function(x){return x.kel==='kerja';}).length;});
+  A.tm=nbAman(nbTm);A.stok=nbAman(nbStok);A.agensi=nbAman(nbAg);A.au=nbAman(nbAu);A.lapor=nbAman(function(){return lhAjak()?1:0;});return A;}
+function nbTempel(h){if(typeof h!=='string'||h.indexOf('data-f="mjNav_')<0)return h;var A={};try{A=nbAngka();}catch(e){return h;}
+  return h.replace(/(<button type="button" data-f="mjNav_(\w+)"[^>]*>)([^<]*)(<\/button>)/g,function(m,a,k,isi,z){var n=A[k]||0;
+    return n>0?(a+isi+'<i class="mj-nb" data-f="nb_'+k+'" title="'+n+' menunggu dikerjakan">'+(n>99?'99+':n)+'</i>'+z):m;});}
+(function(){
+  try{var c=document.createElement('style');c.textContent='.mj-nb{display:inline-block;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:10px;background:#d92d20;color:#fff;font:700 12px/20px system-ui,sans-serif;text-align:center;font-style:normal;vertical-align:2px;box-sizing:border-box}';document.head.appendChild(c);}catch(e){}
+  if(typeof pfNav==='function'){var pN=pfNav;pfNav=function(){return nbTempel(pN.apply(this,arguments));};}
+  if(typeof mjNav==='function'){var mN=mjNav;mjNav=function(){return nbTempel(mN.apply(this,arguments));};}
+})();
+try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'menunggu dikerjakan':'waiting to be done'});}catch(e){}
 </script>
 <script>
 /* ================= APP ROVE — app kecil di HP, terpisah dari HUB (18 Des 2026) =================
