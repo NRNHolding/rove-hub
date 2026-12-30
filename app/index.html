@@ -921,7 +921,7 @@ body.seret .dz.dzOver{outline-style:solid;background:var(--warn-bg);position:rel
 .dzTip{font-size:9.5px;color:var(--muted)}
 /* kotak unggah bergaya "Tarik foto ke sini, atau klik untuk memilih" (kecil) */
 .ven-ringkas{table-layout:fixed;width:100%;min-width:980px!important}.ven-ringkas td{vertical-align:middle}.ven-ringkas .pin{width:100%;min-width:0}
-.ven-ringkas .vr-sub{font-size:10px;color:var(--muted);margin-top:3px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ven-ringkas .vr-sub{font-size:10px;color:var(--muted);margin-top:3px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
 .ven-ringkas .vr-sub a{color:var(--brand);font-weight:700;text-decoration:none;cursor:pointer}
 .ven-ringkas .vr-aksi{white-space:nowrap;text-align:right}.ven-ringkas .vr-aksi .btn{padding:3px 9px;font-size:10.5px}
 .ven-tbl>table{min-width:1900px}.ven-tbl>table th:nth-child(2){width:190px}.ven-tbl>table th:nth-child(3){width:64px}.ven-tbl>table th:nth-child(4){width:96px}.ven-tbl>table th:nth-child(5){width:70px}
@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261230-234307';
+const VERSI='20261231-013730';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -10593,7 +10593,7 @@ function aksesOrangBlok(hp){var U=(ST.master&&ST.master.users)||[],P=aksesOrangP
           (n&&!hold?'<button class="btn ghost sm" style="margin-top:8px" onclick="aksesOrangReset('+i+')">↺ Kembalikan ke jabatan</button>':'')):'')+'</div>';}).join('');}
   var nM=K.filter(function(c){return c[2]==='menu';}).length,nS=K.length-nM;
   var th='<th style="text-align:center;font-size:8.5px;white-space:normal;line-height:1.2;padding:6px 2px;word-break:normal;hyphens:auto">';
-  return judul+'<div class="xscroll"><table class="rtable" data-f="aksesOrang" style="table-layout:fixed;min-width:'+(170+K.length*70+40)+'px"><thead>'+
+  return judul+'<div class="xscroll"><table class="rtable" data-f="aksesOrang" style="table-layout:fixed;min-width:'+(170+K.length*(document.body&&document.body.classList.contains('hpU')?112:70)+40)+'px"><thead>'+
     '<tr><th rowspan="2" style="width:170px;position:sticky;left:0;z-index:2;background:var(--panel)">Nama</th><th colspan="'+nM+'" style="text-align:center;font-size:9.5px">MENU</th><th colspan="'+nS+'" style="text-align:center;font-size:9.5px;border-left:2px solid var(--line)">BAGIAN MASTER DATA</th><th rowspan="2" style="width:40px"></th></tr>'+
     '<tr>'+K.map(function(c,j){return th.replace('<th style="','<th style="'+(j===nM?'border-left:2px solid var(--line);':''))+esc(c[1])+'</th>';}).join('')+'</tr></thead><tbody>'+
     idx.map(function(i){var u=U[i],k=aksesKunci(u),o=P[k]||{},hold=jabatanList(u).indexOf('Holding')>=0,n=Object.keys(o).length;
@@ -13307,7 +13307,7 @@ function renderMaster(){
      dipakai oleh mEdit/mDel, bukan urutan setelah disaring. */
   /* table-layout:fixed — tanpa ini lebar kolom mengikuti isi terpanjang,
      jadi tabel melar dan halaman minta digeser kanan-kiri. */
-  const tbl=(sec,cols,rows,idx)=>`<table class="rtable" style="table-layout:fixed"><thead><tr><th style="width:24px"></th>${cols.map(c=>`<th${c[2]==='img'?' style="width:80px;font-size:9px"':(c[2]==='terminpilih'?' style="width:150px"':'')}>${c[1]}</th>`).join('')}<th style="width:120px;font-size:9px">Diubah</th><th style="width:60px"></th></tr></thead>
+  const tbl=(sec,cols,rows,idx)=>`<table class="rtable" style="table-layout:fixed"><thead><tr><th style="width:24px"></th>${cols.map(c=>`<th${c[2]==='img'?' style="width:80px;font-size:9px"':(c[2]==='terminpilih'?' style="width:150px"':(Array.isArray(c[2])?' style="width:132px"':(c[2]==='venaktif'?' style="width:92px;text-align:center"':'')))}>${c[1]}</th>`).join('')}<th style="width:120px;font-size:9px">Diubah</th><th style="width:60px"></th></tr></thead>
     <tbody>${rows.map((r,n)=>{const i=idx?idx[n]:n;return `<tr ondragover="mSeretLewat(event)" ondrop="mSeretJatuh('${sec}',${i},event)"${r&&r._del?' style="opacity:.55;background:var(--warn-bg)"':''}><td draggable="true" ondragstart="mSeretMulai('${sec}',${i},event)" style="cursor:grab;color:var(--muted);text-align:center;font-size:12px;user-select:none" title="seret untuk mengubah urutan">⣿</td>${cols.map(c=>{if(c[2]==='aksw')return aksWarnaCell(i,r);if(c[2]==='img')return mImgCell(sec,i,r);if(c[2]==='tekpilih')return tekListCell(i,r);if(c[2]==='venpilih')return venListCell(i,r);if(c[2]==='terminpilih')return vterminCell(i,r);if(c[2]==='venaktif')return '<td style="text-align:center"><input type="checkbox" '+(vendorAktif(r)?'checked':'')+' title="hilangkan centang bila vendor ini sudah tak dipakai" onchange="mEdit(\''+sec+'\','+i+',\'aktif\',this.checked)" style="accent-color:var(--brand)"></td>';if(c[2]==='venpakai')return venPakaiCell(r);if(Array.isArray(c[2]))return '<td><select class="pin" onchange="mEdit(\''+sec+'\','+i+',\''+c[0]+'\',this.value)">'+c[2].map(function(op){var v=Array.isArray(op)?op[0]:op,l=Array.isArray(op)?op[1]:op;return '<option value="'+esc(v)+'" '+(r[c[0]]===v?'selected':'')+'>'+esc(l)+'</option>';}).join('')+'</select></td>';var mny=c[2]==='money',num=c[2]==='number';
        /* 'datalist:nama' = ketik bebas, tapi nilai yang sudah dipakai muncul sebagai saran */
        var dl=(typeof c[2]==='string'&&c[2].slice(0,9)==='datalist:')?c[2].slice(9):'';
@@ -13315,7 +13315,7 @@ function renderMaster(){
   const SEC={   /* patch278: dihitung hanya saat tabnya dibuka */
    users:()=>isHP()?usersHP():`<div class="rcard" style="max-width:1060px"><h3>Users / Akun (${M.users.length})</h3>
      <div style="font-size:10.5px;color:var(--muted);margin-bottom:9px">Akun login. Akses dasar mengikuti <b>jabatan</b>; orang yang perlu beda diatur di <b>Hak akses → Pengecualian per nama</b>. <b>Satu orang boleh lebih dari satu jabatan</b> — akses, tugas, dan checklist jadi gabungan semuanya. (Prototype: password tersimpan lokal — ganti mekanisme aman saat backend.)</div>
-     <div class="xscroll"><table class="rtable" style="table-layout:fixed"><thead><tr><th style="width:118px">Username</th><th style="width:126px">Password</th><th>Jabatan (boleh lebih dari satu)</th><th style="width:150px">Nama lengkap</th><th style="width:170px">Tanda tangan</th><th style="width:54px;text-align:center" title="urutan kotak &quot;Disetujui oleh&quot; di dokumen PO (1–4); kosong = tak ikut">TTD PO</th><th style="width:46px;text-align:center">Aktif</th><th style="width:38px"></th></tr></thead>
+     <div class="xscroll"><table class="rtable" style="table-layout:fixed"><thead><tr><th style="width:118px">Username</th><th style="width:126px">Password</th><th>Jabatan (boleh lebih dari satu)</th><th style="width:150px">Nama lengkap</th><th style="width:170px">Tanda tangan</th><th style="width:54px;text-align:center" title="urutan kotak &quot;Disetujui oleh&quot; di dokumen PO (1–4); kosong = tak ikut">TTD PO</th><th style="width:64px;text-align:center">Aktif</th><th style="width:38px"></th></tr></thead>
      <tbody>${M.users.map((u,i)=>`<tr><td><input class="pin" value="${esc(u.username)}" onchange="mEdit('users',${i},'username',this.value)" placeholder="username"></td>
        <td><input class="pin" type="password" value="" onchange="setUserPw(${i},this.value)" placeholder="${u.pwHash?'•••• (isi utk ganti)':'set password'}"></td>
        <td>${jabatanSel(i,u)}</td>
@@ -13391,7 +13391,7 @@ function renderMaster(){
      return `<div class="rcard"><h3>Customers (${all.length})</h3>
      <div style="font-size:10.5px;color:var(--muted);margin-bottom:9px"><b>Terisi otomatis</b> tiap Sales membuat inquiry baru. <b>Alamat kirim</b> = tujuan paket; <b>Alamat client/kantor</b> = alamat penagihan/kantor. <b>Lokasi</b> memisahkan client HQ (Indonesia) dan AU (Australia).<br>Jenis <b>Wedding</b> punya kolom <b>Bride</b> &amp; <b>Groom</b> terpisah — kolom <b>Nama/akun</b> terisi otomatis “Bride &amp; Groom”.</div>
      <div style="margin-bottom:11px">${CT.map(tab).join('')}</div>
-     ${idx.length?(isHP()?hpCust:`<div class="xscroll"><table class="rtable" style="table-layout:fixed"><thead><tr>${colsAtas.map(function(c){return '<th style="font-size:9px;white-space:normal;line-height:1.2;padding:6px 4px;overflow-wrap:anywhere">'+c[1]+'</th>';}).join('')}<th style="width:86px;font-size:9px;padding:6px 4px">Diubah</th><th style="width:38px"></th></tr></thead><tbody>${baris}</tbody></table></div>`)
+     ${idx.length?(isHP()?hpCust:`<div class="xscroll"><table class="rtable" style="table-layout:fixed"><thead><tr>${colsAtas.map(function(c){return '<th style="'+(Array.isArray(c[2])?'width:132px;':'')+'font-size:9px;white-space:normal;line-height:1.2;padding:6px 4px;overflow-wrap:anywhere">'+c[1]+'</th>';}).join('')}<th style="width:86px;font-size:9px;padding:6px 4px">Diubah</th><th style="width:38px"></th></tr></thead><tbody>${baris}</tbody></table></div>`)
        :'<div style="color:var(--muted);font-size:11px;padding:6px 0">Belum ada customer pada jenis ini.</div>'}
      <button class="btn ghost sm" style="margin-top:9px" onclick="mAdd('customers')">＋ Tambah customer${(f!=='ALL')?(' '+f):''}</button>
      ${(f==='ALL')?'<span style="font-size:9.5px;color:var(--muted);margin-left:8px">ALL menampilkan semua jenis — customer baru dari sini masuk <b>Corporate</b>. Buka tab jenisnya dulu kalau mau langsung tepat.</span>':''}
@@ -35870,7 +35870,7 @@ function hpLantaiHuruf(){try{if(typeof document==='undefined'||!document.styleSh
   /* hanya MENAIKKAN: tiap aturan yang terlalu kecil diberi pasangan berselektor sama TEPAT SESUDAHNYA di lembar yang sama (= mengganti angkanya
      di tempat, khusus layar ≤ 820px). Aturan yang letaknya sesudah tetap menang, jadi tak ada yang mengecil. Dokumen PDF dilewati; cetak tak tersentuh. */
   var dok=function(x){return /doc|\.dtable|\.dinfo|\.dsec|@page|svg|::|:root|^html/.test(x);};
-  var tombol=function(x){var k=x.split(/[\s>+~]+/).pop()||'';return /^(button|select)|\.btn\b|\.mj-a\b|\.mj-t1\b|\.mj-t2\b|\.xrow\b|\.hd-lp\b|\.u\b|\.mj-f\b|\.au-i\b|\.ap-i\b|button\b/.test(k);};
+  var tombol=function(x){var k=x.split(/[\s>+~]+/).pop()||'';return /^(button|select)|\.btn\b|\.mj-a\b|\.mj-t1\b|\.mj-t2\b|\.xrow\b|\.hd-lp\b|\.u\b|\.mj-f\b|\.au-i\b|\.ap-i\b|\.pin\b|button\b/.test(k);};
   var proses=function(P,dalamMedia){var R=P.cssRules;for(var i=0;i<R.length;i++){var r=R[i];
       if(r.type===4){var m=(r.media&&r.media.mediaText)||'',mn=/min-width:\s*(\d+)/.exec(m);if(r.__hpBaru||/print/.test(m)||(mn&&+mn[1]>=821))continue;proses(r,true);continue;}   /* min-width < 821 ikut berlaku di HP/tablet */
       if(r.type!==1||r.__hpL||r.__hpBaru)continue;r.__hpL=1;var st=r.style,imp=function(q){return st.getPropertyPriority(q)==='important'?'!important':'';};
@@ -35878,6 +35878,7 @@ function hpLantaiHuruf(){try{if(typeof document==='undefined'||!document.styleSh
       var T=[],fs=st.fontSize,isi=sel.filter(function(x){var k=x.split(/[\s>+~]+/).pop()||'';return /^(input|select|textarea)|\.pin\b|\.gd-cat\b/.test(k)&&!/checkbox|radio/.test(k);}),fv=fs&&/px$/.test(fs)?parseFloat(fs):0;
       if(fv&&fv<14)T.push(sel.join(',')+'{font-size:14px'+imp('font-size')+'}');if(fv&&fv<16&&isi.length)T.push(isi.join(',')+'{font-size:16px'+imp('font-size')+'}');
       var tb=sel.filter(tombol),mh=st.minHeight,h=st.height,mhK=mh&&/px$/.test(mh)&&parseFloat(mh)<44,hK=h&&/px$/.test(h)&&parseFloat(h)>0&&parseFloat(h)<44;
+      if(st.textOverflow==='ellipsis'||(st.whiteSpace==='nowrap'&&(st.overflow==='hidden'||st.overflowX==='hidden')))T.push(sel.join(',')+'{white-space:normal'+imp('white-space')+';overflow-wrap:anywhere;text-overflow:clip'+imp('text-overflow')+'}');
       if(tb.length&&(mhK||hK))T.push(tb.join(',')+'{min-height:44px'+imp('min-height')+(hK?(';height:auto'+imp('height')):'')+'}');
       T.forEach(function(t){try{P.insertRule('@media screen and (max-width:820px){'+t+'}',i+1);var b=P.cssRules[i+1];b.__hpBaru=1;_hpL.push([P,b]);i++;}catch(e){}});}};
   [].forEach.call(document.styleSheets,function(sh){if(sh.ownerNode&&sh.ownerNode.id==='hpLantai')return;try{proses(sh,false);}catch(e){}});
@@ -35904,6 +35905,21 @@ function hpUKelas(){try{var on=window.innerWidth<821;if(document.body&&document.
    Cek di panel browser (data asli, 375px): baris menu laci ☰ (.nav / .sbC) hanya 39px tinggi dan lampu status 14px — menu laci belum ikut
    diukur audit. Sekarang ≥ 44px, sama dengan tombol lain di HP; kotak centang di sel tabel (mis. antrean PO gabungan) 44×44. */
 (function(){try{var c=document.createElement('style');c.id='p362Css';c.textContent='@media screen and (max-width:820px){body.hpC aside.side .nav,body.hpC aside.side .sbC{min-height:44px}body.hpU .lampu{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px}body.hpU :is(td,th)>input:is([type=checkbox],[type=radio]):not(#docov *){width:44px;height:44px;margin:0}}';document.head.appendChild(c);}catch(e){}})();
+
+/* ================= HP: MASTER DATA, ORDER 23 TAHAP, DATA EKSTREM (patch364, 31 Des 2026) =================
+   User: "lanjut cek". Audit tambahan (Master data semua tab, halaman order & langkah PIC tiap tahap, data sangat panjang / besar / kosong):
+   pilihan .pin di tabel 32–35px, kotak centang di luar label 13–22px, link ber-onclick 19px, tombol di kotak warna saling menindih,
+   tombol termin vendor & baris teknik berdempetan, nama berkas lampiran terpotong titik-titik. Perbaikan (≤ 820px, PDF tak tersentuh):
+   .pin ikut tinggi 44 (hpLantaiHuruf), aturan yang memotong teks dipasangkan "boleh turun baris", dan aturan di bawah. */
+(function(){try{var c=document.createElement('style');c.id='p364Css';c.textContent='@media screen and (max-width:820px){'+
+  'body.hpU input:is([type=checkbox],[type=radio]):not(label input):not(#docov *){width:44px!important;height:44px!important;margin:0}'+
+  'body.hpU #main a[onclick]:not(.mj-t1):not(.mj-t2):not(.mj-a):not(.btn):not(#docov *){display:inline-flex;align-items:center;min-height:44px;min-width:44px}'+
+  'body.hpU .wk-a{flex-wrap:wrap;gap:8px}body.hpU .wk-tile{margin-right:12px}'+
+  'body.hpU .vr-sub{margin-top:8px}body.hpU .ven-ringkas col:nth-child(2){width:88px!important}'+
+  'body.hpU .mj-b.nf{grid-template-columns:minmax(0,1fr)!important}body.hpU .mj-b.nf>.mj-rp2{justify-self:start;white-space:normal;overflow-wrap:anywhere}'+
+  'body.hpU [data-f^="vterm_"] span,body.hpU .mk-tr>span{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}'+
+  'body.hpU #main [style*="text-overflow:ellipsis"]:not(#docov *),body.hpU #main [style*="text-overflow: ellipsis"]:not(#docov *){white-space:normal!important;overflow-wrap:anywhere;text-overflow:clip!important}'+
+  '}';document.head.appendChild(c);}catch(e){}})();
 
 </script>
 <script>
