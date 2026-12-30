@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261230-144409';
+const VERSI='20261230-154306';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -25966,7 +25966,7 @@ function kirimPanel(o){
       '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><b style="font-size:11.5px">Pengiriman '+(i+1)+'</b><span style="font-size:10px;color:var(--muted)">'+kirimQtyFisik(o,s)+' pcs</span>'+
         '<span style="margin-left:auto;font-size:10px;font-weight:800;color:'+(s.tglTerima?'var(--ok)':(s.resi?'var(--brand)':'var(--warn)'))+'">'+st+'</span>'+
         '<button class="xrow" title="hapus pengiriman ini" onclick="kirimHapus('+jsArg(o.id)+','+jsArg(s.id)+')">✕</button></div>'+
-      '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px">'+lbl('Tanggal kirim',tglI('tgl'))+lbl('Ekspedisi',inp('eksp',o.shipEksp||'JNE','110px').replace('<input ','<input list="dlEkspKirim" '))+lbl('Layanan',inp('layanan','reguler / kargo','120px').replace('<input ','<input list="dlLayKirim" '))+lbl('Nomor resi',inp('resi','mis. JNE0123456789','180px'))+'</div>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px">'+lbl('Tanggal kirim',tglI('tgl'))+lbl('Ekspedisi',ekspKirimSelect(o,s))+lbl('Layanan',inp('layanan','reguler / kargo','120px').replace('<input ','<input list="dlLayKirim" '))+lbl('Nomor resi',inp('resi','mis. JNE0123456789','180px'))+'</div>'+
       '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px">'+
         lbl('Tujuan','<select class="pin" style="width:190px" data-f="tujuan_'+i+'" onchange="kirimSetB('+jsArg(o.id)+','+jsArg(s.id)+',\'tujuan\',this.value)">'+KIRIM_TUJUAN.map(function(t){return '<option '+((s.tujuan||'Client')===t?'selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select>')+
         lbl('Penerima',inp('nama',penerimaNama(o),'160px'))+lbl('HP penerima',inp('hp',penerimaHp(o),'130px'))+lbl('Alamat tujuan',inp('alamat',o.addr||'alamat kirim order','280px'))+'</div>'+
@@ -35536,7 +35536,7 @@ function kabarOrderAntre(o,txt){if(!o||o._contoh||o.deleted||o.unit||!KABAR_PENT
   tmSubBuat.toString=function(){return S0.toString();};})();
 /* ---- 1) Kabar tim (Holding) ---- */
 function kabarKey(){return 'rovehub_kabar_baca_'+gdAku();}
-function kabarBaca(){var v=+(LS.getItem(kabarKey())||0)||0;if(!v){v=Date.now()-86400000;try{LS.setItem(kabarKey(),String(v));}catch(e){}}return v;}
+function kabarBaca(){var v=+(LS.getItem(kabarKey())||0)||0;if(!v){v=Date.now();try{LS.setItem(kabarKey(),String(v));}catch(e){}}return v;}
 function kabarTandai(){try{LS.setItem(kabarKey(),String(Date.now()));}catch(e){}render();}
 function kabarDaftar(){var kini=Date.now(),batas=kini-KABAR_HARI*86400000,H=kabarHoldingU(),aku=gdAku(),out=[],lain=function(u){u=String(u||'').trim().toLowerCase();return !!u&&u!==aku&&H.indexOf(u)<0;};
   try{gdSemua().forEach(function(t){if(!t||t.unit!=='GD'||t.tipe!=='tm'||t.deleted)return;
@@ -35547,13 +35547,13 @@ function kabarDaftar(){var kini=Date.now(),batas=kini-KABAR_HARI*86400000,H=kaba
       var w=+h.ms||kabarWaktuStr(h.t);if(!w||w<batas)return;var nm=h.u?gdNama(h.u):'';if(!nm){try{nm=mjOrang(h.who);}catch(e){nm=h.who||'';}}
       out.push({w:w,k:'o',id:o.id,ikon:'📦',siapa:nm||'Tim',judul:o.customer||'Order',teks:h.txt});});});}catch(e){}
   return out.sort(function(a,b){return b.w-a.w;}).slice(0,80);}
-function kabarBaruN(){var b=kabarBaca();return kabarDaftar().filter(function(x){return x.w>b;}).length;}
+function kabarBaruN(){var b=kabarBaca();return kabarDaftar().filter(function(x){return notifBelum(x,b);}).length;}
 function kabarBuka(k,id){if(k==='o'){if(gdHolding()||!punyaMeja())openOrder(id);else bukaTugas(id);return;}if(k==='l'){bukaProspek(id);return;}
   try{tmBukaSemua()[id]=1;}catch(e){}ST._gdTmD=id;mjKe('tm');}
-function kabarBlok(){var L=kabarDaftar(),b=kabarBaca(),n=L.filter(function(x){return x.w>b;}).length,semua=!!ST._kbSemua,T=semua?L:L.slice(0,8);
+function kabarBlok(){var L=kabarDaftar(),b=kabarBaca(),n=L.filter(function(x){return notifBelum(x,b);}).length,semua=!!ST._kbSemua,T=semua?L:L.slice(0,8);
   return '<div class="mj-kt" data-f="kabarTim"><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><h3 style="margin:0">Kabar tim'+(n?(' <i class="mj-nb">'+n+'</i>'):'')+'</h3>'+(n?auBtn('Tandai sudah dibaca','kabarTandai()','mj-t2','kabarTandai'):'')+'</div>'+
     '<p class="mj-m">Semua kabar dari tim '+KABAR_HARI+' hari terakhir: tugas meeting dan order. Garis merah = belum kamu baca.</p>'+
-    (T.length?T.map(function(x){return '<div class="au-b'+(x.w>b?' kb-baru':'')+'" data-f="kabarBaris"><div><b>'+esc(x.ikon+' '+x.siapa+' · '+x.judul)+'</b><small>'+esc(String(x.teks||'').slice(0,220))+'</small><small class="kb-w">'+esc(kabarJam(x.w))+'</small></div>'+auBtn('Buka','kabarBuka('+jsArg(x.k)+','+jsArg(x.id)+')','mj-t2','kabarBuka')+'</div>';}).join(''):'<p class="mj-m">Belum ada kabar dari tim.</p>')+
+    (T.length?T.map(function(x){return '<div class="au-b'+(notifBelum(x,b)?' kb-baru':'')+'" data-f="kabarBaris"><div><b>'+esc(x.ikon+' '+x.siapa+' · '+x.judul)+'</b><small>'+esc(String(x.teks||'').slice(0,220))+'</small><small class="kb-w">'+esc(kabarJam(x.w))+'</small></div>'+auBtn('Buka','kabarBuka('+jsArg(x.k)+','+jsArg(x.id)+')','mj-t2','kabarBuka')+'</div>';}).join(''):'<p class="mj-m">Belum ada kabar dari tim.</p>')+
     (L.length>8?auBtn(semua?'Tampilkan lebih sedikit':('Tampilkan semua ('+L.length+')'),'ST._kbSemua='+(semua?0:1)+';render()','mj-t2','kabarSemua'):'')+'</div>';}
 (function(){if(typeof hdRingkas!=='function')return;var H0=hdRingkas;hdRingkas=function(){var h=H0.apply(this,arguments);try{var i=h.indexOf('</p>',h.indexOf('<h1>'));if(i>0){i+=4;return h.slice(0,i)+kabarBlok()+h.slice(i);}}catch(e){}return h;};})();
 /* ---- 2) pengingat: dicatat, dijawab, diulang server ---- */
@@ -35626,19 +35626,19 @@ function notifUntukSaya(){var a=gdAku(),out=[],batas=Date.now()-KABAR_HARI*86400
 function notifDaftar(){var a=gdAku(),L=[];if(!a)return L;var pimp=false;try{pimp=gdPimpinan().indexOf(a)>=0;}catch(e){}
   if(pimp){try{L=kabarDaftar();}catch(e){}}L=L.concat(notifUntukSaya());var lihat={};
   return L.filter(function(x){var k=x.k+'|'+x.id+'|'+x.w+'|'+x.ikon;if(lihat[k])return false;lihat[k]=1;return true;}).sort(function(p,q){return q.w-p.w;}).slice(0,80);}
-function notifBaruN(){var b=kabarBaca(),n=notifDaftar().filter(function(x){return x.w>b;}).length;try{n+=ingatSaya().length;}catch(e){}return n;}
+function notifBaruN(){var b=kabarBaca(),n=notifDaftar().filter(function(x){return notifBelum(x,b);}).length;try{n+=ingatSaya().length;}catch(e){}return n;}
 function notifTunggu(){var A={};try{A=_nbAsli?(_nbAsli()||{}):{};}catch(e){}var R=[];
   if(A.putus)R.push(['putus',A.putus+' keputusan menunggumu','Putuskan']);if(A.kerja)R.push(['kerja',A.kerja+(pfMode()==='dr'?' keputusan menunggumu':' pekerjaan order menunggumu'),'Buka Kerjaan']);
   if(A.tm)R.push(['tm',A.tm+' tugas meeting perlu dikerjakan','Buka tugas']);return R;}
-function notifBuka(){ST._nfBuka=1;render();}
-function notifTutup(){ST._nfBuka=0;try{LS.setItem(kabarKey(),String(Date.now()));}catch(e){}render();}
-function notifKe(fn){ST._nfBuka=0;try{LS.setItem(kabarKey(),String(Date.now()));}catch(e){}fn();}
-function notifHtml(){var L=notifDaftar(),b=kabarBaca(),I='',T=notifTunggu(),pimp=false;try{pimp=gdPimpinan().indexOf(gdAku())>=0;}catch(e){}try{I=ingatKartu();}catch(e){}
+function notifBuka(){ST._nfLama=kabarBaca();ST._nfBuka=1;try{LS.setItem(kabarKey(),String(Date.now()));}catch(e){}notifTutupSistem(function(n){return /^rovehub-(kabar|sebut)/.test(String(n.tag||''));});render();}
+function notifTutup(){ST._nfBuka=0;ST._nfLama=null;render();}
+function notifKe(fn){ST._nfBuka=0;ST._nfLama=null;fn();}
+function notifHtml(){var L=notifDaftar(),b=ST._nfBuka&&ST._nfLama?ST._nfLama:kabarBaca(),I='',T=notifTunggu(),pimp=false;try{pimp=gdPimpinan().indexOf(gdAku())>=0;}catch(e){}try{I=ingatKartu();}catch(e){}
   return '<div class="nf-h"><b>🔔 Notifikasi</b><button type="button" data-f="notifTutup" onclick="notifTutup()">Tutup</button></div><div class="nf-i">'+
     (I?('<div data-f="notifIngat">'+I+'</div>'):'')+
     (T.length?('<p class="nf-s">Menunggumu</p>'+T.map(function(x){return '<div class="au-b" data-f="notifTunggu"><div><b>'+esc(x[1])+'</b></div>'+auBtn(x[2],'notifKe(function(){mjKe('+jsArg(x[0])+');})','mj-t2')+'</div>';}).join('')):'')+
     '<p class="nf-s">Terbaru'+(pimp?' · termasuk kabar tim':'')+'</p>'+
-    (L.length?L.map(function(x){return '<div class="au-b'+(x.w>b?' kb-baru':'')+'" data-f="notifBaris"><div><b>'+esc(x.ikon+' '+x.siapa+' · '+x.judul)+'</b><small>'+esc(String(x.teks||'').slice(0,220))+'</small><small class="kb-w">'+esc(kabarJam(x.w))+'</small></div>'+auBtn('Buka','notifKe(function(){kabarBuka('+jsArg(x.k)+','+jsArg(x.id)+');})','mj-t2')+'</div>';}).join(''):'<p class="mj-m">Belum ada notifikasi '+KABAR_HARI+' hari terakhir.</p>')+'</div>';}
+    (L.length?L.map(function(x){return '<div class="au-b'+(notifBelum(x,b)?' kb-baru':'')+'" data-f="notifBaris"><div><b>'+esc(x.ikon+' '+x.siapa+' · '+x.judul)+'</b><small>'+esc(String(x.teks||'').slice(0,220))+'</small><small class="kb-w">'+esc(kabarJam(x.w))+'</small></div>'+auBtn('Buka','notifKe(function(){kabarBuka('+jsArg(x.k)+','+jsArg(x.id)+');})','mj-t2')+'</div>';}).join(''):'<p class="mj-m">Belum ada notifikasi '+KABAR_HARI+' hari terakhir.</p>')+'</div>';}
 function notifBtnNav(){var n=0;try{n=notifBaruN();}catch(e){}return '<button type="button" data-f="mjNav_notif"'+(ST._nfBuka?' aria-current="page"':'')+' onclick="notifBuka()">Notifikasi'+(n?('<i class="mj-nb" data-f="nb_notif">'+(n>99?'99+':n)+'</i>'):'')+'</button>';}
 function notifNavTempel(h){try{if(ST.user&&typeof h==='string'&&h.indexOf('data-f="mjNav_notif"')<0){var i=h.indexOf('<span></span>');if(i>=0)h=h.slice(0,i)+notifBtnNav()+h.slice(i);}}catch(e){}return h;}
 if(typeof mjNav==='function'){var _nfM=mjNav;mjNav=function(){return notifNavTempel(_nfM.apply(this,arguments));};}
@@ -35655,6 +35655,184 @@ function notifPanelPasang(){var p=document.getElementById('notifPanel'),d=docume
 (function(){if(typeof window.render!=='function')return;var R1=window.render;window.render=function(){var r=R1.apply(this,arguments);try{notifBawah();}catch(e){}try{notifPanelPasang();}catch(e){}return r;};})();
 (function(){var N1=nbAngka;nbAngka=function(){var A=N1.apply(this,arguments)||{};try{if(ST.user){var n=notifBaruN();if(n)A.notif=n;}}catch(e){}return A;};})();
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Notifikasi':'Notifications','Menunggumu':'Waiting for you','Terbaru':'Latest','Buka Kerjaan':'Open work','Putuskan':'Decide','Buka tugas':'Open tasks','Tutup':'Close'});}catch(e){}
+
+/* ================= PASANG DI HP (patch360, 30 Des 2026) =================
+   User: "buatkan juga notif untuk pasang ke hp, supaya semua bisa install ke hp".
+   - Di HP yang belum memasang (bukan dari ikon Layar Utama): kartu "Pasang ROVE HUB di HP" di atas halaman + baris pertama di 🔔 Notifikasi
+     (ikut angka notifikasi). Langkah sesuai HP: iPhone (Bagikan → Tambah ke Layar Utama), Android (tombol Pasang sekarang dari
+     beforeinstallprompt, atau ⋮ → Instal aplikasi), dibuka dari dalam Telegram / WhatsApp dll. (buka di Safari / Chrome dulu + Salin link).
+     "Nanti saja" menyembunyikan kartu sampai besok; notifikasinya tetap ada sampai terpasang.
+   - Di laptop: kartu dengan QR code alamat app ini (qrSvg — pembuat QR sendiri, mode byte, level M, versi 1–6) untuk dipindai kamera HP.
+     "Sudah terpasang di HP" menyembunyikannya di laptop itu.
+   - Holding: daftar orang yang belum punya HP terdaftar untuk notifikasi (dari push.status) + "Kirim ajakan" (push.sebut ke perangkat mereka). */
+var QR_M={1:[10,1,16],2:[16,1,28],3:[26,1,44],4:[18,2,32],5:[24,2,43],6:[16,4,27]},QR_AL={1:[],2:[6,18],3:[6,22],4:[6,26],5:[6,30],6:[6,34]};
+function qrKali(x,y){var z=0;for(var i=7;i>=0;i--){z=(z<<1)^((z>>>7)*0x11D);z^=((y>>>i)&1)*x;}return z;}
+function qrPembagi(n){var r=[],a=1,i,j;for(i=0;i<n-1;i++)r.push(0);r.push(1);for(i=0;i<n;i++){for(j=0;j<r.length;j++){r[j]=qrKali(r[j],a);if(j+1<r.length)r[j]^=r[j+1];}a=qrKali(a,2);}return r;}
+function qrSisa(d,p){var r=p.map(function(){return 0;});d.forEach(function(b){var f=b^r.shift();r.push(0);p.forEach(function(c,i){r[i]^=qrKali(c,f);});});return r;}
+function qrFormat(mask){var d=mask&7,r=d;for(var i=0;i<10;i++)r=(r<<1)^((r>>>9)*0x537);return ((d<<10)|r)^0x5412;}   /* level M = 00 */
+function qrMatriks(teks){var s=unescape(encodeURIComponent(String(teks))),B=[],i,j,x,y,v;for(i=0;i<s.length;i++)B.push(s.charCodeAt(i)&255);
+  for(v=1;v<=6;v++)if(12+B.length*8<=QR_M[v][1]*QR_M[v][2]*8)break;if(v>6)return null;
+  var T=QR_M[v],cap=T[1]*T[2],bits=[],tulis=function(a,n){for(var k=n-1;k>=0;k--)bits.push((a>>>k)&1);};
+  tulis(4,4);tulis(B.length,8);B.forEach(function(b){tulis(b,8);});tulis(0,Math.min(4,cap*8-bits.length));while(bits.length%8)bits.push(0);
+  var D=[];for(i=0;i<bits.length;i+=8){var a=0;for(j=0;j<8;j++)a=(a<<1)|bits[i+j];D.push(a);}for(i=0;D.length<cap;i++)D.push(i%2?0x11:0xEC);
+  var P=qrPembagi(T[0]),bl=[],ec=[],C=[],b;for(b=0;b<T[1];b++){var d=D.slice(b*T[2],(b+1)*T[2]);bl.push(d);ec.push(qrSisa(d,P));}
+  for(i=0;i<T[2];i++)for(b=0;b<T[1];b++)C.push(bl[b][i]);for(i=0;i<T[0];i++)for(b=0;b<T[1];b++)C.push(ec[b][i]);
+  var n=17+4*v,M=[],F=[];for(y=0;y<n;y++){M.push([]);F.push([]);for(x=0;x<n;x++){M[y].push(false);F[y].push(false);}}
+  var set=function(px,py,dk){M[py][px]=dk;F[py][px]=true;};
+  for(i=0;i<n;i++){set(6,i,i%2===0);set(i,6,i%2===0);}
+  [[3,3],[n-4,3],[3,n-4]].forEach(function(c){for(var dy=-4;dy<=4;dy++)for(var dx=-4;dx<=4;dx++){var xx=c[0]+dx,yy=c[1]+dy,dd=Math.max(Math.abs(dx),Math.abs(dy));if(xx>=0&&xx<n&&yy>=0&&yy<n)set(xx,yy,dd!==2&&dd!==4);}});
+  var A=QR_AL[v];for(i=0;i<A.length;i++)for(j=0;j<A.length;j++){if((i===0&&j===0)||(i===0&&j===A.length-1)||(i===A.length-1&&j===0))continue;
+    for(var ay=-2;ay<=2;ay++)for(var ax=-2;ax<=2;ax++)set(A[i]+ax,A[j]+ay,Math.max(Math.abs(ax),Math.abs(ay))!==1);}
+  var fmt=function(m){var bt=qrFormat(m),g=function(k){return ((bt>>>k)&1)===1;},k;for(k=0;k<=5;k++)set(8,k,g(k));set(8,7,g(6));set(8,8,g(7));set(7,8,g(8));for(k=9;k<15;k++)set(14-k,8,g(k));
+    for(k=0;k<8;k++)set(n-1-k,8,g(k));for(k=8;k<15;k++)set(8,n-15+k,g(k));set(8,n-8,true);};
+  fmt(0);
+  var q=0;for(var r=n-1;r>=1;r-=2){if(r===6)r=5;for(var vt=0;vt<n;vt++)for(j=0;j<2;j++){x=r-j;y=((r+1)&2)===0?n-1-vt:vt;if(!F[y][x]&&q<C.length*8){M[y][x]=((C[q>>>3]>>>(7-(q&7)))&1)===1;q++;}}}
+  var MK=function(m,px,py){switch(m){case 0:return (px+py)%2===0;case 1:return py%2===0;case 2:return px%3===0;case 3:return (px+py)%3===0;case 4:return (Math.floor(px/3)+Math.floor(py/2))%2===0;
+    case 5:return px*py%2+px*py%3===0;case 6:return (px*py%2+px*py%3)%2===0;default:return ((px+py)%2+px*py%3)%2===0;}};
+  var pakai=function(m){for(var py=0;py<n;py++)for(var px=0;px<n;px++)if(!F[py][px]&&MK(m,px,py))M[py][px]=!M[py][px];};
+  var nilai=function(){var p=0,gelap=0,a2,b2;for(a2=0;a2<n;a2++){var rx=1,ry=1;for(b2=0;b2<n;b2++){if(M[a2][b2])gelap++;if(b2>0){if(M[a2][b2]===M[a2][b2-1]){rx++;if(rx===5)p+=3;else if(rx>5)p++;}else rx=1;
+      if(M[b2][a2]===M[b2-1][a2]){ry++;if(ry===5)p+=3;else if(ry>5)p++;}else ry=1;}
+      if(a2<n-1&&b2<n-1&&M[a2][b2]===M[a2][b2+1]&&M[a2][b2]===M[a2+1][b2]&&M[a2][b2]===M[a2+1][b2+1])p+=3;}}
+    return p+Math.floor(Math.abs(gelap*20-n*n*10)/(n*n))*10;};
+  var best=0,bp=1e9;for(var m=0;m<8;m++){pakai(m);fmt(m);var pn=nilai();if(pn<bp){bp=pn;best=m;}pakai(m);}
+  pakai(best);fmt(best);return {n:n,M:M,v:v,mask:best,C:C};}
+function qrSvg(teks,px){var q=qrMatriks(teks);if(!q)return '';var n=q.n,z=4,d='',w=n+2*z;for(var y=0;y<n;y++)for(var x=0;x<n;x++)if(q.M[y][x])d+='M'+(x+z)+' '+(y+z)+'h1v1h-1z';
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+w+'" width="'+(px||176)+'" height="'+(px||176)+'" shape-rendering="crispEdges" role="img" aria-label="QR code alamat ROVE HUB" data-f="pasangQr"><rect width="'+w+'" height="'+w+'" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>';}
+/* ---- pasang di HP ---- */
+var _pasangEv=null;
+try{window.addEventListener('beforeinstallprompt',function(e){try{e.preventDefault();}catch(x){}_pasangEv=e;try{render();}catch(x){}});
+  window.addEventListener('appinstalled',function(){_pasangEv=null;try{render();}catch(x){}});}catch(e){}
+function pasangUa(){try{return navigator.userAgent||'';}catch(e){return '';}}
+function pasangDiHp(){return /iPhone|iPad|iPod|Android/i.test(pasangUa());}
+function pasangPerlu(){try{return !!ST.user&&pasangDiHp()&&!hpTerpasang();}catch(e){return false;}}
+function pasangJenis(){var u=pasangUa();if(/Telegram|FBAN|FBAV|Instagram|Line\/|WhatsApp|LinkedInApp|MicroMessenger|; wv\)/i.test(u)||(/iPhone|iPad|iPod/i.test(u)&&!/Safari\//.test(u)))return 'dalam';
+  if(/iPhone|iPad|iPod/i.test(u))return 'ios';return 'android';}
+function pasangUrl(){try{return location.origin+location.pathname;}catch(e){return 'https://nrnholding.github.io/rove-hub/';}}
+function pasangLangkah(j){if(j==='dalam')return ['Kamu membuka HUB dari dalam aplikasi lain (mis. Telegram atau WhatsApp). Di sini HUB tak bisa dipasang.','Ketuk ⋯ atau ⋮ di pojok, pilih Buka di browser / Buka di Safari / Buka di Chrome.','Setelah terbuka di Safari atau Chrome, ikuti langkah pasang yang muncul.'];
+  if(j==='ios')return ['Pastikan halaman ini terbuka di Safari.','Ketuk tombol Bagikan (kotak dengan panah ke atas) di bawah layar.','Gulir, pilih Tambah ke Layar Utama, lalu ketuk Tambah.','Buka ROVE HUB dari ikon baru di layar HP, masuk, lalu nyalakan notifikasi. Di iPhone, notifikasi hanya jalan dari ikon ini.'];
+  return ['Ketuk ⋮ di pojok kanan atas Chrome.','Pilih Instal aplikasi (atau Tambahkan ke layar utama), lalu Instal.','Buka ROVE HUB dari ikon baru di layar HP, masuk, lalu nyalakan notifikasi.'];}
+function pasangSekarang(){if(!_pasangEv){alert(pasangLangkah(pasangJenis()).join('\n'));return;}var e=_pasangEv;try{e.prompt();var p=e.userChoice;if(p&&p.then)p.then(function(){_pasangEv=null;render();});}catch(x){alert(pasangLangkah('android').join('\n'));}}
+function pasangSalin(){var u=pasangUrl();try{navigator.clipboard.writeText(u).then(function(){kilat('✓ Link disalin. Tempel di Safari / Chrome.','',5000);},function(){prompt('Salin link ini:',u);});}catch(e){prompt('Salin link ini:',u);}}
+function pasangNantiKey(){return 'rovehub_hp_nanti';}
+function pasangNanti(){try{LS.setItem(pasangNantiKey(),hariIni());}catch(e){}render();}
+function pasangKartuHp(tanpaNanti){var j=pasangJenis(),L=pasangLangkah(j);
+  return '<div class="mj-kt kb-baru" data-f="pasangHp" style="margin:0 0 12px"><h3 style="margin:0 0 6px">📲 Pasang ROVE HUB di HP-mu</h3><p class="mj-m">Supaya ROVE HUB jadi ikon di layar HP seperti aplikasi, dan notifikasinya masuk walau HUB ditutup.</p>'+
+    '<ol style="margin:8px 0 10px 18px;padding:0">'+L.map(function(x){return '<li style="margin:4px 0">'+esc(x)+'</li>';}).join('')+'</ol>'+
+    '<div style="display:flex;flex-wrap:wrap;gap:8px">'+(j==='android'&&_pasangEv?auBtn('📲 Pasang sekarang','pasangSekarang()','mj-t1','pasangSekarang'):'')+(j==='dalam'?auBtn('Salin link','pasangSalin()','mj-t1','pasangSalin'):'')+
+    (tanpaNanti?'':auBtn('Nanti saja','pasangNanti()','mj-t2','pasangNanti'))+'</div></div>';}
+function pasangLaptopPerlu(){try{if(!ST.user||pasangDiHp()||window.innerWidth<821)return false;if(LS.getItem('rovehub_hp_sudah')==='1')return false;
+  var P=ST._pushSt&&ST._pushSt.orang;if(P){var a=gdAku();if((P[a]||[]).some(function(x){return /iPhone|iPad|HP Android/.test(x);}))return false;}return true;}catch(e){return false;}}
+function pasangSudah(){try{LS.setItem('rovehub_hp_sudah','1');}catch(e){}render();}
+function pasangKartuLaptop(){var u=pasangUrl();
+  return '<div class="mj-kt" data-f="pasangLaptop" style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin:0 0 12px"><div style="flex:0 0 auto;background:#fff;border:1px solid #e3e7f2;border-radius:12px;padding:6px">'+qrSvg(u,150)+'</div>'+
+    '<div style="flex:1;min-width:220px"><h3 style="margin:0 0 6px">📲 Pasang ROVE HUB di HP-mu</h3><p class="mj-m">Arahkan kamera HP ke QR ini, buka linknya, lalu ikuti langkah pasang yang muncul di HP. Notifikasi pekerjaan dan pengingat akan masuk ke HP walau HUB ditutup.</p>'+
+    '<p class="mj-m" style="word-break:break-all">Atau ketik di HP: <b>'+esc(u)+'</b></p><div style="display:flex;flex-wrap:wrap;gap:8px">'+auBtn('Sudah terpasang di HP','pasangSudah()','mj-t2','pasangSudah')+'</div></div></div>';}
+/* ---- Holding: siapa belum memasang di HP ---- */
+function pasangBelum(){var P=ST._pushSt&&ST._pushSt.orang;if(!P)return null;var out=[];
+  ((ST.master||{}).users||[]).forEach(function(u){if(!u||u.aktif===false||!u.username)return;var n=String(u.username).trim().toLowerCase(),A=P[n]||[];
+    if(n==='holding')return;if(!A.some(function(x){return /iPhone|iPad|HP Android/.test(x);}))out.push({u:n,alat:A});});return out;}
+function pasangAjak(){var L=pasangBelum()||[],K=L.filter(function(x){return x.alat.length;}).map(function(x){return x.u;});if(!K.length){alert('Tak ada perangkat untuk dikirimi. Sampaikan langsung ke orangnya.');return;}
+  var j='📲 Pasang ROVE HUB di HP-mu',i='Buka ROVE HUB di laptop: pindai QR di dashboard dengan kamera HP, lalu Tambah ke Layar Utama. Atau buka '+pasangUrl()+' di HP.';
+  for(var k=0;k<K.length;k+=8){try{backendTanya('push.sebut',{u:K.slice(k,k+8),o:'',j:j,i:i}).catch(function(){});}catch(e){}}
+  kilat('✓ Ajakan dikirim ke '+K.map(gdNama).join(', '),'',6000);}
+function pasangHoldingBlok(){var L=pasangBelum();if(!L||!L.length)return '';var ada=L.filter(function(x){return x.alat.length;}),tak=L.filter(function(x){return !x.alat.length;});
+  return '<div class="mj-kt" data-f="pasangBelum"><h3 style="margin:0 0 6px">📲 Belum memasang di HP ('+L.length+')</h3><p class="mj-m">Notifikasi HP mereka belum menyala, jadi kabar & pengingat hanya sampai ke laptop (atau belum sampai sama sekali).</p>'+
+    (ada.length?('<p style="margin:6px 0"><b>Hanya laptop:</b> '+esc(ada.map(function(x){return gdNama(x.u);}).join(', '))+'</p>'):'')+
+    (tak.length?('<p style="margin:6px 0"><b>Belum ada perangkat sama sekali:</b> '+esc(tak.map(function(x){return gdNama(x.u);}).join(', '))+' — sampaikan langsung.</p>'):'')+
+    (ada.length?auBtn('Kirim ajakan pasang di HP','pasangAjak()','mj-t1','pasangAjak'):'')+'</div>';}
+(function(){if(typeof hdRingkas!=='function')return;var H1=hdRingkas;hdRingkas=function(){var h=H1.apply(this,arguments);try{var b=pasangHoldingBlok();if(b){var i=h.indexOf('data-f="kabarTim"');if(i>0){var j=h.lastIndexOf('<div',i);return h.slice(0,j)+b+h.slice(j);}return h+b;}}catch(e){}return h;};})();
+/* ---- di Notifikasi: baris pertama + ikut angka ---- */
+(function(){if(typeof notifHtml!=='function')return;var N1=notifHtml;notifHtml=function(){var h=N1.apply(this,arguments);try{if(pasangPerlu()){var i=h.indexOf('<div class="nf-i">');if(i>=0){i+=18;return h.slice(0,i)+pasangKartuHp(true)+h.slice(i);}}}catch(e){}return h;};})();
+(function(){if(typeof notifBaruN!=='function')return;var B1=notifBaruN;notifBaruN=function(){var n=B1.apply(this,arguments);try{if(pasangPerlu())n++;}catch(e){}return n;};})();
+/* ---- kartu di atas halaman ---- */
+function pasangTempel(){var m=document.getElementById('main');if(!m||!ST.user)return;var lama=m.querySelector('[data-f="pasangHp"],[data-f="pasangLaptop"]');if(lama&&lama.parentNode===m)lama.remove();
+  var h='';if(pasangPerlu()){if(LS.getItem(pasangNantiKey())!==hariIni())h=pasangKartuHp(false);}else if(ST.view==='meja'&&!ST.cur&&!ST._mj&&pasangLaptopPerlu())h=pasangKartuLaptop();if(!h)return;
+  var d=document.createElement('div');d.innerHTML=h;var k=d.firstChild;var top=m.querySelector('.hpTop');if(top&&top.parentNode===m)m.insertBefore(k,top.nextSibling);else m.insertBefore(k,m.firstChild);
+  try{if(typeof lang==='function'&&lang()==='en')trDOM(k);}catch(e){}}
+(function(){if(typeof window.render!=='function')return;var R2=window.render;window.render=function(){var r=R2.apply(this,arguments);try{pasangTempel();}catch(e){}return r;};})();
+try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'📲 Pasang ROVE HUB di HP-mu':'📲 Install ROVE HUB on your phone','Nanti saja':'Later','Salin link':'Copy link','Sudah terpasang di HP':'Already on my phone','Kirim ajakan pasang di HP':'Send install invitation'});}catch(e){}
+
+/* ================= NOTIFIKASI LANGSUNG KE TUGASNYA (patch360, 30 Des 2026) =================
+   User: "notif ketika di klik buka, tidak mengarah langsung ke tasknya, buat langsung mengarah".
+   Klik notifikasi HP / laptop (pesan service worker → bukaTugas, atau ?o=<id> saat HUB baru dibuka) dan tombol Buka di 🔔 / Kabar tim:
+   tugas meeting → halaman Tugas meeting dengan filter yang memuatnya (Tugasku / Semua berjalan / Selesai), detailnya terbuka,
+   digulir ke kartunya dan disorot; prospek → langkah follow-up prospek itu; baris gudang lain → tab bagiannya; order tetap seperti biasa. */
+(function(){try{var c=document.createElement('style');c.id='p360bCss';c.textContent='.tm-fokus{outline:3px solid #f59e0b!important;outline-offset:2px;background:#fff8e6!important;border-radius:12px}';document.head.appendChild(c);}catch(e){}})();
+function tmTujuSiap(t){var a=gdAku(),H=gdHolding(),milik=t.pic===a||gdIkut(t).indexOf(a)>=0||(t.usulan&&t.usulan.ingat===a);
+  ST._gdTmF=t.done?'selesai':(H||!milik?'*':'saya');try{tmBukaSemua()[t.id]=1;LS.setItem('rovehub_tmbuka',JSON.stringify(tmBukaSemua()));}catch(e){}ST._gdTmD=t.id;ST._tmFokus=t.id;ST._tmGulir=1;}
+function tmTuju(id){var t=gdCari(id);if(!t||t.tipe!=='tm'||t.deleted)return false;tmTujuSiap(t);gdKe('tm');return true;}
+function notifTuju(id){if(!id)return false;var g=gdCari(id);
+  if(g){if(g.tipe==='tm')return tmTuju(id);if(g.tipe==='ag'){ST._agP=g.id;mjKe('agensi');return true;}gdKe(g.tipe==='pjm'?'pjm':g.tipe==='opn'?'opn':g.tipe==='vc'?'vc':'brg');return true;}
+  if(mjOrder(id))return false;var l=mjProspek(id);if(l&&!l.deleted){if(punyaMeja())mjBuka({l:id,f:'fu',s:0});else bukaProspek(id);return true;}return false;}
+(function(){if(typeof bukaTugas!=='function')return;var bT0=bukaTugas;bukaTugas=function(id){try{if(notifTuju(id))return;}catch(e){}return bT0.apply(this,arguments);};})();
+(function(){if(typeof kabarBuka!=='function')return;var kB=kabarBuka;kabarBuka=function(k,id){try{if((k==='tm'||k==='l')&&notifTuju(id))return;}catch(e){}return kB.apply(this,arguments);};})();
+(function(){if(typeof bukaDariTautan!=='function')return;var bD=bukaDariTautan;bukaDariTautan=function(){var id='';try{id=new URLSearchParams(location.search).get('o')||'';}catch(e){}
+  try{if(id&&!gdCari(id)&&!mjOrder(id)){var l=mjProspek(id);if(l&&!l.deleted){if(punyaMeja()){ST._mj={l:id,f:'fu',s:0};ST.view='meja';ST.cur=null;ST._mjAtas=1;}else{ST.view='leads';ST.cur=null;ST._lfokus=id;}try{history.replaceState(null,'',hubUrl());}catch(e){}return;}}}catch(e){}
+  var r=bD.apply(this,arguments);try{var t=id?gdCari(id):null;if(t&&t.tipe==='tm'&&!t.deleted)tmTujuSiap(t);}catch(e){}return r;};})();
+(function(){if(typeof gdTmKartu!=='function')return;var K0=gdTmKartu;gdTmKartu=function(t){var h=K0.apply(this,arguments);
+  try{if(t&&t.id&&typeof h==='string')h=h.replace('<div class="au-b" data-f="gdTm"','<div class="au-b'+(ST._tmFokus===t.id?' tm-fokus':'')+'" data-f="gdTm" id="tmk-'+esc(t.id)+'"');}catch(e){}return h;};})();
+(function(){if(typeof window.render!=='function')return;var R3=window.render;window.render=function(){var r=R3.apply(this,arguments);
+  try{if(ST._tmGulir&&ST._tmFokus){var id=ST._tmFokus;setTimeout(function(){var e=document.getElementById('tmk-'+id);if(e&&e.scrollIntoView){ST._tmGulir=0;try{e.scrollIntoView({block:'center',behavior:'smooth'});}catch(x){e.scrollIntoView();}
+    setTimeout(function(){if(ST._tmFokus===id){ST._tmFokus=null;var k=document.getElementById('tmk-'+id);if(k&&k.classList)k.classList.remove('tm-fokus');}},8000);}},80);}}catch(e){}return r;};})();
+
+/* ================= ANGKA NOTIFIKASI JUJUR (patch360, 30 Des 2026) =================
+   User: "ketika sudah di buka, notifnya hilangkan dong dari badge, biar tidak menipu badgenya. ternyata itu notif lama".
+   - Membuka daftar 🔔 = semua dianggap dibaca (angka hilang); yang belum terbaca tetap disorot selama daftar terbuka (ST._nfLama).
+   - Membuka satu kabar (Buka, atau klik notifikasi HP / laptop) = kabar tugas / order / prospek itu dibaca (notifIdBaca per id).
+   - Angka di ikon app (setAppBadge dari service worker) disamakan dengan angka 🔔 tiap HUB tampil; 0 = dihapus.
+   - Notifikasi sistem yang sudah dibuka ditutup dari pusat notifikasi; kabar & sebutan ditutup saat daftar 🔔 dibuka.
+   - Pertama kali dipakai: kabar lama tidak dihitung baru (kabarBaca mulai dari sekarang). */
+function notifIdKey(){return 'rovehub_notif_id_'+gdAku();}
+function notifIdBaca(){if(!ST._nfId){try{ST._nfId=JSON.parse(LS.getItem(notifIdKey())||'{}')||{};}catch(e){ST._nfId={};}}return ST._nfId;}
+function notifBelum(x,b){if(!x||!(+x.w>+b))return false;var t=+notifIdBaca()[x.id]||0;return +x.w>t;}
+function notifTutupSistem(f){try{if(typeof _swReg!=='undefined'&&_swReg&&_swReg.getNotifications)_swReg.getNotifications().then(function(N){N.forEach(function(n){try{if(f(n))n.close();}catch(e){}});}).catch(function(){});}catch(e){}}
+function notifTandaiId(id){if(!id)return;var M=notifIdBaca(),kini=Date.now(),k;M[id]=kini;for(k in M)if(kini-M[k]>30*86400000)delete M[k];try{LS.setItem(notifIdKey(),JSON.stringify(M));}catch(e){}
+  notifTutupSistem(function(n){return n.data&&n.data.order===id;});}
+(function(){if(typeof notifTuju!=='function')return;var nT=notifTuju;notifTuju=function(id){try{notifTandaiId(id);}catch(e){}return nT.apply(this,arguments);};})();
+(function(){if(typeof bukaTugas!=='function')return;var bT1=bukaTugas;bukaTugas=function(id){try{notifTandaiId(id);}catch(e){}return bT1.apply(this,arguments);};})();
+(function(){if(typeof kabarBuka!=='function')return;var kB1=kabarBuka;kabarBuka=function(k,id){try{notifTandaiId(id);}catch(e){}return kB1.apply(this,arguments);};})();
+function notifIkonSet(){try{if(!ST.user||typeof navigator==='undefined'||!navigator.setAppBadge)return;var n=notifBaruN();if(ST._badgeN===n)return;ST._badgeN=n;
+  if(n>0)navigator.setAppBadge(n).catch(function(){});else if(navigator.clearAppBadge)navigator.clearAppBadge().catch(function(){});}catch(e){}}
+(function(){if(typeof window.render!=='function')return;var R4=window.render;window.render=function(){var r=R4.apply(this,arguments);try{notifIkonSet();}catch(e){}return r;};})();
+try{document.addEventListener('visibilitychange',function(){if(!document.hidden){ST._badgeN=-1;try{notifIkonSet();}catch(e){}}});}catch(e){}
+
+/* ================= EKSPEDISI DI FORM PENGIRIMAN (patch360, 30 Des 2026) =================
+   User: "[order client] tidak ada pilihan gojeknya untuk kirim". Kolom Ekspedisi tiap pengiriman (Product Shipping) dulu isian bebas yang hanya
+   menyarankan ekspedisi Master ongkir — Grab / Gojek (Master Shipping → Ekspedisi, cek di aplikasi) tak ada. Sekarang pilihan: semua ekspedisi
+   + Grab / Gojek bila kirimnya di Surabaya (kota ongkir / alamat order / alamat pengiriman) + "✎ Lainnya…"; memilih Grab / Gojek = layanan Instan. */
+function ekspKirimSby(o){try{return /surabaya/i.test(String(o.shipKota||''))||/surabaya/i.test(String(o.addr||''))||kirimDaftar(o).some(function(x){return /surabaya/i.test(String(x.alamat||''));});}catch(e){return false;}}
+function ekspKirimPilihan(o){var A=[];try{A=ekspPilihan(o).slice();}catch(e){try{A=ekspSemua().slice();}catch(x){}}
+  if(ekspKirimSby(o))shipInstanDaftar('Surabaya').forEach(function(r){if(A.indexOf(r.ekspedisi)<0)A.push(r.ekspedisi);});return A;}
+function ekspKirimSelect(o,s){var A=ekspKirimPilihan(o),v=String(s.eksp||'');if(v&&A.indexOf(v)<0)A=A.concat([v]);
+  return '<select class="pin" style="width:150px" data-f="kirimEksp" onchange="ekspKirimSet('+jsArg(o.id)+','+jsArg(s.id)+',this.value)"><option value="">—</option>'+
+    A.map(function(e){return '<option'+(v===e?' selected':'')+'>'+esc(e)+'</option>';}).join('')+'<option value="__lain">✎ Lainnya…</option></select>';}
+function ekspKirimSet(id,sid,v){if(v==='__lain'){var t=prompt('Nama ekspedisi:','');if(t===null||!String(t).trim()){render();return;}v=String(t).trim();}
+  kirimSetB(id,sid,'eksp',v);try{var o=ST.orders.find(function(x){return x.id===id;}),s=o?kirimBaris(o,sid):null;
+    var ins=shipInstanDaftar('Surabaya').some(function(r){return r.ekspedisi===v;});if(s&&ins&&s.layanan!=='Instan')kirimSetB(id,sid,'layanan','Instan');else if(s&&!ins&&s.layanan==='Instan')kirimSetB(id,sid,'layanan',(o.shipLayanan&&o.shipLayanan!=='Instan')?o.shipLayanan:'');}catch(e){}}
+
+/* ================= HP LEBIH NYAMAN (patch360, 30 Des 2026) =================
+   User: "fitur di hp, ketika open notif lalu buka menu, masih tetap di menu notif. optimalkan fitur2 di hp juga dong".
+   1) Tombol mana pun di bilah bawah (Ringkasan / Order / Laporan / Menu ☰) menutup panel Notifikasi dulu.
+   2) Tombol Kembali HP (Android, geser kembali) menutup yang paling atas dulu — Notifikasi → menu ☰ → form → halaman order / langkah
+      → daftar — bukan langsung keluar dari HUB (satu entri riwayat dijaga selama ada lapisan terbuka).
+   3) Menu dashboard di HP satu baris yang bisa digeser (dulu bertumpuk sampai 5 baris); menu yang aktif digeser ke tengah. */
+(function(){try{var c=document.createElement('style');c.id='p360dCss';c.textContent='@media (max-width:820px){.mj-nv{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:2px!important}.mj-nv::-webkit-scrollbar{display:none}.mj-nv>b{display:none!important}.mj-nv>button{flex:0 0 auto!important;white-space:nowrap;min-height:40px!important;font-size:14.5px!important;padding:0 12px!important}}';document.head.appendChild(c);}catch(e){}})();
+function hpLayar(){try{return window.innerWidth<821;}catch(e){return false;}}
+function notifTutupDiam(){if(!ST._nfBuka)return;ST._nfBuka=0;ST._nfLama=null;try{notifPanelPasang();notifBawah();}catch(e){}}
+(function(){['hpKe','hpMenu'].forEach(function(f){var F0=window[f];if(typeof F0!=='function')return;window[f]=function(){notifTutupDiam();var r=F0.apply(this,arguments);try{hpRiwayat();}catch(e){}return r;};});})();
+function hpFormBuka(){try{var e=document.getElementById('fmov');return !!(_ask&&e&&e.style.display!=='none');}catch(x){return false;}}
+function hpLapisan(){try{return !!ST.user&&(!!ST._nfBuka||document.body.classList.contains('hpMenu')||hpFormBuka()||!!ST.cur||!!ST._mj);}catch(e){return false;}}
+function hpRiwayat(){try{if(!hpLayar()||!history.pushState)return;var ada=hpLapisan(),kita=!!(history.state&&history.state.rvHp);
+  if(ada&&!kita)history.pushState({rvHp:1},'',location.href);else if(!ada&&kita){ST._hpMundur=1;history.back();}}catch(e){}}
+(function(){try{window.addEventListener('popstate',function(){if(ST._hpMundur){ST._hpMundur=0;return;}if(!hpLayar()||!ST.user)return;
+  if(ST._nfBuka){ST._nfBuka=0;ST._nfLama=null;render();return;}
+  if(document.body.classList.contains('hpMenu')){document.body.classList.remove('hpMenu');hpRiwayat();return;}
+  if(hpFormBuka()){askClose();hpRiwayat();return;}
+  if(ST.cur){try{if(punyaMeja())mejaKembali();else closeOrder();}catch(e){closeOrder();}return;}
+  if(ST._mj){ST._mj=null;ST._mjAtas=1;render();return;}});}catch(e){}})();
+(function(){if(typeof askForm!=='function')return;var aF=askForm;askForm=function(){var r=aF.apply(this,arguments);try{hpRiwayat();}catch(e){}return r;};askForm.toString=function(){return aF.toString();};})();
+(function(){if(typeof window.render!=='function')return;var R5=window.render;window.render=function(){var r=R5.apply(this,arguments);try{hpRiwayat();}catch(e){}
+  try{if(hpLayar()){var n=document.querySelector('.mj-nv');var a=n&&n.querySelector('button[aria-current]');if(a&&n.scrollWidth>n.clientWidth){var x=a.offsetLeft-(n.clientWidth-a.offsetWidth)/2;if(Math.abs(n.scrollLeft-x)>8)n.scrollLeft=Math.max(0,x);}}}catch(e){}return r;};})();
 
 </script>
 <script>
