@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261230-233157';
+const VERSI='20261230-234307';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -35903,7 +35903,7 @@ function hpUKelas(){try{var on=window.innerWidth<821;if(document.body&&document.
 /* ================= MENU LACI HP 44px (patch362, 30 Des 2026) =================
    Cek di panel browser (data asli, 375px): baris menu laci ☰ (.nav / .sbC) hanya 39px tinggi dan lampu status 14px — menu laci belum ikut
    diukur audit. Sekarang ≥ 44px, sama dengan tombol lain di HP; kotak centang di sel tabel (mis. antrean PO gabungan) 44×44. */
-(function(){try{var c=document.createElement('style');c.id='p362Css';c.textContent='@media screen and (max-width:820px){body.hpC aside.side .nav,body.hpC aside.side .sbC{min-height:44px}body.hpU .lampu{display:inline-flex;align-items:center;min-height:44px}body.hpU :is(td,th)>input:is([type=checkbox],[type=radio]):not(#docov *){width:44px;height:44px;margin:0}}';document.head.appendChild(c);}catch(e){}})();
+(function(){try{var c=document.createElement('style');c.id='p362Css';c.textContent='@media screen and (max-width:820px){body.hpC aside.side .nav,body.hpC aside.side .sbC{min-height:44px}body.hpU .lampu{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px}body.hpU :is(td,th)>input:is([type=checkbox],[type=radio]):not(#docov *){width:44px;height:44px;margin:0}}';document.head.appendChild(c);}catch(e){}})();
 
 </script>
 <script>

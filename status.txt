@@ -1,1 +1,1 @@
-proses|Lampu status HP 44px
+live|Lampu status mudah disentuh di HP
