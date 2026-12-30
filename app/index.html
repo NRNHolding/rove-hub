@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261230-104059';
+const VERSI='20261230-105231';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -34762,7 +34762,7 @@ function gdTmLogBlok(t){var L=t.log||[],lg=L.filter(function(x){return !x.ig;}).
   if(lg)h+='<small>Terakhir: '+(lg.tg?'💬 ':'✎ ')+esc(lg.x)+' ('+esc(gdNama(lg.by))+', '+esc(tglID(lg.tgl))+')'+(lg.tgt?(' · target digeser '+esc(lg.tgtLama?tglID(lg.tgtLama):'—')+' → '+esc(tglID(lg.tgt))):'')+'</small>';
   if(fu&&fu.tgl){var d=gdHari(fu.tgl);h+='<small data-f="gdTmFu">Follow-up berikutnya: <b>'+esc(tglID(fu.tgl))+'</b> <span class="gd-p '+(d<0?'w':d===0?'k':'')+'">'+(d<0?('lewat '+(-d)+' hari'):d===0?'hari ini':(d+' hari lagi'))+'</span>'+(fu.x?(' — '+esc(fu.x)):'')+'</small>';}
   if(L.length>1)h+='<details data-f="gdTmRiwayat" style="margin-top:3px"><summary style="cursor:pointer;font-size:12px;color:var(--muted)">Riwayat ('+L.length+')</summary>'+
-    L.slice().reverse().map(function(x){return '<div style="font-size:12px;line-height:1.5;padding:3px 0;border-top:1px dashed var(--line)'+(x.tg?';color:var(--brand)':'')+'">'+(x.tg?'💬 ':x.ig?'🔔 ':'✎ ')+'<b>'+esc(tglID(x.tgl))+'</b> · '+esc(gdNama(x.by))+(x.tg?' menanggapi':'')+' — '+esc(x.x)+(x.nx?(' <span style="color:var(--muted)">→ '+esc(x.nx)+'</span>'):'')+(x.fu?(' <span style="color:var(--muted)">(follow-up '+esc(tglID(x.fu))+')</span>'):'')+(x.tgt?(' <span class="gd-p k">target '+esc(x.tgtLama?tglID(x.tgtLama):'—')+' → '+esc(tglID(x.tgt))+'</span>'):'')+'</div>';}).join('')+'</details>';
+    L.slice().reverse().map(function(x){return '<div style="font-size:12px;line-height:1.5;padding:3px 0;border-top:1px dashed var(--line)'+(x.tg?';color:var(--brand)':'')+'">'+(x.tg?'💬 ':x.ig?'🔔 ':x.sb?'✓ ':'✎ ')+'<b>'+esc(tglID(x.tgl))+'</b> · '+esc(gdNama(x.by))+(x.tg?' menanggapi':'')+' — '+esc(x.x)+(x.nx?(' <span style="color:var(--muted)">→ '+esc(x.nx)+'</span>'):'')+(x.fu?(' <span style="color:var(--muted)">(follow-up '+esc(tglID(x.fu))+')</span>'):'')+(x.tgt?(' <span class="gd-p k">target '+esc(x.tgtLama?tglID(x.tgtLama):'—')+' → '+esc(tglID(x.tgt))+'</span>'):'')+'</div>';}).join('')+'</details>';
   return h;}
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Hasil / kemajuan':'Result / progress','Langkah berikutnya':'Next step','Follow-up berikutnya':'Next follow-up','Besok':'Tomorrow','2 hari lagi':'In 2 days','3 hari lagi':'In 3 days','Minggu depan':'Next week','Follow-up berikutnya — tanggal':'Next follow-up — date','kapan dicek lagi; kamu diingatkan di tanggal ini':'when to check again; you are reminded on this date','Tidak perlu follow-up lagi':'No further follow-up','Target selesai (deadline)':'Target (deadline)','ubah kalau targetnya mundur / maju — tercatat di riwayat':'change it if the target moves — kept in the history','belum ada target — isi kalau sudah jelas':'no target yet — fill in once known','Tulis kemajuannya.':'Write the progress.'});}catch(e){}
 
@@ -34793,7 +34793,7 @@ function gdTmDetail(t){var id=jsArg(t.id),L=(t.log||[]).slice().reverse(),fu=t.f
     '<small>Asal: '+esc(t.rapat||'bukan dari meeting')+(t.tglRapat?(' · dibuat '+esc(tglID(t.tglRapat))):'')+'</small>'+
     (fu&&fu.tgl?('<small>Follow-up berikutnya: <b>'+esc(tglID(fu.tgl))+'</b>'+(fu.x?(' — '+esc(fu.x)):'')+'</small>'):'')+
     '<div style="font-size:12px;font-weight:700;margin-top:6px">Riwayat ('+L.length+')</div>'+
-    (L.length?L.map(function(x){return '<div style="font-size:12px;line-height:1.5;padding:3px 0;border-top:1px dashed var(--line)'+(x.tg?';color:var(--brand)':'')+'">'+(x.tg?'💬 ':x.ig?'🔔 ':'✎ ')+'<b>'+esc(tglID(x.tgl))+'</b> · '+esc(gdNama(x.by))+(x.tg?' menanggapi':'')+' — '+esc(x.x)+(x.nx?(' <span style="color:var(--muted)">→ '+esc(x.nx)+'</span>'):'')+(x.fu?(' <span style="color:var(--muted)">(follow-up '+esc(tglID(x.fu))+')</span>'):'')+(x.tgt?(' <span class="gd-p k">target '+esc(x.tgtLama?tglID(x.tgtLama):'—')+' → '+esc(tglID(x.tgt))+'</span>'):'')+'</div>';}).join(''):'<small>Belum ada catatan kemajuan.</small>')+
+    (L.length?L.map(function(x){return '<div style="font-size:12px;line-height:1.5;padding:3px 0;border-top:1px dashed var(--line)'+(x.tg?';color:var(--brand)':'')+'">'+(x.tg?'💬 ':x.ig?'🔔 ':x.sb?'✓ ':'✎ ')+'<b>'+esc(tglID(x.tgl))+'</b> · '+esc(gdNama(x.by))+(x.tg?' menanggapi':'')+' — '+esc(x.x)+(x.nx?(' <span style="color:var(--muted)">→ '+esc(x.nx)+'</span>'):'')+(x.fu?(' <span style="color:var(--muted)">(follow-up '+esc(tglID(x.fu))+')</span>'):'')+(x.tgt?(' <span class="gd-p k">target '+esc(x.tgtLama?tglID(x.tgtLama):'—')+' → '+esc(tglID(x.tgt))+'</span>'):'')+'</div>';}).join(''):'<small>Belum ada catatan kemajuan.</small>')+
     '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+auBtn('Tanggapi','gdTmTanggap('+id+')','mj-t1','gdTmTanggap')+auBtn('Ingatkan','gdTmIngat('+id+')','mj-t2')+(gdHolding()?(auBtn('Ubah','gdTmUbah('+id+')','mj-a')+auBtn('Hapus','gdTmHapus('+id+')','mj-a')):'')+'</div></div>';}
 function gdTmIngat(id){var t=gdCari(id);if(!t||!t.pic||!(gdTmPantau(t)||(t.usulan&&t.usulan.ingat===gdAku())))return;if(parseFloat(ST._rilis||'0')<4.6){alert('Server belum memakai Code.gs 4.6.');return;}
   var a=gdAku(),U=[t.pic].concat(gdIkut(t)).filter(function(u,i,A){return u&&u!==a&&A.indexOf(u)===i;}).slice(0,8);if(!U.length)return;
@@ -35269,6 +35269,66 @@ function opsiLainTerapkan(o){if(!o||(+o.phase||0)<1||o.done||o.status==='Cancel'
     try{return rJ.apply(this,arguments);}finally{askForm=AF;}};}
 })();
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Client minta harga lain?':'Client wants other prices?','Qty lain':'Other qty','Material lain':'Other material'});}catch(e){}
+/* ================= MENYEBUT, SUB-TUGAS & DETAIL BISA DILIPAT (patch354, 30 Des 2026; Code.gs 5.7 push.sebut) =================
+   User: "bisa mention orang ketika menanggapi, dan bisa memberi deadline dan sub tugas untuk orang lain, dan sub tugas itu auto jadi tugas orang
+   yg dimention itu" → mockup → "oke gas buatkan, nnti bisa hide un hide ya terkait detail per tugasnya". Keputusan: sub-tugas dibuat Holding /
+   Direktur lewat Tanggapi dan PIC lewat Catat kemajuan; induk boleh Selesai walau sub-tugas belum (dengan peringatan).
+   - @nama di Tanggapi / Catat kemajuan: orangnya diberi tahu (push.sebut) dan, kalau bukan PIC / ikut, mendapat kartu "disebut" di Agenda.
+   - Sub-tugas: baris tm baru (induk = id tugas induk, dari = pemberi), PIC-nya diberi tahu; selesai = tercatat di riwayat induk + PIC induk diberi tahu.
+   - Detail tiap tugas (riwayat, follow-up, sub-tugas) dilipat; ▾ Detail membukanya. Pilihan buka / tutup diingat per perangkat. */
+function tmBukaSemua(){if(!ST._tmBuka){try{ST._tmBuka=JSON.parse(LS.getItem('rovehub_tmbuka')||'{}')||{};}catch(e){ST._tmBuka={};}}return ST._tmBuka;}
+function tmBuka(t){return !!(t&&tmBukaSemua()[t.id]);}
+function tmBukaTutup(id){var B=tmBukaSemua();if(B[id])delete B[id];else B[id]=1;try{LS.setItem('rovehub_tmbuka',JSON.stringify(B));}catch(e){}render();}
+function tmSub(t){return t?gdTm().filter(function(x){return x&&x.induk===t.id;}):[];}
+function tmInduk(t){var p=t&&t.induk?gdCari(t.induk):null;return (p&&!p.deleted)?p:null;}
+function tmSebutCari(teks){var U=((ST.master||{}).users||[]).filter(function(u){return u&&u.aktif!==false&&u.username;}),out=[];
+  String(teks||'').replace(/@([A-Za-z][\w.]*)/g,function(m,n){n=n.toLowerCase();var u=U.find(function(x){return String(x.username).toLowerCase()===n||String(x.nama||'').toLowerCase().split(' ')[0]===n;});if(u){var k=String(u.username).toLowerCase();if(out.indexOf(k)<0)out.push(k);}return m;});return out;}
+function tmKirim(U,o,j,i){U=(U||[]).filter(function(u,k,A){return u&&u!==gdAku()&&A.indexOf(u)===k;});if(!U.length||!ST.cfg||!ST.cfg.url)return;var r=parseFloat(ST._rilis||'0');
+  var aksi=r>=5.7?'push.sebut':(r>=4.6&&gdTmPimpinan()?'push.ingat':'');if(!aksi)return;try{backendTanya(aksi,{u:U.slice(0,8),o:o,j:String(j||'').slice(0,80),i:String(i||'').slice(0,240)}).catch(function(){});}catch(e){}}
+function tmSubFields(){var O=[{v:'',l:'—'}].concat(gdOrangOpts());return [0,1].map(function(i){return [{k:'sb'+i+'_p',label:i?'Sub-tugas 2 — untuk siapa':'Sub-tugas untuk orang lain (opsional) — untuk siapa',type:'select',opts:O,val:''},
+  {k:'sb'+i+'_j',label:'Sub-tugas '+(i+1)+' — apa yang dikerjakan',val:'',ph:'mis. Cek potongan deposit di tagihan Januari'},{k:'sb'+i+'_t',label:'Sub-tugas '+(i+1)+' — deadline',type:'date',val:''}];}).reduce(function(a,b){return a.concat(b);},[]);}
+function tmSubBuat(t,v){var by=gdAku(),nm=timBesar(ST.userName||ST.user||''),out=[];[0,1].forEach(function(i){var p=String(v['sb'+i+'_p']||'').trim().toLowerCase(),j=String(v['sb'+i+'_j']||'').trim(),tg=String(v['sb'+i+'_t']||'');if(!p||!j)return;
+    var s=gdBaru('tm',{log:[],tglRapat:hariIni()});s.judul=j.slice(0,160);s.customer=s.judul;s.pic=p;s.target=/^\d{4}-\d\d-\d\d$/.test(tg)?tg:'';s.rapat=t.rapat||'';s.ket='';s.ikut=[];s.induk=t.id;s.dari=by;s._m=Date.now();out.push(s);
+    tmKirim([p],s.id,'🔔 '+nm+' memberimu sub-tugas',s.judul+(s.target?(' · deadline '+tglID(s.target)):''));});return out;}
+function tmSetelahIsi(t,v,e){if(!t||!e)return;var nm=timBesar(ST.userName||ST.user||''),men=tmSebutCari(e.x),kenal=[t.pic].concat(gdIkut(t));
+  if(men.length){e.men=men;if(!t.sebut)t.sebut={};men.forEach(function(u){if(kenal.indexOf(u)<0)t.sebut[u]={tgl:hariIni(),by:gdAku(),x:String(e.x||'').slice(0,200)};});
+    tmKirim(men.filter(function(u){return e.tg?kenal.indexOf(u)<0:true;}),t.id,'💬 '+nm+' menyebutmu: '+t.judul,e.x);}
+  var S=tmSubBuat(t,v);if(S.length){e.sub=S.map(function(s){return s.id;});}
+  if(men.length||S.length){t._m=Date.now();gdSimpan(t);if(S.length)try{kilat('✓ '+S.length+' sub-tugas dibuat: '+S.map(function(s){return gdNama(s.pic);}).join(', '),'',5000);}catch(x){}}}
+function tmFormTambah(t,denganSub,fn){var AF=askForm;askForm=function(cfg){askForm=AF;try{if(denganSub)cfg.fields=cfg.fields.concat(tmSubFields());var ok=cfg.ok;
+    cfg.ok=function(v){var n0=(t.log||[]).length,r=ok.apply(this,arguments);try{if((t.log||[]).length>n0)tmSetelahIsi(t,v,t.log[t.log.length-1]);}catch(e){console.warn('sub-tugas',e);}return r;};}catch(e){}return AF(cfg);};
+  try{return fn();}finally{askForm=AF;}}
+function tmRingkas(t){var L=t.log||[],lg=L.filter(function(x){return !x.ig;}).slice(-1)[0],fu=t.done?null:t.fu,S=tmSub(t),B=[];
+  if(lg)B.push((lg.tg?'💬 ':lg.sb?'✓ ':'✎ ')+esc(tglID(lg.tgl)));
+  if(fu&&fu.tgl){var d=gdHari(fu.tgl);B.push('FU '+esc(tglID(fu.tgl))+' <span class="gd-p '+(d<0?'w':d===0?'k':'')+'">'+(d<0?('lewat '+(-d)+' hari'):d===0?'hari ini':(d+' hari lagi'))+'</span>');}
+  if(S.length)B.push('sub-tugas '+S.filter(function(s){return s.done;}).length+'/'+S.length+' selesai');if(L.length)B.push('riwayat '+L.length);
+  return B.length?('<small data-f="tmRingkas">'+B.join(' · ')+'</small>'):'';}
+function tmSubBlok(t){var S=tmSub(t);if(!S.length)return '';
+  return '<div data-f="tmSubBlok" style="margin-top:6px;font-size:12px"><b>Sub-tugas ('+S.filter(function(s){return s.done;}).length+' dari '+S.length+' selesai)</b>'+S.map(function(s){var st=gdTmStatus(s);
+    return '<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px dashed var(--line)"><span>'+(s.done?'✓ ':'')+esc(s.judul)+' <span style="color:var(--muted)">· '+esc(gdNama(s.pic))+'</span></span><span class="gd-p '+st[0]+'">'+esc(s.done&&s.selesai?('selesai '+tglID(s.selesai.tgl)):st[1])+'</span></div>';}).join('')+'</div>';}
+function tmIndukBaris(t,lengkap){var p=tmInduk(t);if(!p)return '';var asal=(p.log||[]).filter(function(e){return (e.sub||[]).indexOf(t.id)>=0;})[0];
+  return '<small data-f="tmInduk">Bagian dari: <b>'+esc(p.judul)+'</b> · PIC '+esc(gdNama(p.pic))+(t.dari?(' · dari '+esc(gdNama(t.dari))):'')+'</small>'+(lengkap&&asal?('<small style="color:var(--muted)">'+(asal.tg?'💬 ':'✎ ')+esc(gdNama(asal.by))+': "'+esc(asal.x)+'"</small>'):'');}
+function tmSebutLihat(id){var t=gdCari(id),a=gdAku();if(t&&t.sebut&&t.sebut[a]){t.sebut[a].lihat=hariIni();t._m=Date.now();gdSimpan(t);}tmBukaSemua()[id]=1;try{LS.setItem('rovehub_tmbuka',JSON.stringify(tmBukaSemua()));}catch(e){}gdKe('tm');}
+(function(){
+  if(typeof gdTmLogBlok==='function'){var gL=gdTmLogBlok;gdTmLogBlok=function(t){if(!tmBuka(t))return tmRingkas(t);return gL.apply(this,arguments)+tmSubBlok(t);};}
+  if(typeof gdTmDetail==='function'){var gD=gdTmDetail;gdTmDetail=function(t){var h=gD.apply(this,arguments),sb=tmSubBlok(t);if(!sb)return h;var k='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">';var i=h.lastIndexOf(k);return i<0?(h+sb):(h.slice(0,i)+sb+h.slice(i));};}
+  if(typeof gdTmKartu==='function'){var gK=gdTmKartu;gdTmKartu=function(t,lengkap){var h=gK.apply(this,arguments);if(!t)return h;try{
+      if(t.induk){h=h.replace('<div><b>','<div><span class="gd-p b">sub-tugas</span> <b>');var i=h.indexOf('</small>');if(i>0)h=h.slice(0,i+8)+tmIndukBaris(t,tmBuka(t))+h.slice(i+8);}
+      if(!gdTmPantau(t)){var bt=auBtn(tmBuka(t)?'Tutup detail':'Detail','tmBukaTutup('+jsArg(t.id)+')','mj-a','tmBuka');var j=h.lastIndexOf('</div></div>');if(j>0)h=h.slice(0,j)+bt+h.slice(j);}}catch(e){}return h;};}
+  if(typeof gdTmTanggap==='function'){var gT=gdTmTanggap;gdTmTanggap=function(id){var t=gdCari(id);if(!t)return;return tmFormTambah(t,true,function(){return gT(id);});};}
+  if(typeof gdTmCatat==='function'){var gC=gdTmCatat;gdTmCatat=function(id){var t=gdCari(id);if(!t)return;return tmFormTambah(t,t.pic===gdAku(),function(){return gC(id);});};}
+  if(typeof gdTmSelesai==='function'){var gS=gdTmSelesai;gdTmSelesai=function(id){var t=gdCari(id);if(!t)return;
+    if(gdTmBolehSelesai(t)){var J=tmSub(t).filter(function(s){return !s.done;});if(J.length&&!confirm('Masih ada '+J.length+' sub-tugas berjalan ('+J.map(function(s){return gdNama(s.pic);}).join(', ')+'). Tetap tandai selesai? Sub-tugasnya tetap berjalan.'))return;}
+    var dulu=!!t.done,r=gS.apply(this,arguments);
+    if(!dulu&&t.done&&t.induk){var p=tmInduk(t);if(p){if(!Array.isArray(p.log))p.log=[];p.log.push({t:Date.now(),tgl:hariIni(),by:gdAku(),x:'menyelesaikan sub-tugas: '+t.judul,sb:1});p._m=Date.now();gdSimpan(p);
+      tmKirim([p.pic,t.dari],p.id,'✓ '+timBesar(ST.userName||ST.user||'')+' menyelesaikan sub-tugas',t.judul+' — bagian dari '+p.judul);}}return r;};}
+  if(typeof gdMejaBlok==='function'){var gM=gdMejaBlok;gdMejaBlok=function(md){var h=gM.apply(this,arguments),a=gdAku(),S=gdMejaOrang(md);if(S.length!==1||S[0]!==a)return h;
+    var M=gdTm().filter(function(t){return !t.done&&t.sebut&&t.sebut[a]&&!t.sebut[a].lihat&&t.pic!==a&&gdIkut(t).indexOf(a)<0;});if(!M.length)return h;
+    var c='<p class="mj-m" style="margin:10px 0 0;font-weight:700">Kamu disebut</p>'+M.map(function(t){var s=t.sebut[a];return '<div class="au-b" data-f="tmSebut"><div><span class="gd-p">disebut</span> <b>'+esc(t.judul)+'</b><small>'+esc(gdNama(t.pic))+' · '+esc(gdNama(s.by))+' menyebutmu: "'+esc(s.x)+'"</small></div><div style="display:flex;gap:6px">'+auBtn('Lihat','tmSebutLihat('+jsArg(t.id)+')','mj-t2','tmSebutLihat')+'</div></div>';}).join('');
+    var i=h.lastIndexOf('</section>');if(i>=0)return h.slice(0,i)+c+h.slice(i);
+    return '<section class="mj-kt gd-mj" data-f="gdMeja"><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><h3 style="margin:0">Agenda</h3></div>'+c+'</section>';};}
+})();
+try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Kamu disebut':'You were mentioned','disebut':'mentioned','sub-tugas':'sub-task','Bagian dari:':'Part of:','Tutup detail':'Close details'});}catch(e){}
 </script>
 <script>
 /* ================= APP ROVE — app kecil di HP, terpisah dari HUB (18 Des 2026) =================
