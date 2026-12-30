@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261230-094350';
+const VERSI='20261230-100108';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -35167,6 +35167,32 @@ function gdTmBolehSelesai(t){return !!t&&!t.done&&t.pic===gdAku();}
 gdTmBoleh=function(t){var a=gdAku();return !!t&&(t.pic===a||gdIkut(t).indexOf(a)>=0);};
 gdTmPantau=function(t){var a=gdAku();return !!t&&!t.done&&gdTmPimpinan()&&t.pic!==a&&gdIkut(t).indexOf(a)<0;};
 (function(){if(typeof gdTmSelesai!=='function')return;var gS=gdTmSelesai;gdTmSelesai=function(id){var t=gdCari(id);if(!gdTmBolehSelesai(t)){alert('Tugas ditandai selesai oleh PIC-nya.');return;}return gS.apply(this,arguments);};})();
+/* ================= HOLDING DI DASHBOARD ORANG LAIN = INGATKAN (patch351, 30 Des 2026) =================
+   User: "kok aku login as a holding masih ada tombol kerjakan? harusnya kan ingatkan?"
+   Holding yang membuka dashboard orang lain (Sales, PM & Finance, Event & Gudang, Creative & Marketing) tak lagi melihat Kerjakan /
+   Kerjakan sekarang / Catat: tombolnya jadi Ingatkan. Order → ingatkan() (pemegang langkah); prospek → ingatProspek() ke Sales pemegangnya. */
+function hdLihat(){try{return (ST.user==='Holding'||myRoles().indexOf('Holding')>=0)&&pfMode()!=='hd'&&pfMode()!=='dr';}catch(e){return false;}}
+function hdIngatBtn(id,teks,kelas){return '<button type="button" class="'+(kelas||'mj-t2')+'" data-f="ingatkan" onclick="hdIngat('+jsArg(id)+')">'+(teks||'Ingatkan')+'</button>';}
+function hdIngat(id){if(mjOrder(id))return ingatkan(id);return ingatProspek(id);}
+function ingatProspekPenerima(l){var U=((ST.master||{}).users||[]).filter(function(u){return u&&u.aktif!==false&&u.username&&jabatanList(u).indexOf('Sales')>=0&&jabatanList(u).indexOf('Holding')<0;}),p=String((l&&l.pic)||'').trim().toLowerCase();
+  var cocok=U.filter(function(u){return String(u.username).toLowerCase()===p||String(u.nama||'').toLowerCase()===p;});return (cocok.length?cocok:U).map(function(u){return {u:String(u.username).toLowerCase(),nama:timBesar(u.username)};});}
+function ingatProspek(id){var l=mjProspek(id);if(!l)return;if(parseFloat(ST._rilis||'0')<4.6){alert('Server belum memakai Code.gs 4.6.');return;}
+  var P=ingatProspekPenerima(l);if(!P.length){alert('Belum ada akun Sales yang aktif.');return;}var n=Math.max(0,leadDiam(l)),aku=timBesar(ST.userName||'Holding');
+  var F=P.map(function(x,i){return {k:'u'+i,label:'',type:'checkbox',val:true,cbLabel:x.nama};});
+  F.push({k:'pesan',label:'Pesan',type:'textarea',val:'Tolong follow-up prospek '+(l.nama||'')+(n?(' (sudah '+n+' hari)'):'')+'.'});
+  askForm({judul:'Ingatkan — '+(l.nama||'Prospek'),sub:'Notifikasi langsung ke HP / laptop Sales.',tanpaDraf:true,fields:F,ok:function(v){var ke=P.filter(function(x,i){return v['u'+i];});if(!ke.length){alert('Pilih minimal satu orang.');return;}
+    backendTanya('push.ingat',{u:ke.map(function(x){return x.u;}),o:l.id,j:'🔔 '+aku+' mengingatkan: '+(l.nama||'prospek'),i:String(v.pesan||'').slice(0,240)}).then(function(d){
+      if(!d||!d.ok){alert('Belum terkirim: '+((d&&d.error)||'server menolak'));return;}var nm=function(L){return (L||[]).map(timBesar).join(', ');},t=[];
+      if((d.terkirim||[]).length)t.push('terkirim ke '+nm(d.terkirim));if((d.tanpaAlat||[]).length)t.push(nm(d.tanpaAlat)+' belum menyalakan notifikasi');if((d.ditahan||[]).length)t.push(nm(d.ditahan)+' baru saja diingatkan (tunggu 15 menit)');
+      if((d.terkirim||[]).length){try{if(!Array.isArray(l.log))l.log=[];l.log.push({t:nowStr(),by:(ST.userName||ST.user),txt:'🔔 '+aku+' mengingatkan '+nm(d.terkirim)+': '+String(v.pesan||'').slice(0,160)});l._m=Date.now();saveLeads();}catch(e){}}
+      kilat((d.terkirim||[]).length?'✓ '+t.join(' · '):t.join(' · '),'',7000);}).catch(function(e){alert('Belum terkirim: '+e.message);});}});}
+(function(){
+  var ganti=function(h){if(typeof h!=='string'||!hdLihat())return h;return h.replace(/<button type="button" class="mj-t1" onclick="(?:mjKerja|pfBuka)\(([^)]*)\)">Kerjakan sekarang<\/button>/g,function(m,arg){return '<button type="button" class="mj-t1" data-f="ingatkan" onclick="hdIngat('+arg+')">Ingatkan</button>';});};
+  if(typeof mjMeja==='function'){var mM=mjMeja;mjMeja=function(){return ganti(mM.apply(this,arguments));};}
+  if(typeof pfMeja==='function'){var pM=pfMeja;pfMeja=function(){return ganti(pM.apply(this,arguments));};}
+  if(typeof mjBtn==='function'){var mB=mjBtn;mjBtn=function(x){if(x&&hdLihat()&&x.kel!=='selesai'&&(x.o||x.l))return hdIngatBtn(x.id);return mB.apply(this,arguments);};}
+  if(typeof pfBtn==='function'){var pB=pfBtn;pfBtn=function(x){if(x&&hdLihat()&&x.o&&x.kel!=='selesai')return ingatPemegang(x.o).length?hdIngatBtn(x.id):'';return pB.apply(this,arguments);};}
+})();
 </script>
 </body>
 </html>

@@ -1,1 +1,1 @@
-proses|Holding di dashboard orang lain = Ingatkan
+live|Holding: Ingatkan di dashboard tim
