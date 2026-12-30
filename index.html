@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261230-120900';
+const VERSI='20261230-123008';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -23748,7 +23748,7 @@ function rfqPesanGabung(o,l){
   var b=briefGet(o),k=rfqKulit(l);
   P.push('📨 **PERMINTAAN — '+vendor+'**','');
   P.push('**'+(namaBarisTampil(l)||'(tanpa nama)')+'** · '+lqRfq(l)+(jenis==='live'?' pcs dikerjakan di lokasi':' pcs'));
-  try{var QL=rfqQtyLain(o,l);if(QL.length)P.push('Mohon harga juga untuk qty: '+QL.join(' / ')+' pcs');}catch(e){}   // patch353
+  try{var PT=rfqPilihanTeks(o,l);if(PT)P.push('Pilihan harga: '+PT+' — mohon harga per pcs untuk tiap pilihan');else{var QL=rfqQtyLain(o,l);if(QL.length)P.push('Mohon harga juga untuk qty: '+QL.join(' / ')+' pcs');}}catch(e){}   // patch353 / patch358
   P.push('Order: '+dcRef(o)+' · client '+o.customer);
 
   /* ---- ukuran & spesifikasi, hanya yang jadi urusan vendor ini ---- */
@@ -30025,20 +30025,20 @@ function rfqDocHTML(o,vendor){
     var jenis=rfqJenisBaris(l),T=rfqTanggal(o,l);
     return '<tr><td class="num">'+(n+1)+'</td>'+
       '<td>'+imgTag(lineImg(l),'width:34px;height:34px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:7px')+
-        '<b>'+esc(namaBarisTampil(l)||'(tanpa nama)')+'</b>'+
+        '<b>'+esc((rfqKeluarga(o,l)?l.produk:namaBarisTampil(l))||'(tanpa nama)')+'</b>'+(rfqKeluarga(o,l)?'<div style="font-size:9px;color:#8a5a2b;margin-top:2px">pilihan harga untuk client — mohon harga per pcs untuk tiap pilihan</div>':'')+
         (jenis==='live'?'<div style="font-size:9px;color:#888;margin-top:2px">dikerjakan di lokasi acara</div>':'')+
         (jenis==='addon'?'<div style="font-size:9px;color:#888;margin-top:2px">dikerjakan di workshop</div>':'')+
         (hargaOtomatis(l)?('<div style="font-size:9px;color:#8a5a2b;margin-top:2px">harga yang kami pegang: <b>'+hargaPeganganTeks(l)+'</b> — mohon dikonfirmasi, atau tulis harga barunya</div>'):'')+
         /* kemasan: rekomendasi ukuran dari isinya, langsung di barisnya */
         ((jenis==='kemasan'&&rekomendasiDok(o,kemasanKey(l)))?('<div style="font-size:9.5px;color:#333;margin-top:3px">Rekomendasi ukuran: <b>'+esc(rekomendasiDok(o,kemasanKey(l)))+'</b><div style="font-size:8.5px;color:#888">dihitung dari isinya — vendor boleh menyesuaikan</div></div>'):'')+
         varianHTML(l,o)+'</td>'+
-      '<td class="num">'+esc(jenis==='live'?'1 event':((l.qty||0)+' pcs'))+'</td>'+
+      '<td class="num">'+(jenis==='live'?'1 event':(rfqPilihanTeks(o,l,true)||esc((l.qty||0)+' pcs')))+'</td>'+
       '<td>'+(T&&T.tercepat?'secepatnya<div style="font-size:9px;color:#888">mohon info tanggal tercepat</div>':T&&T.lewat?'<span style="color:#b00">jadwalnya sudah lewat — mohon dikonfirmasi</span>'
              :(T&&T.tgl?esc(tglID(T.tgl)):'-'))+'</td></tr>';}).join('');
   /* spesifikasi: kalau lebih dari satu item, tiap blok diberi judulnya */
   var spek=L.map(function(l){
     var R=rfqDocSpek(o,l);if(!R.length)return '';
-    return (L.length>1?'<div class="dsec">Spesifikasi — '+esc(namaBarisTampil(l))+'</div>':'<div class="dsec">Spesifikasi</div>')+
+    return (L.length>1?'<div class="dsec">Spesifikasi — '+esc(rfqKeluarga(o,l)?l.produk:namaBarisTampil(l))+'</div>':'<div class="dsec">Spesifikasi</div>')+
       '<table class="dinfotbl">'+R.map(function(r){return info(r[0],r[1]);}).join('')+'</table>';}).join('');
   var tanya=rfqDocTanya(o,L,vendor).map(function(r,n){
     return '<tr data-q="'+esc(r[0])+'"><td class="num">'+(n+1)+'</td><td>'+esc(r[0])+'</td>'+
@@ -34729,7 +34729,7 @@ function rkDok(){var t=rkTeks(rkData(rkMinggu(rkMg())));var html='<div class="dj
 })();
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Rekap mingguan':'Weekly recap','Minggu ini':'This week','Minggu lalu':'Last week','2 minggu lalu':'2 weeks ago','Salin teks':'Copy text','Cetak / PDF':'Print / PDF','Tertahan ≥ 5 hari':'Stuck ≥ 5 days','Pindah tahap minggu ini':'Moved stage this week','Prospek baru':'New prospects','Deal minggu ini':'Deals this week'});}catch(e){}
 
-/* ===== patch334 (user: "frank n co, dia kan produksi di jogja handycraft … kenapa dia masuk di produksi radja?") =====
+/* ===== patch334 (user: order client yang diproduksi vendor luar, bukan Radja") =====
    Order yang semua barangnya ke vendor luar (orderTanpaRadja) tak lagi diperlakukan sebagai produksi Radja: panel jadi "Produksi vendor"
    dengan nama vendornya, tahap foto Sample → QC → Packing (tanpa potong & skiving kulit; QC & packing tetap syarat invoice pelunasan),
    pesan otomatis tak lagi "Radja, mohon foto…", dan tak ikut ringkasan Senin ke Radja. */
@@ -35411,13 +35411,14 @@ function inqOpsiDariProspek(o){if(!o||(+o.phase||0)>=1||!o.pricing||!Array.isArr
 /* Project Costing: pilihan → Opsi quotation */
 function opsiAltTerapkan(o){if(!o||(+o.phase||0)<1||o.done||o.status==='Cancel'||!o.pricing||!Array.isArray(o.pricing.lines))return 0;var L=o.pricing.lines,A=L.filter(function(l){return l&&l.opsiAlt&&!l._opsiJadi;});if(!A.length)return 0;
   var asal=function(l1){return L.find(function(x){return x&&x!==l1&&!x.opsiAlt&&x.opsiId&&x.opsiId===l1.opsiDari;})||null;};
-  A.forEach(function(l1){var l0=asal(l1);l1._opsiJadi=1;l1.qtyAlt=+l1.qty||0;l1.qty=0;l1.opsiMat=true;if(!l0||String(l0.bahan||'').trim()!==String(l1.bahan||'').trim()){l1.opsiMatAlt=true;l1.fixed=false;l1.hpp=0;delete l1.tiers;}
+  A.forEach(function(l1){var l0=asal(l1);l1._opsiJadi=1;l1.qtyAlt=+l1.qty||0;l1.qty=0;l1.opsiMat=true;if(!l0||String(l0.bahan||'').trim()!==String(l1.bahan||'').trim()){l1.opsiMatAlt=true;l1.fixed=false;if(!(l1.rfq&&l1.rfq.terima))l1.hpp=0;delete l1.tiers;}   // HPP yang sudah dijawab vendor tak dihapus
     if(l0&&!l0.opsiMat){var kL=opsiKunci(l0);l0.opsiMat=true;var kB=opsiKunci(l0);opsiDaftar(o).forEach(function(op){['qty','qtyPO','hpp','mg','jual','dc','dcT'].forEach(function(f){if(op[f]&&op[f][kL]!=null&&kL!==kB){op[f][kB]=op[f][kL];delete op[f][kL];}});});}});
   var cat=[];A.forEach(function(l1){var l0=asal(l1);opsiDaftar(o).forEach(function(op){if(!op.qty)op.qty={};op.qty[opsiKunci(l1)]=0;});
     var nm=function(l,q){return [l.produk,String(l.bahan||'').trim(),q+' pcs'].filter(Boolean).join(' · ');};
     if(!o.opsiUtamaNama&&!opsiDaftar(o).length&&l0)o.opsiUtamaNama='Pilihan 1 — '+nm(l0,+l0.qty||0);
     var op={id:'op'+Math.random().toString(36).slice(2,7),nama:'Pilihan '+(opsiDaftar(o).length+2)+' — '+nm(l1,l1.qtyAlt),qty:{},jual:{}};
-    L.forEach(function(l){op.qty[opsiKunci(l)]=l===l1?l1.qtyAlt:(l===l0?0:((l.opsiAlt||l.opsiMatAlt)?0:(+l.qty||0)));});if(!Array.isArray(o.opsi))o.opsi=[];o.opsi.push(op);cat.push(op.nama);});
+    var q0=l0?(+l0.qty||0):0;L.forEach(function(l){var ikut=false;try{ikut=!!(l0&&l!==l0&&!l.opsiAlt&&!l.opsiMatAlt&&q0>0&&(+l.qty||0)===q0&&!(l.pilihan)&&(lineJenis(l)!=='jasa'||jasaSatuan(l)==='pcs'));}catch(e){}
+      op.qty[opsiKunci(l)]=l===l1?l1.qtyAlt:(l===l0?0:((l.opsiAlt||l.opsiMatAlt)?0:(ikut?l1.qtyAlt:(+l.qty||0))));});if(!Array.isArray(o.opsi))o.opsi=[];o.opsi.push(op);cat.push(op.nama);});   // patch358: produk lain ber-qty sama (mis. tali lanyard) ikut qty pilihan
   logHist(o,'Pilihan harga dari Inquiry jadi opsi quotation: '+cat.join(', ')+' — harganya ikut ditanyakan ke vendor');o._m=Date.now();try{save();}catch(e){}return A.length;}
 var inqKartuAsli=null;
 (function(){
@@ -35485,6 +35486,21 @@ var pfGudangAsli=null;
   if(typeof nbAngka==='function'){var nA=nbAngka;nbAngka=function(){var A=nA.apply(this,arguments)||{};try{if(gdDiv()==='ep'&&A.stok){A.gudang=(A.gudang||0)+A.stok;delete A.stok;}}catch(e){}return A;};}
 })();
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Gudang & pembelian':'Warehouse & purchasing','Pembelian':'Purchasing','Toko online':'Online shop','Barang di gudang':'Warehouse items','Peminjaman':'Loans','Pinjam sampel':'Borrow samples','Stok produk jadi':'Finished-goods stock','Ringkasan':'Summary','Kasir':'Cashier'});}catch(e){}
+/* ================= DOKUMEN PERMINTAAN HARGA MEMUAT PILIHAN HARGA (patch358, 30 Des 2026) =================
+   User (dokumen RFQ sebuah order): "harusnya di dokumennya juga tertampil seperti request inquiry dong". Baris pilihan harga (qty 0 di Opsi 1)
+   dulu tersaring keluar dari dokumen. Kini satu baris per produk dengan semua pilihannya per material ("Leather: 200 / 300 / 500 pcs ·
+   Faux: …"), spesifikasi Material = semua material, dan pesan ke vendor (WA / Discord) memakai daftar yang sama. */
+function rfqKeluarga(o,l){if(!o||!l||!l.opsiId||l.opsiAlt)return null;var A=((o.pricing||{}).lines||[]).filter(function(x){return x&&x!==l&&x.opsiAlt&&x.opsiDari===l.opsiId;});if(!A.length)return null;
+  var M={},urut=[];[l].concat(A).forEach(function(x){var m=String(x.bahan||'').trim()||'—',q=lqRfq(x);if(!q)return;if(!M[m]){M[m]=[];urut.push(m);}if(M[m].indexOf(q)<0)M[m].push(q);});
+  urut.forEach(function(m){M[m].sort(function(a,b){return a-b;});});return urut.length?{M:M,urut:urut,n:A.length+1}:null;}
+function rfqPilihanTeks(o,l,html){var K=rfqKeluarga(o,l);if(!K)return '';return K.urut.map(function(m){return (html?('<b>'+esc(m)+'</b>'):m)+': '+K.M[m].join(' / ')+' pcs';}).join(html?'<br>':' · ');}
+(function(){
+  if(typeof rfqDocSpek==='function'){var dS=rfqDocSpek;rfqDocSpek=function(o,l){var R=dS.apply(this,arguments)||[],K=rfqKeluarga(o,l);
+    R=R.map(function(r){if(r[0]!=='Untuk barang')return r;var lihat={};return [r[0],String(r[1]).split(', ').filter(function(x){var n=x.split(' · ')[0].trim();if(lihat[n])return false;lihat[n]=1;return true;}).join(', ')];});   // pilihan harga tak diulang
+    if(!K)return R;var adaQ=false;
+    R=R.map(function(r){if(/^Qty/.test(r[0])){adaQ=true;return ['Qty & pilihan harga',rfqPilihanTeks(o,l)+' — mohon harga per pcs untuk tiap pilihan'];}if(r[0]==='Material utama')return ['Material utama',K.urut.join(' / ')+(K.urut.length>1?' (harga per material)':'')];return r;});
+    if(!adaQ)R.unshift(['Qty & pilihan harga',rfqPilihanTeks(o,l)+' — mohon harga per pcs untuk tiap pilihan']);return R;};}
+})();
 </script>
 </body>
 </html>
