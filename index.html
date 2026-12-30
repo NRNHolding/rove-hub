@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261230-113748';
+const VERSI='20261230-114959';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -34160,9 +34160,9 @@ function gdCss(){if(document.getElementById('gdCss'))return;try{auCss();}catch(e
 function gdNavL(){var L=[['brg','Barang'],['pjm','Pinjam barang']];if(gdPengurus())L.splice(1,0,['opn','Stock opname']);if(gdVendorBoleh())L.push(['vc','Vendor calon']);return L;}
 function gdKe(p){var tm=p==='tm';ST._gdH=tm?ST._gdH:(p||'brg');ST._mj=null;ST._mjP=tm?'tm':'stok';ST.cur=null;ST._mjAtas=1;
   if(ST.view==='app'){ST._ap={a:tm?'tm':'stok'};}else{ST.view='meja';if(ST.user==='Holding'&&!MJ_ORANG[ST._mjSiapa])ST._mjSiapa='hd';}render();}
-function gdHal(){gdCss();var L=gdNavL(),H=ST._gdH&&L.some(function(x){return x[0]===ST._gdH;})?ST._gdH:'brg',h='';
-  try{h=H==='opn'?gdOpnHal():H==='pjm'?gdPinjamHal():H==='vc'?gdVcHal():H==='beli'?beliHal():H==='eks'?eksHal():H==='jual'?jualHal():H==='retail'?rtHal():H==='kasir'?ksrHal():gdBrgHal();}catch(e){console.warn('gd',e);h='<div class="mj-kt"><h3>Bagian ini gagal ditampilkan</h3><p class="mj-m">'+esc(e.message||e)+'</p></div>';}
-  return '<h1>Stok &amp; pinjam</h1><div class="au-nv" role="navigation" aria-label="Bagian stok">'+L.map(function(x){return '<button type="button" data-f="gdNv_'+x[0]+'"'+(H===x[0]?' aria-current="page"':'')+' onclick="gdKe(\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div>'+h;}
+function gdHal(){gdCss();var L=gdNavL(),H=ST._gdH&&L.some(function(x){return x[0]===ST._gdH;})?ST._gdH:((L[0]||['brg'])[0]),h='';   // patch356: tab pertama divisi
+  try{h=H==='ringkas'?String(pfGudangAsli?pfGudangAsli():'').replace(/^\s*<h1>[\s\S]*?<\/h1>/,''):H==='opn'?gdOpnHal():H==='pjm'?gdPinjamHal():H==='vc'?gdVcHal():H==='beli'?beliHal():H==='eks'?eksHal():H==='jual'?jualHal():H==='retail'?rtHal():H==='kasir'?ksrHal():gdBrgHal();}catch(e){console.warn('gd',e);h='<div class="mj-kt"><h3>Bagian ini gagal ditampilkan</h3><p class="mj-m">'+esc(e.message||e)+'</p></div>';}
+  return '<h1>'+esc(typeof gdJudul==='function'?gdJudul():'Stok & pinjam')+'</h1><div class="au-nv" role="navigation" aria-label="Bagian stok">'+L.map(function(x){return '<button type="button" data-f="gdNv_'+x[0]+'"'+(H===x[0]?' aria-current="page"':'')+' onclick="gdKe(\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div>'+h;}
 function gdTmHalPenuh(){gdCss();var h='';try{h=gdTmHal();}catch(e){h='<div class="mj-kt"><h3>Bagian ini gagal ditampilkan</h3><p class="mj-m">'+esc(e.message||e)+'</p></div>';}return '<h1>Tugas meeting</h1>'+h;}
 
 /* ---------- Meja kerja: tugasku, pinjamanku, usulan yang menunggu ---------- */
@@ -34181,7 +34181,7 @@ function gdHdKartu(){gdCss();var L=gdTm(),lewat=L.filter(function(t){return !t.d
   return '<div class="mj-kt" data-f="gdHolding"><h3>Tugas meeting, stok &amp; pinjaman</h3><div class="au-ks"><div><span>Tugas meeting berjalan</span><b>'+L.filter(function(t){return !t.done;}).length+'</b><small'+(lewat.length?' class="w"':'')+'>'+lewat.length+' lewat target</small></div>'+
     '<div><span>Pinjaman terlambat</span><b'+(pj.length?' class="w"':'')+'>'+pj.length+'</b><small>'+gdPinjamAktif().length+' sedang dipinjam</small></div><div><span>Di bawah minimum</span><b>'+kur.length+'</b><small>'+gdBrg().length+' jenis barang</small></div><div><span>Opname menunggu</span><b>'+op.length+'</b><small>perlu persetujuanmu</small></div></div>'+
     lewat.slice(0,4).map(function(t){return '<div class="au-b"><div><b>'+esc(t.judul)+'</b><small>'+esc(gdNama(t.pic))+' · target '+esc(tglID(t.target))+' · lewat '+(-gdHari(t.target))+' hari</small></div></div>';}).join('')+
-    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">'+auBtn('Tugas meeting','gdKe(\'tm\')','mj-a')+auBtn('Stok & pinjam','gdKe(\'brg\')','mj-a')+(op.length?auBtn('Periksa opname','gdKe(\'opn\')','mj-t1'):'')+'</div></div>';}
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">'+auBtn('Tugas meeting','gdKe(\'tm\')','mj-a')+auBtn(gdJudul(),'gdKe(\'brg\')','mj-a')+(op.length?auBtn('Periksa opname','gdKe(\'opn\')','mj-t1'):'')+'</div></div>';}
 /* keputusan Direktur: usulan ikut notifikasi Dashboard Direktur */
 function gdPutusan(){return gdTm().filter(function(t){return !t.done&&t.usulan&&t.usulan.kirim&&!t.usulan.putus;}).map(function(t){return {k:'gdus:'+t.id,j:'Usulan keputusan: '+t.judul,i:'Dari '+gdNama(t.usulan.kirim.by)+'. Setujui atau tolak di Meja kerja.',s:t.judul,t:t.usulan.kirim.tgl};});}
 /* notifikasi (server push.tugas, Code.gs 4.9: t.u = orang tertentu) — dikirim hanya saat sudah dekat / lewat */
@@ -34209,7 +34209,7 @@ function gdPushTugas(){if(parseFloat(ST._rilis||'0')<4.9)return [];var out=[],ki
     if(m&&!pfMode()&&!ST._mj&&P==='kerja'){try{var w=m.querySelector('.mj-w');if(w){var blok=gdMejaBlok('sales');if(blok){var p=w.querySelector(':scope > p.mj-m');if(p)p.insertAdjacentHTML('afterend',blok);else w.insertAdjacentHTML('afterbegin',blok);}}}catch(e){}}
     return r;};}
   if(typeof mjNav==='function'){var mN=mjNav;mjNav=function(){var h=mN.apply(this,arguments),P=(ST._mj&&!ST._mj.p)?'':(ST._mjP||'kerja');
-    var b=[['stok','Stok & pinjam'],['tm','Tugas meeting']].map(function(x){return '<button type="button" data-f="mjNav_'+x[0]+'"'+(P===x[0]?' aria-current="page"':'')+' onclick="ST._mjQ=\'\';mjKe(\''+x[0]+'\')">'+x[1]+'</button>';}).join('');
+    var b=[['stok','Kasir'],['tm','Tugas meeting']].map(function(x){return '<button type="button" data-f="mjNav_'+x[0]+'"'+(P===x[0]?' aria-current="page"':'')+' onclick="ST._mjQ=\'\';mjKe(\''+x[0]+'\')">'+x[1]+'</button>';}).join('');
     var i=h.indexOf('<span></span>');return i>=0?(h.slice(0,i)+b+h.slice(i)):h;};}
   if(typeof hdRingkas==='function'){var hR=hdRingkas;hdRingkas=function(){var h=hR.apply(this,arguments);try{h+=gdHdKartu();}catch(e){}return h;};}
   if(typeof drPutusan==='function'){var dP=drPutusan;drPutusan=function(){var L=dP.apply(this,arguments);try{if(Array.isArray(L))L=L.concat(gdPutusan());}catch(e){}return L;};}
@@ -35078,7 +35078,7 @@ function ksrFoto(produk){var C=null;try{C=(catalog()||[]).find(function(c){retur
 function ksrHal(){ksrCss();if(!ksrBoleh())return '<div class="mj-kt"><p class="mj-m">Kasir dipakai Gudang dan Sales.</p></div>';
   var S=ksrSt(),A=ksrBarang(),q=String(ST._ksrQ||'').trim().toLowerCase(),H=ksrHitung(),c=rtCfg(),ec=ksrEcom(S.kanal),bank=((ST.master&&ST.master.bank)||[]).map(function(x){return x&&x.v;}).filter(Boolean);
   if(ST._ksrAkhir)return ksrSelesaiHal(ST._ksrAkhir);
-  if(!A.length)return '<div class="mj-kt"><h3>Kasir</h3><p class="mj-m">Belum ada produk retail. Tandai produknya di Master Product → Retail, lalu Gudang menambah varian di Stok &amp; pinjam → Retail.</p></div>';
+  if(!A.length)return '<div class="mj-kt"><h3>Kasir</h3><p class="mj-m">Belum ada produk retail. Gudang memasukkannya lewat Gudang → Stok produk jadi → ＋ Produk / varian.</p></div>';
   var T=A.filter(function(x){return !q||x.nama.toLowerCase().indexOf(q)>=0;});
   var kiri='<div class="mj-kt" data-f="ksrProduk" style="margin-top:0"><input class="pin" data-f="ksrCari" style="width:100%;min-height:44px;border:1px solid var(--mjl);border-radius:12px;padding:0 12px;font:inherit" value="'+esc(ST._ksrQ||'')+'" placeholder="Cari produk / warna" oninput="ST._ksrQ=this.value" onchange="render()">'+
     '<div class="ks-g">'+T.map(function(x){var n=+S.c[x.k]||0,hb=x.b&&x.stok<=0||!x.b;return '<button type="button" class="ks-p ks-n'+(hb?' hb':'')+'" data-f="ksrP" onclick="ksrTambah('+jsArg(x.k)+',1)"><span class="ks-f">'+((x.b&&x.b.foto)?imgTag(x.b.foto,'width:100%;height:100%;object-fit:cover'):ksrFoto(x.produk))+'</span>'+(n?('<i>'+n+'</i>'):'')+
@@ -35457,6 +35457,32 @@ function fotoIsianPilih(i){var inp=document.getElementById('fmf'+i);if(!inp)retu
     inp.type='hidden';inp.setAttribute('data-foto','1');var w=document.createElement('div');w.style.cssText='display:flex;gap:10px;align-items:center;margin-top:4px';
     w.innerHTML='<span id="fmfoto'+i+'"></span><div><button type="button" class="btn ghost sm" data-f="fotoPilih_'+i+'" onclick="fotoIsianPilih('+i+')">📷 '+(inp.value?'Ganti foto':'Pilih / ambil foto')+'</button><div id="fmfotoSt'+i+'" style="font-size:9.5px;color:var(--muted);margin-top:3px"></div></div>';
     inp.parentNode.insertBefore(w,inp.nextSibling);fotoIsianPrat(i,inp.value);});}catch(e){}return r;};})();
+/* ================= MENU STOK PER DIVISI (patch356, 30 Des 2026) =================
+   User: "aku ga setuju kalau namanya stock & pinjam, karena variabelnya terlalu banyak dan isian di masing2 divisi beda2. sesuaikan sesuai divisinya"
+   → usulan tabel → "boleh gas". Satu mesin (ST.gd, gdHal) tapi nama menu & tab mengikuti divisi:
+   Event & Gudang: digabung ke menu Gudang (Ringkasan, Barang di gudang, Stock opname, Peminjaman, Stok produk jadi, Kasir, Ekspedisi) ·
+   PM & Finance: Pembelian (Purchasing list, Vendor calon, Ekspedisi) · Sales: Kasir (Kasir, Stok produk jadi, Pinjam sampel) ·
+   Creative & Marketing: Toko online (Penjualan & toko, Stok produk jadi, Pinjam sampel) · Holding: Gudang & pembelian (semua) · Direktur: tak ada. */
+const GD_DIV={ep:{judul:'Gudang',tab:[['ringkas','Ringkasan'],['brg','Barang di gudang'],['opn','Stock opname'],['pjm','Peminjaman'],['retail','Stok produk jadi'],['kasir','Kasir'],['eks','Ekspedisi']]},
+  pf:{judul:'Pembelian',tab:[['beli','Purchasing list'],['vc','Vendor calon'],['eks','Ekspedisi']]},
+  sales:{judul:'Kasir',tab:[['kasir','Kasir'],['retail','Stok produk jadi'],['pjm','Pinjam sampel']]},
+  cm:{judul:'Toko online',tab:[['jual','Penjualan & toko'],['retail','Stok produk jadi'],['pjm','Pinjam sampel']]},
+  hd:{judul:'Gudang & pembelian',tab:[['brg','Barang di gudang'],['opn','Stock opname'],['pjm','Peminjaman'],['retail','Stok produk jadi'],['kasir','Kasir'],['jual','Penjualan & toko'],['beli','Purchasing list'],['vc','Vendor calon'],['eks','Ekspedisi']]}};
+function gdDiv(){var m='';try{m=pfMode();}catch(e){}return m===''?'sales':m;}
+function gdDivCfg(){return GD_DIV[gdDiv()]||GD_DIV.hd;}
+function gdJudul(){return gdDivCfg().judul;}
+var pfGudangAsli=null;
+(function(){
+  if(typeof gdNavL==='function'){var gN=gdNavL;gdNavL=function(){var B=gN.apply(this,arguments),ada=B.map(function(x){return x[0];}),C=gdDivCfg(),hd=gdHolding();
+    var T=C.tab.filter(function(t){return t[0]==='ringkas'?gdDiv()==='ep':(hd||ada.indexOf(t[0])>=0);});return T.length?T:B;};}
+  try{['ep','dr'].forEach(function(k){var P=MJ_ORANG[k];if(P&&Array.isArray(P.nav))P.nav=P.nav.filter(function(x){return x[0]!=='stok';});});
+    ['pf','cm','hd'].forEach(function(k){var P=MJ_ORANG[k];if(P&&Array.isArray(P.nav))P.nav.forEach(function(x){if(x[0]==='stok')x[1]=GD_DIV[k].judul;});});}catch(e){}
+  if(typeof pfGudang==='function'){pfGudangAsli=pfGudang;pfGudang=function(){if(gdDiv()==='ep'){try{return gdHal();}catch(e){}}return pfGudangAsli.apply(this,arguments);};}
+  if(typeof gdKe==='function'){var gK=gdKe;gdKe=function(p){if(p!=='tm'&&ST.view!=='app'&&gdDiv()==='ep'){ST._gdH=p||'ringkas';ST._mj=null;ST._mjP='gudang';ST.cur=null;ST._mjAtas=1;ST.view='meja';render();return;}return gK.apply(this,arguments);};}
+  if(typeof renderPF==='function'){var rP=renderPF;renderPF=function(m){try{if(gdDiv()==='ep'&&ST._mjP==='stok')ST._mjP='gudang';}catch(e){}return rP.apply(this,arguments);};}
+  if(typeof nbAngka==='function'){var nA=nbAngka;nbAngka=function(){var A=nA.apply(this,arguments)||{};try{if(gdDiv()==='ep'&&A.stok){A.gudang=(A.gudang||0)+A.stok;delete A.stok;}}catch(e){}return A;};}
+})();
+try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Gudang & pembelian':'Warehouse & purchasing','Pembelian':'Purchasing','Toko online':'Online shop','Barang di gudang':'Warehouse items','Peminjaman':'Loans','Pinjam sampel':'Borrow samples','Stok produk jadi':'Finished-goods stock','Ringkasan':'Summary','Kasir':'Cashier'});}catch(e){}
 </script>
 </body>
 </html>
