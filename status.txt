@@ -1,1 +1,1 @@
-proses|patch365: kartu Pasang tak muncul bagi yang sudah memasang di HP
+live|patch365: kartu Pasang tak muncul bagi yang sudah memasang di HP

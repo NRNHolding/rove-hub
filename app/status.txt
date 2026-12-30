@@ -1,1 +1,1 @@
-live|patch364: HP — Master data, order 23 tahap, data ekstrem
+live|patch365: kartu Pasang tak muncul bagi yang sudah memasang di HP

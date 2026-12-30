@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261231-013730';
+const VERSI='20261231-020932';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -35703,7 +35703,7 @@ try{window.addEventListener('beforeinstallprompt',function(e){try{e.preventDefau
   window.addEventListener('appinstalled',function(){_pasangEv=null;try{render();}catch(x){}});}catch(e){}
 function pasangUa(){try{return navigator.userAgent||'';}catch(e){return '';}}
 function pasangDiHp(){return /iPhone|iPad|iPod|Android/i.test(pasangUa());}
-function pasangPerlu(){try{return !!ST.user&&pasangDiHp()&&!hpTerpasang();}catch(e){return false;}}
+function pasangPerlu(){try{return !!ST.user&&pasangDiHp()&&!hpTerpasang()&&!hpSudahPasang();}catch(e){return false;}}
 function pasangJenis(){var u=pasangUa();if(/Telegram|FBAN|FBAV|Instagram|Line\/|WhatsApp|LinkedInApp|MicroMessenger|; wv\)/i.test(u)||(/iPhone|iPad|iPod/i.test(u)&&!/Safari\//.test(u)))return 'dalam';
   if(/iPhone|iPad|iPod/i.test(u))return 'ios';return 'android';}
 function pasangUrl(){try{return location.origin+location.pathname;}catch(e){return 'https://nrnholding.github.io/rove-hub/';}}
@@ -35919,6 +35919,19 @@ function hpUKelas(){try{var on=window.innerWidth<821;if(document.body&&document.
   'body.hpU [data-f^="vterm_"] span,body.hpU .mk-tr>span{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}'+
   'body.hpU #main [style*="text-overflow:ellipsis"]:not(#docov *),body.hpU #main [style*="text-overflow: ellipsis"]:not(#docov *){white-space:normal!important;overflow-wrap:anywhere;text-overflow:clip!important}'+
   '}';document.head.appendChild(c);}catch(e){}})();
+
+/* ================= KARTU PASANG HANYA UNTUK YANG BELUM MEMASANG (patch365, 31 Des 2026) =================
+   User: "kalau yang sudah di pasang di hp gausah ada pemberitahuannya". Dulu kartu hanya hilang saat HUB dibuka sebagai aplikasi
+   terpasang; dibuka dari link (Discord / WhatsApp → browser) kartu muncul lagi. Kini kartu juga tak muncul bila: HP ini pernah
+   membuka HUB sebagai aplikasi terpasang (tanda di perangkat), atau server (Code.gs 5.9, push.status hp:true) mencatat akun ini
+   sudah punya HP terdaftar notifikasi — perlu untuk iPhone, karena Safari & aplikasi terpasang tak berbagi penyimpanan. */
+function hpSudahPasangKey(){return 'rovehub_hp_terpasang';}
+function hpSudahPasang(){try{if(ST._pushSt&&ST._pushSt.hp===true)return true;return LS.getItem(hpSudahPasangKey())==='1';}catch(e){return false;}}
+function hpTandaiPasang(){try{if(LS.getItem(hpSudahPasangKey())!=='1')LS.setItem(hpSudahPasangKey(),'1');}catch(e){}}
+function hpPasangKartuBuang(){try{if(!hpSudahPasang())return;var k=document.querySelectorAll('[data-f="pasangHp"]');for(var i=0;i<k.length;i++)k[i].remove();}catch(e){}}
+(function(){try{if(hpTerpasang())hpTandaiPasang();}catch(e){}
+  try{window.addEventListener('appinstalled',function(){hpTandaiPasang();hpPasangKartuBuang();});}catch(e){}
+  try{var _psm=pushStatusMuat;pushStatusMuat=function(){var r=_psm.apply(this,arguments);try{if(r&&typeof r.then==='function')r.then(hpPasangKartuBuang,hpPasangKartuBuang);}catch(e){}return r;};}catch(e){}})();
 
 </script>
 </body>
