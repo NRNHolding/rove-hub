@@ -1,1 +1,1 @@
-proses|Kabar tim Holding, pengingat diulang tiap 15 menit, sub-tugas tanpa batas
+proses|Kabar tim Holding, notifikasi semua orang, pengingat diulang tiap 15 menit, sub-tugas tanpa batas
