@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261229-184737';
+const VERSI='20261230-094350';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -34094,7 +34094,7 @@ function gdUsulIngat(id){var t=gdCari(id);if(!t||!t.pic)return;if(parseFloat(ST.
     if(!d||!d.ok){alert('Belum terkirim: '+((d&&d.error)||'server menolak'));return;}
     if((d.terkirim||[]).length){t.usulan.diingat={tgl:hariIni(),by:gdAku()};gdSimpan(t);kilat('✓ '+gdNama(t.pic)+' sudah diingatkan','',5000);}
     else if((d.tanpaAlat||[]).length)alert(gdNama(t.pic)+' belum menyalakan notifikasi.');else if((d.ditahan||[]).length)alert(gdNama(t.pic)+' baru saja diingatkan. Tunggu 15 menit.');}).catch(function(e){alert('Belum terkirim: '+e.message);});}
-function gdUsulBlok(t){var u=t.usulan;if(!u)return '';var id=jsArg(t.id),pic=t.pic===gdAku()||gdHolding();
+function gdUsulBlok(t){var u=t.usulan;if(!u)return '';var id=jsArg(t.id),pic=t.pic===gdAku();   // patch350: usulan ditulis PIC, bukan Holding
   var isi=u.kirim?('<div class="gd-us"><b>Usulan '+esc(gdNama((u.kirim||{}).by))+':</b> '+esc(u.teks||'')+'</div>'):'<div class="mj-m">Usulan keputusan belum ditulis'+(u.ingat?(' · '+esc(gdNama(u.ingat))+' wajib mengingatkan'):'')+(u.diingat?(' · diingatkan '+esc(tglID(u.diingat.tgl))):'')+'.</div>';
   var p=u.putus?('<div class="mj-m"><span class="'+(u.putus.hasil==='Setuju'?'au-ok':'au-wr')+'">'+(u.putus.hasil==='Setuju'?'Disetujui':'Ditolak')+'</span> '+esc(gdNama(u.putus.by))+' · '+esc(tglID(u.putus.tgl))+(u.putus.cat?(' · '+esc(u.putus.cat)):'')+'</div>'):'';
   var b='';if(!t.done){if(pic)b+=auBtn(u.kirim?'Ubah usulan':'Tulis usulan','gdUsulTulis('+id+')',u.kirim?'mj-a':'mj-t1','gdUsulTulis');
@@ -34106,7 +34106,7 @@ function gdTmKartu(t,lengkap){var s=gdTmStatus(t),id=jsArg(t.id),bisa=gdTmBoleh(
     (buka?gdTmDetail(t):gdTmLogBlok(t))+(t.ingat&&!t.done?('<small data-f="gdTmDiingat">Diingatkan '+esc(gdNama(t.ingat.by))+', '+esc(tglID(t.ingat.tgl))+'</small>'):'')+gdUsulBlok(t)+'</div>'+
     '<div style="display:flex;flex-wrap:wrap;gap:6px">'+
       (pantau?(auBtn('Ingatkan','gdTmIngat('+id+')','mj-t1','gdTmIngat')+auBtn(buka?'Tutup detail':'Detail','gdTmDetailBuka('+id+')','mj-t2','gdTmDetail')):
-       ((bisa?(auBtn('Catat kemajuan','gdTmCatat('+id+')','mj-t2')+auBtn('Selesai','gdTmSelesai('+id+')','mj-t1','gdTmSelesai')):'')+
+       ((bisa?(auBtn('Catat kemajuan','gdTmCatat('+id+')','mj-t2')+(gdTmBolehSelesai(t)?auBtn('Selesai','gdTmSelesai('+id+')','mj-t1','gdTmSelesai'):'')):'')+
         (lengkap&&gdHolding()?(t.done?auBtn('Buka lagi','gdTmBuka('+id+')','mj-a'):(auBtn('Ubah','gdTmUbah('+id+')','mj-a')+auBtn('Hapus','gdTmHapus('+id+')','mj-a'))):'')))+'</div></div>';}
 function gdTmHal(){var H=gdHolding(),F=ST._gdTmF||(H?'*':'saya'),a=gdAku(),L=gdTm();
   var T=F==='saya'?L.filter(function(t){return t.pic===a||gdIkut(t).indexOf(a)>=0||(t.usulan&&t.usulan.ingat===a);}):F==='selesai'?L.filter(function(t){return t.done;}):F==='*'?L.filter(function(t){return !t.done;}):L.filter(function(t){return !t.done&&t.pic===F;});
@@ -34756,11 +34756,11 @@ function gdTmCatatIsi(t,v,x){var nx=String(v.nx||'').trim().slice(0,200),f=Strin
   var e={t:Date.now(),tgl:hariIni(),by:gdAku(),x:x.slice(0,300)};if(nx)e.nx=nx;if(tg)e.fu=tg;
   var tb=String(v.target==null?'':v.target);if(/^\d{4}-\d\d-\d\d$/.test(tb)&&tb!==(t.target||'')){e.tgtLama=t.target||'';e.tgt=tb;t.target=tb;}
   if(tg)t.fu={tgl:tg,x:nx,by:gdAku(),t:Date.now()};else delete t.fu;return e;}
-function gdTmLogBlok(t){var L=t.log||[],lg=L.slice(-1)[0],fu=t.done?null:t.fu,h='';
-  if(lg)h+='<small>Terakhir: '+(lg.tg?'💬 ':'')+esc(lg.x)+' ('+esc(gdNama(lg.by))+', '+esc(tglID(lg.tgl))+')'+(lg.tgt?(' · target digeser '+esc(lg.tgtLama?tglID(lg.tgtLama):'—')+' → '+esc(tglID(lg.tgt))):'')+'</small>';
+function gdTmLogBlok(t){var L=t.log||[],lg=L.filter(function(x){return !x.ig;}).slice(-1)[0],fu=t.done?null:t.fu,h='';
+  if(lg)h+='<small>Terakhir: '+(lg.tg?'💬 ':'✎ ')+esc(lg.x)+' ('+esc(gdNama(lg.by))+', '+esc(tglID(lg.tgl))+')'+(lg.tgt?(' · target digeser '+esc(lg.tgtLama?tglID(lg.tgtLama):'—')+' → '+esc(tglID(lg.tgt))):'')+'</small>';
   if(fu&&fu.tgl){var d=gdHari(fu.tgl);h+='<small data-f="gdTmFu">Follow-up berikutnya: <b>'+esc(tglID(fu.tgl))+'</b> <span class="gd-p '+(d<0?'w':d===0?'k':'')+'">'+(d<0?('lewat '+(-d)+' hari'):d===0?'hari ini':(d+' hari lagi'))+'</span>'+(fu.x?(' — '+esc(fu.x)):'')+'</small>';}
   if(L.length>1)h+='<details data-f="gdTmRiwayat" style="margin-top:3px"><summary style="cursor:pointer;font-size:12px;color:var(--muted)">Riwayat ('+L.length+')</summary>'+
-    L.slice().reverse().map(function(x){return '<div style="font-size:12px;line-height:1.5;padding:3px 0;border-top:1px dashed var(--line)'+(x.tg?';color:var(--brand)':'')+'"><b>'+esc(tglID(x.tgl))+'</b> · '+esc(gdNama(x.by))+(x.tg?' 💬 menanggapi':'')+' — '+esc(x.x)+(x.nx?(' <span style="color:var(--muted)">→ '+esc(x.nx)+'</span>'):'')+(x.fu?(' <span style="color:var(--muted)">(follow-up '+esc(tglID(x.fu))+')</span>'):'')+(x.tgt?(' <span class="gd-p k">target '+esc(x.tgtLama?tglID(x.tgtLama):'—')+' → '+esc(tglID(x.tgt))+'</span>'):'')+'</div>';}).join('')+'</details>';
+    L.slice().reverse().map(function(x){return '<div style="font-size:12px;line-height:1.5;padding:3px 0;border-top:1px dashed var(--line)'+(x.tg?';color:var(--brand)':'')+'">'+(x.tg?'💬 ':x.ig?'🔔 ':'✎ ')+'<b>'+esc(tglID(x.tgl))+'</b> · '+esc(gdNama(x.by))+(x.tg?' menanggapi':'')+' — '+esc(x.x)+(x.nx?(' <span style="color:var(--muted)">→ '+esc(x.nx)+'</span>'):'')+(x.fu?(' <span style="color:var(--muted)">(follow-up '+esc(tglID(x.fu))+')</span>'):'')+(x.tgt?(' <span class="gd-p k">target '+esc(x.tgtLama?tglID(x.tgtLama):'—')+' → '+esc(tglID(x.tgt))+'</span>'):'')+'</div>';}).join('')+'</details>';
   return h;}
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Hasil / kemajuan':'Result / progress','Langkah berikutnya':'Next step','Follow-up berikutnya':'Next follow-up','Besok':'Tomorrow','2 hari lagi':'In 2 days','3 hari lagi':'In 3 days','Minggu depan':'Next week','Follow-up berikutnya — tanggal':'Next follow-up — date','kapan dicek lagi; kamu diingatkan di tanggal ini':'when to check again; you are reminded on this date','Tidak perlu follow-up lagi':'No further follow-up','Target selesai (deadline)':'Target (deadline)','ubah kalau targetnya mundur / maju — tercatat di riwayat':'change it if the target moves — kept in the history','belum ada target — isi kalau sudah jelas':'no target yet — fill in once known','Tulis kemajuannya.':'Write the progress.'});}catch(e){}
 
@@ -34791,14 +34791,14 @@ function gdTmDetail(t){var id=jsArg(t.id),L=(t.log||[]).slice().reverse(),fu=t.f
     '<small>Asal: '+esc(t.rapat||'bukan dari meeting')+(t.tglRapat?(' · dibuat '+esc(tglID(t.tglRapat))):'')+'</small>'+
     (fu&&fu.tgl?('<small>Follow-up berikutnya: <b>'+esc(tglID(fu.tgl))+'</b>'+(fu.x?(' — '+esc(fu.x)):'')+'</small>'):'')+
     '<div style="font-size:12px;font-weight:700;margin-top:6px">Riwayat ('+L.length+')</div>'+
-    (L.length?L.map(function(x){return '<div style="font-size:12px;line-height:1.5;padding:3px 0;border-top:1px dashed var(--line)'+(x.tg?';color:var(--brand)':'')+'"><b>'+esc(tglID(x.tgl))+'</b> · '+esc(gdNama(x.by))+(x.tg?' 💬 menanggapi':'')+' — '+esc(x.x)+(x.nx?(' <span style="color:var(--muted)">→ '+esc(x.nx)+'</span>'):'')+(x.fu?(' <span style="color:var(--muted)">(follow-up '+esc(tglID(x.fu))+')</span>'):'')+(x.tgt?(' <span class="gd-p k">target '+esc(x.tgtLama?tglID(x.tgtLama):'—')+' → '+esc(tglID(x.tgt))+'</span>'):'')+'</div>';}).join(''):'<small>Belum ada catatan kemajuan.</small>')+
-    '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+auBtn('Tanggapi','gdTmTanggap('+id+')','mj-t1','gdTmTanggap')+auBtn('Ubah','gdTmUbah('+id+')','mj-a')+auBtn('Hapus','gdTmHapus('+id+')','mj-a')+auBtn('Tandai selesai','gdTmSelesai('+id+')','mj-a')+'</div></div>';}
-function gdTmIngat(id){var t=gdCari(id);if(!t||!t.pic)return;if(parseFloat(ST._rilis||'0')<4.6){alert('Server belum memakai Code.gs 4.6.');return;}
+    (L.length?L.map(function(x){return '<div style="font-size:12px;line-height:1.5;padding:3px 0;border-top:1px dashed var(--line)'+(x.tg?';color:var(--brand)':'')+'">'+(x.tg?'💬 ':x.ig?'🔔 ':'✎ ')+'<b>'+esc(tglID(x.tgl))+'</b> · '+esc(gdNama(x.by))+(x.tg?' menanggapi':'')+' — '+esc(x.x)+(x.nx?(' <span style="color:var(--muted)">→ '+esc(x.nx)+'</span>'):'')+(x.fu?(' <span style="color:var(--muted)">(follow-up '+esc(tglID(x.fu))+')</span>'):'')+(x.tgt?(' <span class="gd-p k">target '+esc(x.tgtLama?tglID(x.tgtLama):'—')+' → '+esc(tglID(x.tgt))+'</span>'):'')+'</div>';}).join(''):'<small>Belum ada catatan kemajuan.</small>')+
+    '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+auBtn('Tanggapi','gdTmTanggap('+id+')','mj-t1','gdTmTanggap')+auBtn('Ingatkan','gdTmIngat('+id+')','mj-t2')+(gdHolding()?(auBtn('Ubah','gdTmUbah('+id+')','mj-a')+auBtn('Hapus','gdTmHapus('+id+')','mj-a')):'')+'</div></div>';}
+function gdTmIngat(id){var t=gdCari(id);if(!t||!t.pic||!(gdTmPantau(t)||(t.usulan&&t.usulan.ingat===gdAku())))return;if(parseFloat(ST._rilis||'0')<4.6){alert('Server belum memakai Code.gs 4.6.');return;}
   var a=gdAku(),U=[t.pic].concat(gdIkut(t)).filter(function(u,i,A){return u&&u!==a&&A.indexOf(u)===i;}).slice(0,8);if(!U.length)return;
   var fu=t.fu,sisa=t.target?gdHari(t.target):null,ket=fu&&fu.tgl?('follow-up '+tglID(fu.tgl)+(fu.x?(': '+fu.x):'')):(t.target?(sisa<0?('lewat target '+(-sisa)+' hari'):('target '+tglID(t.target))):'');
   backendTanya('push.ingat',{u:U,o:t.id,j:'🔔 '+timBesar(ST.userName||'')+' mengingatkan: '+t.judul,i:((ket?(ket+' — '):'')+'catat kemajuannya di Agenda.').slice(0,240)}).then(function(d){
     if(!d||!d.ok){alert('Belum terkirim: '+((d&&d.error)||'server menolak'));return;}
-    var ok=d.terkirim||[];if(ok.length){t.ingat={tgl:hariIni(),by:a,u:ok};gdSimpan(t);kilat('✓ '+ok.map(gdNama).join(', ')+' sudah diingatkan','',5000);}
+    var ok=d.terkirim||[];if(ok.length){t.ingat={tgl:hariIni(),by:a,u:ok};if(!Array.isArray(t.log))t.log=[];t.log.push({t:Date.now(),tgl:hariIni(),by:a,x:'mengingatkan '+ok.map(gdNama).join(', '),ig:1});gdSimpan(t);kilat('✓ '+ok.map(gdNama).join(', ')+' sudah diingatkan','',5000);}
     else if((d.tanpaAlat||[]).length)alert(U.map(gdNama).join(', ')+' belum menyalakan notifikasi.');else if((d.ditahan||[]).length)alert('Baru saja diingatkan. Tunggu 15 menit.');}).catch(function(e){alert('Belum terkirim: '+e.message);});}
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Ingatkan':'Remind','Detail':'Details','Tutup detail':'Close details','Catat catatan':'Add note','Tandai selesai':'Mark done'});}catch(e){}
 
@@ -34817,7 +34817,7 @@ function gdTmKabarCatat(t,e){var i=e.x+(e.nx?(' → '+e.nx):'')+(e.fu?(' · foll
 /* ===== patch338 (user: "disini holding juga bisa menanggapi") =====
    Detail tugas (Holding di tugas orang lain): Tanggapi → masuk riwayat sebagai {tg:1}, PIC + yang ikut diberi notifikasi (push.ingat),
    pimpinan lain ikut terinfo (push.kabar). Tanggapan tak mengubah follow-up / target. */
-function gdTmTanggap(id){var t=gdCari(id);if(!t||!gdHolding())return;var U=[t.pic].concat(gdIkut(t)).filter(function(u,i,A){return u&&u!==gdAku()&&A.indexOf(u)===i;});
+function gdTmTanggap(id){var t=gdCari(id);if(!t||!gdTmPantau(t))return;var U=[t.pic].concat(gdIkut(t)).filter(function(u,i,A){return u&&u!==gdAku()&&A.indexOf(u)===i;});
   askForm({judul:'Tanggapi',sub:t.judul,tanpaDraf:true,fields:[{k:'x',label:'Tanggapan untuk '+(U.map(gdNama).join(', ')||'PIC'),type:'textarea',val:'',req:true,ph:'mis. Oke, minta hitungan potongannya tertulis dari ZIP'}],
   ok:function(v){var x=String(v.x||'').trim();if(!x){alert('Tulis tanggapannya.');return;}if(!Array.isArray(t.log))t.log=[];t.log.push({t:Date.now(),tgl:hariIni(),by:gdAku(),x:x.slice(0,300),tg:1});gdSimpan(t);
     var nm=timBesar(ST.userName||ST.user||'');gdTmKabar(t,'💬 '+nm+' menanggapi: '+t.judul,x);
@@ -35151,6 +35151,22 @@ function opsiMaterial(id){var o=(ST.orders||[]).find(function(x){return x.id===i
   if(typeof namaBarisTampil==='function'){var nB=namaBarisTampil;namaBarisTampil=function(l){var n=nB.apply(this,arguments);return (l&&l.opsiMat&&l.bahan&&n.indexOf(l.bahan)<0)?(n+' ('+l.bahan+')'):n;};}
 })();
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'＋ Opsi material':'＋ Material option','Opsi material':'Material option','Material lain':'Other material','Atau ketik material':'Or type a material'});}catch(e){}
+/* ================= TOMBOL BERBINGKAI (patch350, 30 Des 2026) =================
+   User: "dikasih frame dong biar tau kalau itu fitur klik terpisah. berlaku untuk semua yang seperti itu ya."
+   Tombol bergaya tautan di dashboard (.mj-a: Tugas meeting, Stok & pinjam, ← Kembali, Masuk / keluar, Struk, dst.) kini berbingkai. */
+(function(){try{var c=document.createElement('style');c.id='mjaFrame';
+  c.textContent='.mj-a{border:1px solid var(--mjl,#d7daee)!important;background:#fff!important;border-radius:10px!important;padding:0 14px!important;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;line-height:1.2;text-align:center}'+
+    '.mj-a:hover{border-color:var(--mja,#4b49dc)!important;background:var(--mjt,#e6e6fd)!important}.mj-a:disabled{opacity:.55;cursor:default}';
+  document.head.appendChild(c);}catch(e){}})();
+/* ================= TOMBOL TUGAS SESUAI PERAN (patch350, 30 Des 2026) =================
+   User: "pastikan fitur terkait catat kemajuan, tanggapi, dan ingatkan. itu sesuai dengan tugasnya. jika POV holding ya tidak bisa catat kemajuan."
+   PIC: Catat kemajuan + Selesai · ikut diingatkan: Catat kemajuan · Holding / Direktur yang bukan PIC: Ingatkan + Detail (Tanggapi);
+   Ubah / Hapus khusus Holding · staf lain hanya melihat. Ingatkan tercatat di riwayat (🔔). */
+function gdTmPimpinan(){return gdHolding()||myRoles().indexOf('Direktur Utama')>=0;}
+function gdTmBolehSelesai(t){return !!t&&!t.done&&t.pic===gdAku();}
+gdTmBoleh=function(t){var a=gdAku();return !!t&&(t.pic===a||gdIkut(t).indexOf(a)>=0);};
+gdTmPantau=function(t){var a=gdAku();return !!t&&!t.done&&gdTmPimpinan()&&t.pic!==a&&gdIkut(t).indexOf(a)<0;};
+(function(){if(typeof gdTmSelesai!=='function')return;var gS=gdTmSelesai;gdTmSelesai=function(id){var t=gdCari(id);if(!gdTmBolehSelesai(t)){alert('Tugas ditandai selesai oleh PIC-nya.');return;}return gS.apply(this,arguments);};})();
 </script>
 </body>
 </html>

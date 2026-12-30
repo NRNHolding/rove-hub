@@ -1,1 +1,1 @@
-proses|Tombol berbingkai + tombol tugas sesuai peran
+live|Tombol berbingkai & tugas sesuai peran
