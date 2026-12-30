@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261230-102710';
+const VERSI='20261230-104059';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -3579,7 +3579,7 @@ function leadKatalogBlok(l){
         '<b style="font-size:11.5px;flex:1;min-width:0">'+esc(it.nama)+'</b>'+
         '<label style="font-size:10px;color:var(--muted)">Qty <input class="pin n" type="number" style="width:72px;display:inline-block" value="'+(it.qty||0)+'" onchange="leadItemSet(\''+l.id+'\','+i+',\'qty\',this.value)"></label>'+
         '<button class="xrow" onclick="leadItemDel(\''+l.id+'\','+i+')">✕</button></div>'+
-      '<input class="pin" style="font-size:11px;margin-top:7px" value="'+esc(it.note||'')+'" placeholder="maunya client untuk produk ini — mis. warna earth tone, jangan mengkilap" onchange="leadItemSet(\''+l.id+'\','+i+',\'note\',this.value)">'+
+      '<input class="pin" style="font-size:11px;margin-top:7px" value="'+esc(it.note||'')+'" placeholder="maunya client untuk produk ini — mis. warna earth tone, jangan mengkilap" onchange="leadItemSet(\''+l.id+'\','+i+',\'note\',this.value)">'+opsiLainIsian('leadOpsiSet(\''+l.id+'\','+i+',',it)+
       /* Personalisasi: jasa dan tekniknya, dua dropdown terpisah. Dulu tak ada
          sama sekali, jadi permintaan client soal inisial/logo hilang di sini
          dan ditanyakan ulang di Inquiry. */
@@ -3985,7 +3985,7 @@ function kirimKeInquiry(id){
          konfirmasi dengan Rp 0. Yang tak berharga ikut antre seperti yang lain. */
       /* teknik yang sudah disebut client di prospek ikut ke barisnya — kolom
          inilah yang tercetak di PO ke vendor */
-      perso:'-',fixed:!!(K&&hpp>0)});});
+      perso:'-',fixed:!!(K&&hpp>0),qtyLain:opsiLainBaca(it.qtyLain,1),matLain:opsiLainBaca(it.matLain)});});   // patch353: qty / material lain dari prospek
   /* custom belum punya produk bernama — satu baris kosong supaya PM tak mulai dari nol */
   if(!lines.length&&!liveSaja)lines.push({produk:l.produk||'(belum dirinci)',bahan:'',
     sumber:vendorNames()[0]||'Radja Leather',qty:+l.qty||0,hpp:0,jual:0,
@@ -23749,6 +23749,7 @@ function rfqPesanGabung(o,l){
   var b=briefGet(o),k=rfqKulit(l);
   P.push('📨 **PERMINTAAN — '+vendor+'**','');
   P.push('**'+(namaBarisTampil(l)||'(tanpa nama)')+'** · '+lqRfq(l)+(jenis==='live'?' pcs dikerjakan di lokasi':' pcs'));
+  try{var QL=rfqQtyLain(o,l);if(QL.length)P.push('Mohon harga juga untuk qty: '+QL.join(' / ')+' pcs');}catch(e){}   // patch353
   P.push('Order: '+dcRef(o)+' · client '+o.customer);
 
   /* ---- ukuran & spesifikasi, hanya yang jadi urusan vendor ini ---- */
@@ -24000,7 +24001,7 @@ function rfqSpekBaris(o,l){var S=rfqSpekBarisAsli(o,l);
 function rfqSpekBarisAsli(o,l){
   var b=briefGet(o),S=[];
   var tambah=function(k,v){if(v&&String(v).trim()&&String(v)!=='-')S.push('• '+k+': '+v);};
-  tambah('Qty',lqRfq(l)+' pcs');
+  tambah('Qty',lqRfq(l)+' pcs'+(function(){try{var QL=rfqQtyLain(o,l);return QL.length?(' — mohon harga juga untuk '+QL.join(' / ')+' pcs'):'';}catch(e){return '';}})());   // patch353
   var u=function(f){return tplUmum(o,l,f);};   // template kombinasi: yang beda antar baris → "per kombinasi" (27 Okt)
   tambah('Material utama',u('mainMat'));
   tambah('Accessories',tplAksTeks(o,l));
@@ -24040,7 +24041,7 @@ function rfqPesan(o,l){
   else if(lineImgs(l).length)P=P.concat(['','_Gambar acuan ada di HUB (file unggahan) — minta dikirim manual._']);
   var lam=[].concat(briefGet(o).logoFiles||[],briefGet(o).persoFiles||[],briefGet(o).lainFiles||[]);
   if(lam.length)P.push('','_Lampiran logo/personalisasi: '+lam.map(function(f){return f.nama;}).join(', ')+' — kirim manual dari HUB._');
-  P.push('','Mohon dibantu harga per pcs untuk qty di atas. Terima kasih 🙏');
+  P.push('','Mohon dibantu harga per pcs untuk tiap qty di atas. Terima kasih 🙏');
   return P.join('\n');}
 /* ================= FASE PROFITABILITY =================
    HPP dari vendor vs harga jual yang kita set — sebelum quotation dikirim. */
@@ -35222,6 +35223,52 @@ function lampiranMediaAdd(id,slot){var o=(ST.orders||[]).find(function(x){return
   if(typeof pfHal==='function'){var pH=pfHal;pfHal=function(o){var h=pH.apply(this,arguments);try{if(h.indexOf('data-f="mjBatal"')<0)h+=kartu(o);}catch(e){}return h;};}
 })();
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Revisi atau batalkan order':'Revise or cancel the order','✎ Revisi order':'✎ Revise order','✕ Batalkan order':'✕ Cancel order'});}catch(e){}
+/* ================= QTY & MATERIAL LAIN SEJAK INQUIRY (patch353, 30 Des 2026) =================
+   User: "ketika proses inquiry, apa sudah bisa opsi qty?" → usulan → "buatkan aja".
+   Tiap produk di prospek & Inquiry punya isian Qty lain (mis. 200, 300) dan Material lain (mis. Faux) → l.qtyLain / l.matLain.
+   Begitu order di Project Costing (panel Minta harga vendor / Penentuan harga jual dibuka), HUB membuat sendiri Opsi qty & Opsi material
+   (sekali per isian, ditandai l._opsiLain). Permintaan harga ke vendor ikut menanyakan semua qty itu, dan Catat jawaban punya isian
+   HPP per qty yang langsung mengisi HPP opsinya. */
+function opsiLainBaca(v,angka){var A=Array.isArray(v)?v:String(v==null?'':v).split(/[,;/]+/);A=A.map(function(x){return String(x).trim();}).filter(Boolean);
+  if(angka)A=A.map(function(x){return Math.round(+String(x).replace(/[^0-9]/g,'')||0);}).filter(function(x){return x>0;});
+  return A.filter(function(x,i){return A.indexOf(x)===i;}).slice(0,6);}
+function opsiLainIsian(awal,x){x=x||{};var q=(opsiLainBaca(x.qtyLain,1)).join(', '),m=(opsiLainBaca(x.matLain)).join(', ');
+  return '<div data-f="opsiLain" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:7px;font-size:10.5px;color:var(--muted);align-items:center"><span style="font-weight:700">Client minta harga lain?</span>'+
+    '<label>Qty lain <input class="pin n" style="width:110px;display:inline-block" value="'+esc(q)+'" placeholder="mis. 200, 300" onchange="'+awal+'\'qtyLain\',this.value)"></label>'+
+    '<label>Material lain <input class="pin" style="width:140px;display:inline-block" value="'+esc(m)+'" placeholder="mis. Faux" onchange="'+awal+'\'matLain\',this.value)"></label></div>';}
+function leadOpsiSet(id,i,f,v){var l=leadsAll().find(function(x){return x.id===id;});if(!l)return;var it=leadItems(l)[i];if(!it)return;it[f]=opsiLainBaca(v,f==='qtyLain');l._m=Date.now();saveLeads();render();}
+function inqOpsiSet(id,li,f,v){var o=(ST.orders||[]).find(function(x){return x.id===id;});if(!o)return;var l=((o.pricing||{}).lines||[])[li];if(!l)return;l[f]=opsiLainBaca(v,f==='qtyLain');delete l._opsiLain;o._m=Date.now();save();render();}
+function rfqQtyLain(o,l){var k=opsiKunci(l),base=lqRfq(l),out=[];opsiDaftar(o).forEach(function(op){var q=+((op.qty||{})[k])||0;if(q>0&&q!==base&&out.indexOf(q)<0)out.push(q);});return out.sort(function(a,b){return a-b;});}
+function opsiMaterialBuat(o,li,mat){var l0=o.pricing.lines[li];if(!l0)return null;mat=String(mat||'').trim();if(!mat)return null;
+  if(String(l0.bahan||'').trim().toLowerCase()===mat.toLowerCase())return null;
+  if(o.pricing.lines.some(function(l){return l.produk===l0.produk&&String(l.bahan||'').trim().toLowerCase()===mat.toLowerCase();}))return null;
+  var kLama=opsiKunci(l0);if(!l0.opsiMat){l0.opsiMat=true;var kBaru=opsiKunci(l0);opsiDaftar(o).forEach(function(op){['qty','qtyPO','hpp','mg','jual','dc','dcT'].forEach(function(f){if(op[f]&&op[f][kLama]!=null&&kLama!==kBaru){op[f][kBaru]=op[f][kLama];delete op[f][kLama];}});});}
+  var l1=JSON.parse(JSON.stringify(l0));['rfq','hpp','jual','_jualManual','fixed','qtyPO','kode','tiers','konf','konfKatalog','hargaKonf','nego','qtyLain','matLain','_opsiLain'].forEach(function(f){delete l1[f];});
+  l1.bahan=mat;l1.opsiMat=true;l1.opsiMatAlt=true;l1.qtyAlt=+l0.qty||0;l1.qty=0;l1.hpp=0;l1.jual=0;l1.fixed=false;o.pricing.lines.splice(li+1,0,l1);var k1=opsiKunci(l1);
+  opsiDaftar(o).forEach(function(op){if(!op.qty)op.qty={};op.qty[k1]=0;});if(!o.opsiUtamaNama&&!opsiDaftar(o).length)o.opsiUtamaNama='Opsi 1 — '+(l0.bahan||l0.produk);
+  var op={id:'op'+Math.random().toString(36).slice(2,7),nama:'Opsi '+(opsiDaftar(o).length+2)+' — '+mat,qty:{},jual:{}};
+  o.pricing.lines.forEach(function(l){op.qty[opsiKunci(l)]=l===l1?l1.qtyAlt:(l===l0?0:(+l.qty||0));});if(!Array.isArray(o.opsi))o.opsi=[];o.opsi.push(op);return op;}
+function opsiQtyBuat(o,li,q){var l0=o.pricing.lines[li];if(!l0||!(q>0)||q===(+l0.qty||0))return null;var k0=opsiKunci(l0);
+  if(opsiDaftar(o).some(function(op){return +((op.qty||{})[k0])===q;}))return null;
+  var op={id:'op'+Math.random().toString(36).slice(2,7),nama:'Opsi '+(opsiDaftar(o).length+2)+' — '+(l0.produk||'')+' '+q+' pcs',qty:{},jual:{}};
+  o.pricing.lines.forEach(function(l){op.qty[opsiKunci(l)]=l===l0?q:(+l.qty||0);});if(!Array.isArray(o.opsi))o.opsi=[];o.opsi.push(op);return op;}
+function opsiLainTerapkan(o){if(!o||(+o.phase||0)<1||o.done||o.status==='Cancel'||!o.pricing||!Array.isArray(o.pricing.lines))return 0;var n=0,cat=[];
+  o.pricing.lines.slice().forEach(function(l){if(!l||l._opsiLain||l.opsiMatAlt)return;var Q=opsiLainBaca(l.qtyLain,1),M=opsiLainBaca(l.matLain);if(!Q.length&&!M.length)return;
+    l._opsiLain=1;Q.forEach(function(q){var li=o.pricing.lines.indexOf(l);if(opsiQtyBuat(o,li,q)){n++;cat.push((l.produk||'')+' '+q+' pcs');}});
+    M.forEach(function(m){var li=o.pricing.lines.indexOf(l);if(opsiMaterialBuat(o,li,m)){n++;cat.push((l.produk||'')+' '+m);}});});
+  if(n){logHist(o,'Opsi dari Inquiry dibuat otomatis: '+cat.join(', ')+' — harganya ikut ditanyakan ke vendor');o._m=Date.now();try{save();}catch(e){}}return n;}
+(function(){
+  if(typeof inqKartu==='function'){var iK=inqKartu;inqKartu=function(o,l,li,no){var h=iK.apply(this,arguments);try{if(o&&l&&(+o.phase||0)<1&&!l.opsiMatAlt&&lineJenis(l)==='produk')h+=opsiLainIsian('inqOpsiSet('+jsArg(o.id)+','+li+',',l);}catch(e){}return h;};}
+  if(typeof rfqPanel==='function'){var rP3=rfqPanel;rfqPanel=function(o){try{opsiLainTerapkan(o);}catch(e){}return rP3.apply(this,arguments);};}
+  if(typeof profitPanel==='function'){var pP3=profitPanel;profitPanel=function(o){try{opsiLainTerapkan(o);}catch(e){}return pP3.apply(this,arguments);};}
+  if(typeof rfqJawab==='function'){var rJ=rfqJawab;rfqJawab=function(id,i){var o=(ST.orders||[]).find(function(x){return x.id===id;}),l=o&&o.pricing&&o.pricing.lines[i];var Q=(o&&l)?rfqQtyLain(o,l):[];if(!Q.length)return rJ.apply(this,arguments);
+    var AF=askForm;askForm=function(cfg){askForm=AF;try{var k=opsiKunci(l),hp=function(q){var h=0;opsiDaftar(o).forEach(function(op){if(+((op.qty||{})[k])===q&&+((op.hpp||{})[k])>0)h=+op.hpp[k];});return h;};
+        var at=cfg.fields.findIndex(function(f){return f.k==='note';});var add=Q.map(function(q){return {k:'hq'+q,label:'HPP / pcs untuk '+q+' pcs (opsi)',type:'money',val:hp(q)||'',hint:'kosongkan kalau vendor belum menjawab qty ini'};});
+        Array.prototype.splice.apply(cfg.fields,[at<0?cfg.fields.length:at,0].concat(add));var ok=cfg.ok;
+        cfg.ok=function(v){Q.forEach(function(q){var h=moneyVal(v['hq'+q]);if(h>0)opsiDaftar(o).forEach(function(op){if(+((op.qty||{})[k])===q){if(!op.hpp)op.hpp={};op.hpp[k]=h;}});});return ok.apply(this,arguments);};}catch(e){}return AF(cfg);};
+    try{return rJ.apply(this,arguments);}finally{askForm=AF;}};}
+})();
+try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Client minta harga lain?':'Client wants other prices?','Qty lain':'Other qty','Material lain':'Other material'});}catch(e){}
 </script>
 <script>
 /* ================= APP ROVE — app kecil di HP, terpisah dari HUB (18 Des 2026) =================
