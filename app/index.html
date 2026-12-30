@@ -1221,7 +1221,7 @@ const KEY='rovehub_orders_v18';
 /* ================= VERSI YANG SEDANG BERJALAN =================
    Diisi otomatis oleh terbitkan.js waktu salinan ini diterbitkan; '-' berarti
    dibuka langsung dari berkas, bukan dari alamat terbitannya. */
-const VERSI='20261230-154306';
+const VERSI='20261230-231256';
 /* ================= UPDATE APP (patch294, 21 Des) =================
    User: "versi sebelumnya tetap di pakai, dan akan update ketika di pencet update app" · "rove hub juga sama".
    sw.js membuka HUB dari versi yang TERPASANG di perangkat (simpanan 'rove-hub', kunci __app — jangan diganti, versi lama
@@ -14499,7 +14499,7 @@ function lhTim(){if(!timBoleh()||!lhBisa())return '';lhMuat();var D=ST._lh||{L:[
   if(!D.ok)return kp+'<p>'+(D.galat?('Laporan belum bisa dimuat: '+esc(D.galat)):'Memuat…')+'</p>';if(!t)return kp+'<p>Belum ada laporan. Tim diingatkan tiap hari kerja mulai jam 16.00.</p>';
   var U=timOrang().filter(function(u){return jabatanList(u).indexOf('Direktur Utama')<0;}).map(function(u){return String(u.username).trim().toLowerCase();});D.L.forEach(function(x){if(x.t===t&&U.indexOf(x.u)<0)U.push(x.u);});
   var K=U.map(function(u){return {u:u,r:lhPunya(u,t)};}),n=K.filter(function(x){return x.r;}).length,kd=K.filter(function(x){return x.r&&x.r.k;}).length,s=function(x){return x.r?(x.r.k?0:1):2;};K.sort(function(a,b){return s(a)-s(b);});
-  return kp+'<div class="lh-t"><label><span class="lh-sr">Tanggal laporan</span><select data-f="lhTgl" onchange="ST._lhT=this.value;render()">'+H.slice(0,31).map(function(x){return '<option value="'+x+'"'+(x===t?' selected':'')+'>'+esc(lhHariTeks(x))+'</option>';}).join('')+'</select></label><span>'+(lang()==='en'?(n+' of '+K.length+' sent, '+kd+' with obstacles'):(n+' dari '+K.length+' sudah mengirim, '+kd+' ada kendala'))+'</span></div>'+
+  return kp+'<div class="lh-t"><label><select data-f="lhTgl" aria-label="Tanggal laporan" onchange="ST._lhT=this.value;render()">'+H.slice(0,31).map(function(x){return '<option value="'+x+'"'+(x===t?' selected':'')+'>'+esc(lhHariTeks(x))+'</option>';}).join('')+'</select></label><span>'+(lang()==='en'?(n+' of '+K.length+' sent, '+kd+' with obstacles'):(n+' dari '+K.length+' sudah mengirim, '+kd+' ada kendala'))+'</span></div>'+
     '<div class="tim-g">'+K.map(function(x){var r=x.r,B=(r&&r.b)||[];return '<section class="tim-o" data-f="lhOrang"><h3>'+esc(timBesar(x.u))+'</h3>'+(r?('<small>'+(lang()==='en'?'Sent at ':'Terkirim jam ')+lhJam(r.w)+'</small>'+lhTimHari(r)+(r.k?('<div class="lh-k"><b>Kendala</b><span>'+esc(r.k)+'</span></div>'):'<p class="lh-o">Tidak ada kendala.</p>')+
       (B.length?('<details><summary>'+(lang()==='en'?'Next: ':'Besok: ')+B.length+(lang()==='en'?' tasks':' tugas')+'</summary>'+lhDaftar(B)+'</details>'):'<small>Tidak ada tugas untuk besok.</small>')):'<small class="lh-b">Belum mengirim</small>')+'</section>';}).join('')+'</div>';}
 try{(function(T){Object.keys(T).forEach(function(k){if(!(k in EN))EN[k]=T[k];});})({'Laporan harian':'Daily report','Isian lengkap, tinggal tekan Selesai':'All filled in, just press Done','Hanya live service.':'Live service only.','Tidak ada barang yang dikirim, jadi ongkir tidak perlu diisi.':'Nothing is shipped, so no shipping cost is needed.','Order ini belum punya barang. Kalau client hanya memesan live service, ongkir tidak perlu.':'This order has no items yet. If the client only ordered live service, no shipping cost is needed.','Hanya live service, tanpa ongkir':'Live service only, no shipping','Kamu sedang di HUB lengkap.':'You are in the full HUB.','Kembali ke Meja kerja':'Back to My desk','‹ Kembali ke Meja kerja':'‹ Back to My desk','Laporan tim ada di Pekerjaan tim.':'Team reports are in Team work.','Laporan harian butuh sambungan ke server. Coba muat ulang.':'The daily report needs a server connection. Try reloading.','Masih bisa diubah hari ini.':'You can still change it today.','Ada kendala apa hari ini?':'Any obstacles today?','mis. Radja bilang kulit coklat baru ada Kamis':'e.g. Radja says brown leather only arrives on Thursday','Kosongkan kalau tidak ada kendala.':'Leave empty if there are none.','Terisi otomatis dari HUB.':'Filled in automatically from HUB.','Tidak ada tugas yang menunggu.':'No tasks are waiting.','Kirim laporan':'Send report','Kirim perubahan':'Send changes','Mengirim…':'Sending…','Laporan harian belum dikirim':'Daily report not sent yet','Tulis kendalanya kalau ada. Daftar kerja besok sudah terisi.':'Write down any obstacles. Tomorrow’s to-do list is already filled in.','Isi laporan':'Fill in report','Belum ada laporan. Tim diingatkan tiap hari kerja jam 17.00.':'No reports yet. The team is reminded every working day at 17:00.','Tanggal laporan':'Report date','Tidak ada kendala.':'No obstacles.','Tidak ada tugas untuk besok.':'No tasks for tomorrow.','Belum mengirim':'Not sent yet','Kendala':'Obstacles','✓ Laporan terkirim':'✓ Report sent'});}catch(e){}
@@ -35745,8 +35745,10 @@ function pasangHoldingBlok(){var L=pasangBelum();if(!L||!L.length)return '';var 
 (function(){if(typeof notifHtml!=='function')return;var N1=notifHtml;notifHtml=function(){var h=N1.apply(this,arguments);try{if(pasangPerlu()){var i=h.indexOf('<div class="nf-i">');if(i>=0){i+=18;return h.slice(0,i)+pasangKartuHp(true)+h.slice(i);}}}catch(e){}return h;};})();
 (function(){if(typeof notifBaruN!=='function')return;var B1=notifBaruN;notifBaruN=function(){var n=B1.apply(this,arguments);try{if(pasangPerlu())n++;}catch(e){}return n;};})();
 /* ---- kartu di atas halaman ---- */
+/* patch361: kartu pasang di HP hanya di halaman utama (dashboard Kerjaan / Ringkasan, beranda App Rove); di halaman lain cukup lewat 🔔 */
+function pasangHalUtama(){try{if(ST.cur||ST._mj)return false;if(ST.view==='app')return !ST._ap||ST._ap.a==='home';if(ST.view==='meja')return (ST._mjP||'kerja')==='kerja';return ST.view==='dash'||ST.view==='board';}catch(e){return false;}}
 function pasangTempel(){var m=document.getElementById('main');if(!m||!ST.user)return;var lama=m.querySelector('[data-f="pasangHp"],[data-f="pasangLaptop"]');if(lama&&lama.parentNode===m)lama.remove();
-  var h='';if(pasangPerlu()){if(LS.getItem(pasangNantiKey())!==hariIni())h=pasangKartuHp(false);}else if(ST.view==='meja'&&!ST.cur&&!ST._mj&&pasangLaptopPerlu())h=pasangKartuLaptop();if(!h)return;
+  var h='';if(pasangPerlu()){if(LS.getItem(pasangNantiKey())!==hariIni()&&pasangHalUtama())h=pasangKartuHp(false);}else if(ST.view==='meja'&&!ST.cur&&!ST._mj&&pasangLaptopPerlu())h=pasangKartuLaptop();if(!h)return;
   var d=document.createElement('div');d.innerHTML=h;var k=d.firstChild;var top=m.querySelector('.hpTop');if(top&&top.parentNode===m)m.insertBefore(k,top.nextSibling);else m.insertBefore(k,m.firstChild);
   try{if(typeof lang==='function'&&lang()==='en')trDOM(k);}catch(e){}}
 (function(){if(typeof window.render!=='function')return;var R2=window.render;window.render=function(){var r=R2.apply(this,arguments);try{pasangTempel();}catch(e){}return r;};})();
@@ -35822,9 +35824,9 @@ function notifTutupDiam(){if(!ST._nfBuka)return;ST._nfBuka=0;ST._nfLama=null;try
 (function(){['hpKe','hpMenu'].forEach(function(f){var F0=window[f];if(typeof F0!=='function')return;window[f]=function(){notifTutupDiam();var r=F0.apply(this,arguments);try{hpRiwayat();}catch(e){}return r;};});})();
 function hpFormBuka(){try{var e=document.getElementById('fmov');return !!(_ask&&e&&e.style.display!=='none');}catch(x){return false;}}
 function hpLapisan(){try{return !!ST.user&&(!!ST._nfBuka||document.body.classList.contains('hpMenu')||hpFormBuka()||!!ST.cur||!!ST._mj);}catch(e){return false;}}
-function hpRiwayat(){try{if(!hpLayar()||!history.pushState)return;var ada=hpLapisan(),kita=!!(history.state&&history.state.rvHp);
-  if(ada&&!kita)history.pushState({rvHp:1},'',location.href);else if(!ada&&kita){ST._hpMundur=1;history.back();}}catch(e){}}
-(function(){try{window.addEventListener('popstate',function(){if(ST._hpMundur){ST._hpMundur=0;return;}if(!hpLayar()||!ST.user)return;
+function hpRiwayat(){try{if(!hpLayar()||!history.pushState)return;if(ST._hpMundur&&Date.now()-ST._hpMundur<2000)return;   /* patch361: mundur sekali saja sampai dijawab browser (dulu bisa dua kali → keluar HUB) */
+  var ada=hpLapisan(),kita=!!(history.state&&history.state.rvHp);if(ada&&!kita)history.pushState({rvHp:1},'',location.href);else if(!ada&&kita){ST._hpMundur=Date.now();history.back();}}catch(e){}}
+(function(){try{window.addEventListener('popstate',function(){if(ST._hpMundur){var dulu=Date.now()-ST._hpMundur<2000;ST._hpMundur=0;if(dulu){try{hpRiwayat();}catch(e){}return;}}if(!hpLayar()||!ST.user)return;
   if(ST._nfBuka){ST._nfBuka=0;ST._nfLama=null;render();return;}
   if(document.body.classList.contains('hpMenu')){document.body.classList.remove('hpMenu');hpRiwayat();return;}
   if(hpFormBuka()){askClose();hpRiwayat();return;}
@@ -35833,6 +35835,70 @@ function hpRiwayat(){try{if(!hpLayar()||!history.pushState)return;var ada=hpLapi
 (function(){if(typeof askForm!=='function')return;var aF=askForm;askForm=function(){var r=aF.apply(this,arguments);try{hpRiwayat();}catch(e){}return r;};askForm.toString=function(){return aF.toString();};})();
 (function(){if(typeof window.render!=='function')return;var R5=window.render;window.render=function(){var r=R5.apply(this,arguments);try{hpRiwayat();}catch(e){}
   try{if(hpLayar()){var n=document.querySelector('.mj-nv');var a=n&&n.querySelector('button[aria-current]');if(a&&n.scrollWidth>n.clientWidth){var x=a.offsetLeft-(n.clientWidth-a.offsetWidth)/2;if(Math.abs(n.scrollLeft-x)>8)n.scrollLeft=Math.max(0,x);}}}catch(e){}return r;};})();
+
+/* ================= HP RAPI SESUAI STANDAR (patch361, 30 Des 2026) =================
+   User (standar cek tampilan): teks isi ≥ 14px, isian ≥ 16px (iPhone tak zoom otomatis), tombol ≥ 44×44 & tak berdempetan, tanpa geser ke
+   samping, popup muat & bisa digulir, bilah menempel tak menutupi isi, tetap rapi dengan teks panjang / angka besar / data kosong.
+   Audit 375px (198 halaman): huruf < 14px di 198, tombol < 44px di 198, tombol berdempetan di 194, isian < 16px di 3.
+   Akar masalah: ukuran desktop (huruf 10–13,5px, tombol 36–40px, jarak menu 2px) ditulis langsung di CSS & gaya inline tanpa lantai untuk HP.
+   Perbaikan, hanya ≤ 820px (body.hpU) dan tidak menyentuh dokumen PDF / cetak (#docov) supaya tata letak A4 tetap:
+   1) lantai huruf 14px — hpLantaiHuruf memindai semua aturan CSS ber-font-size < 14px (termasuk CSS yang dimuat belakangan) dan menaikkannya;
+      gaya inline lewat [style*="font-size:Npx"]; 2) isian 16px; 3) tombol & pilihan ≥ 44×44, jarak antar tombol ≥ 8px. */
+(function(){try{var c=document.createElement('style');c.id='p361Css';c.textContent='@media (max-width:820px){'+
+  ':where(body.hpU :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea):not(#docov *)){font-size:max(16px,1em)}'+
+  ':where(body.hpU :is(button,select,.btn,a.btn,[role=button]):not(#docov *)){min-height:44px}'+
+  ':where(body.hpU :is(button,.btn,a.btn,[role=button]):not(#docov *)){min-width:44px}'+
+  'body.hpU :is(input[type=checkbox],input[type=radio]):not(#docov *){width:22px;height:22px}'+
+  'body.hpU label:has(> input[type=checkbox],> input[type=radio]):not(#docov *){min-height:44px;display:inline-flex;align-items:center;gap:8px}'+
+  'body.hpU .mj-nv{gap:8px!important}body.hpU .mj-nv>button{min-height:44px!important}body.hpU .au-nv{gap:8px!important}body.hpU .au-nv>button{min-height:44px}'+
+  'body.hpU .hpBot div{white-space:nowrap;letter-spacing:-.1px}'+
+  ':where(body.hpU button:not(#docov *)){font-size:max(14px,1em)}'+
+  'body.hpU :is(button,select,.btn,a.btn,[role=button]):is([style*="min-height:2"],[style*="min-height:3"],[style*="min-height:40px"],[style*="height:2"],[style*="height:3"]):not(#docov *){min-height:44px!important}'+
+  'body.hpU .hpTop .lg{width:44px;height:44px;flex:0 0 44px;font-size:18px}body.hpU .hpTop .lampu{display:inline-flex;align-items:center;min-height:44px}'+
+  'body.hpU #main :is(span[onclick],div>a[href],td>a[href],li>a[href]):not(.mj-t1):not(.mj-t2):not(.mj-a):not(.btn):not(#docov *){display:inline-flex;align-items:center;min-height:44px;min-width:44px}'+
+  'body.hpU #main img[onclick]:not(#docov *){min-width:44px;min-height:44px;object-fit:cover}'+
+  'body.hpU .mj-hr>div,body.hpU .mj-jl>div{display:flex;flex-direction:column;gap:8px}body.hpU .gd-ak{gap:8px 12px}body.hpU .hd-lp{margin-bottom:8px}'+
+  'body.hpU .au-t td:first-child{min-width:150px}'+
+  'body.hpU .om{flex-wrap:wrap;row-gap:2px}body.hpU .om>span:first-child{flex:1 1 100%;min-width:0}'+
+  'body.hpU .bsek-rk{white-space:normal!important;min-width:0!important;flex-basis:100%!important;overflow:visible!important}'+
+  'body.hpU #main div>a[href]:not(#docov *){margin:4px 8px 4px 0}body.hpU .hpTop .t small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}'+
+  'body.hpU #fmov{padding:10px!important}body.hpU #fmov>div{max-height:calc(100dvh - 20px)!important;padding-bottom:0!important}'+
+  'body.hpU #fmov>div>div:last-child{position:sticky;bottom:0;background:var(--card,#fff);padding:12px 0 16px!important;margin-top:12px!important;box-shadow:0 -10px 12px -10px rgba(0,0,0,.18);z-index:2}'+
+  '}';document.head.appendChild(c);}catch(e){}})();
+var _hpL=[];
+function hpLantaiHuruf(){try{if(typeof document==='undefined'||!document.styleSheets)return;
+  /* hanya MENAIKKAN: tiap aturan yang terlalu kecil diberi pasangan berselektor sama TEPAT SESUDAHNYA di lembar yang sama (= mengganti angkanya
+     di tempat, khusus layar ≤ 820px). Aturan yang letaknya sesudah tetap menang, jadi tak ada yang mengecil. Dokumen PDF dilewati; cetak tak tersentuh. */
+  var dok=function(x){return /doc|\.dtable|\.dinfo|\.dsec|@page|svg|::|:root|^html/.test(x);};
+  var tombol=function(x){var k=x.split(/[\s>+~]+/).pop()||'';return /^(button|select)|\.btn\b|\.mj-a\b|\.mj-t1\b|\.mj-t2\b|\.xrow\b|\.hd-lp\b|\.u\b|\.mj-f\b|\.au-i\b|\.ap-i\b|button\b/.test(k);};
+  var proses=function(P,dalamMedia){var R=P.cssRules;for(var i=0;i<R.length;i++){var r=R[i];
+      if(r.type===4){var m=(r.media&&r.media.mediaText)||'',mn=/min-width:\s*(\d+)/.exec(m);if(r.__hpBaru||/print/.test(m)||(mn&&+mn[1]>=821))continue;proses(r,true);continue;}   /* min-width < 821 ikut berlaku di HP/tablet */
+      if(r.type!==1||r.__hpL||r.__hpBaru)continue;r.__hpL=1;var st=r.style,imp=function(q){return st.getPropertyPriority(q)==='important'?'!important':'';};
+      var sel=String(r.selectorText||'').split(',').map(function(t){return t.trim();}).filter(function(t){return t&&!dok(t);});if(!sel.length)continue;
+      var T=[],fs=st.fontSize,isi=sel.filter(function(x){var k=x.split(/[\s>+~]+/).pop()||'';return /^(input|select|textarea)|\.pin\b|\.gd-cat\b/.test(k)&&!/checkbox|radio/.test(k);}),fv=fs&&/px$/.test(fs)?parseFloat(fs):0;
+      if(fv&&fv<14)T.push(sel.join(',')+'{font-size:14px'+imp('font-size')+'}');if(fv&&fv<16&&isi.length)T.push(isi.join(',')+'{font-size:16px'+imp('font-size')+'}');
+      var tb=sel.filter(tombol),mh=st.minHeight,h=st.height,mhK=mh&&/px$/.test(mh)&&parseFloat(mh)<44,hK=h&&/px$/.test(h)&&parseFloat(h)>0&&parseFloat(h)<44;
+      if(tb.length&&(mhK||hK))T.push(tb.join(',')+'{min-height:44px'+imp('min-height')+(hK?(';height:auto'+imp('height')):'')+'}');
+      T.forEach(function(t){try{P.insertRule('@media screen and (max-width:820px){'+t+'}',i+1);var b=P.cssRules[i+1];b.__hpBaru=1;_hpL.push([P,b]);i++;}catch(e){}});}};
+  [].forEach.call(document.styleSheets,function(sh){if(sh.ownerNode&&sh.ownerNode.id==='hpLantai')return;try{proses(sh,false);}catch(e){}});
+  var I=[];[['8',14],['8.5',14],['9',14],['9.5',14],['10',14],['10.5',14],['11',14],['11.5',14],['12',14],['12.5',14],['13',14.5],['13.5',15]].forEach(function(v){
+    I.push('body.hpU [style*="font-size:'+v[0]+'px"]:not(#docov *),body.hpU [style*="font-size: '+v[0]+'px"]:not(#docov *){font-size:'+v[1]+'px!important}');});
+  ['8','9','10','10.5','11','11.5','12','12.5','13','13.5','14','14.5','15','15.5'].forEach(function(v){I.push('body.hpU :is(input,select,textarea):is([style*="font-size:'+v+'px"],[style*="font-size: '+v+'px"]):not(#docov *){font-size:16px!important}');});
+  var teks='@media screen and (max-width:820px){'+I.join('')+'body.hpU #fmov :is(input:not([type=checkbox]):not([type=radio]),select){min-height:44px}body.hpU .xrow{min-width:44px!important}}',st=document.getElementById('hpLantai');
+  if(!st){st=document.createElement('style');st.id='hpLantai';}if(st.textContent!==teks)st.textContent=teks;if(document.head.lastChild!==st)document.head.appendChild(st);}catch(e){}}
+/* untuk pemeriksa regresi: cabut / pasang lagi semua pasangan */
+function hpLantaiSaklar(on){try{if(on){hpLantaiHuruf();return;}_hpL.forEach(function(x){var P=x[0],R=P.cssRules;for(var i=0;i<R.length;i++)if(R[i]===x[1]){P.deleteRule(i);break;}});_hpL=[];
+  [].forEach.call(document.styleSheets,function(sh){try{(function un(P){[].forEach.call(P.cssRules,function(r){if(r.__hpL)r.__hpL=0;if(r.type===4)un(r);});})(sh);}catch(e){}});}catch(e){}}
+/* isian ≥ 16px di layar ≤ 820px supaya iPhone tak zoom sendiri: hanya yang < 16px yang dinaikkan (yang lebih besar dibiarkan); dicek tiap isi layar
+   berubah (MutationObserver), jadi App Rove yang punya render sendiri ikut. Dokumen PDF dilewati. */
+function hpIsian(){try{if(window.innerWidth>820)return;[].forEach.call(document.querySelectorAll('input,select,textarea'),function(e){if(/^(checkbox|radio|range|color|file|hidden)$/.test(e.type)||e.__hpI)return;if(e.closest&&e.closest('#docov'))return;
+  var fs=parseFloat(getComputedStyle(e).fontSize)||0;if(fs&&fs<16){e.style.setProperty('font-size','16px','important');e.__hpI=1;}});}catch(e){}}
+(function(){try{var t=null;new MutationObserver(function(){clearTimeout(t);t=setTimeout(hpIsian,30);}).observe(document.documentElement,{childList:true,subtree:true});window.addEventListener('resize',function(){clearTimeout(t);t=setTimeout(hpIsian,60);});setTimeout(hpIsian,0);}catch(e){}})();
+/* hpU = layar ≤ 820px untuk HUB dan App Rove (App Rove mematikan hpC karena tampilannya sendiri); menurut lebar layar saja, halaman login ikut */
+function hpUKelas(){try{var on=window.innerWidth<821;if(document.body&&document.body.classList.contains('hpU')!==on)document.body.classList.toggle('hpU',on);}catch(e){}}
+(function(){if(typeof window.render!=='function')return;var R6=window.render;window.render=function(){hpUKelas();try{return R6.apply(this,arguments);}finally{hpUKelas();}};try{window.addEventListener('resize',hpUKelas);hpUKelas();document.addEventListener('DOMContentLoaded',hpUKelas);setTimeout(hpUKelas,0);}catch(e){}})();
+(function(){try{hpLantaiHuruf();setTimeout(hpLantaiHuruf,0);window.addEventListener('load',hpLantaiHuruf);var t=null;
+  new MutationObserver(function(M){if(M.some(function(m){return [].some.call(m.addedNodes,function(x){return x.tagName==='STYLE'&&x.id!=='hpLantai';});})){clearTimeout(t);t=setTimeout(hpLantaiHuruf,30);}}).observe(document.head,{childList:true});}catch(e){}})();
 
 </script>
 <script>
